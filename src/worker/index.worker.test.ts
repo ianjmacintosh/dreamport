@@ -2855,10 +2855,10 @@ describe("Trailblazer routes", () => {
 
     const read = await callApi("GET", `/api/paths/${path.id}`, cookie);
     const { draft } = (await read.json()) as {
-      draft: { versions: unknown; latestVersion: unknown };
+      draft: { versions: unknown[]; latestVersion: unknown };
     };
-    expect(draft.versions).toEqual([version]);
-    expect(draft.latestVersion).toEqual(version);
+    expect(draft.versions).toEqual([{ ...(version as object), holders: 0 }]);
+    expect(draft.latestVersion).toEqual(draft.versions[0]);
   });
 
   it("POST /api/paths/:pathId/discard-changes puts the Draft back as its latest version saved it, or 409s with none", async () => {
@@ -3142,6 +3142,43 @@ describe("Publish, Unpublish, Open and Close routes (#191)", () => {
       open: true,
       published: [1],
     });
+  });
+
+  it('saves a version published with { "publish": true } for a Guide, leaving the Path closed, and refuses a plain User, saving nothing (#260)', async () => {
+    const guide = await savedPath(TEST_EMAILS.guide);
+    const published = await callApi(
+      "POST",
+      `/api/paths/${guide.path.id}/versions`,
+      guide.cookie,
+      { publish: true },
+    );
+    expect(published.status).toBe(201);
+    expect(await published.json()).toMatchObject({
+      version: { number: 2, published: true },
+    });
+    expect(await sharing(guide.cookie, guide.path.id)).toEqual({
+      open: false,
+      published: [2],
+    });
+
+    const plain = await savedPath(TEST_EMAILS.pathsRoutesPlainUser);
+    const refused = await callApi(
+      "POST",
+      `/api/paths/${plain.path.id}/versions`,
+      plain.cookie,
+      { publish: true },
+    );
+    expect(refused.status).toBe(403);
+    expect(await refused.json()).toEqual({
+      error: "Only a Guide can do that.",
+    });
+    const res = await callApi(
+      "GET",
+      `/api/paths/${plain.path.id}`,
+      plain.cookie,
+    );
+    const { draft } = (await res.json()) as { draft: { versions: unknown[] } };
+    expect(draft.versions).toHaveLength(1);
   });
 
   it("lets a Guide publish, open, unpublish and close, saying when unpublishing closed the Path", async () => {

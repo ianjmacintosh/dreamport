@@ -502,6 +502,15 @@ function versionSummary({
   return { id, number, savedAt, published: published === 1 };
 }
 
+/**
+ * A saved version as its Guide's Versions screen lists it (#260). Only the
+ * Draft carries `holders`: the Trailhead's versions go to other Users.
+ */
+export interface HeldVersion extends VersionSummary {
+  /** How many Users hold a copy of this version. */
+  readonly holders: number;
+}
+
 /** A Path's Draft: its name, description and Milestones, as last edited. */
 export interface Draft extends PathSummary {
   readonly description: string;
@@ -521,8 +530,8 @@ export interface Draft extends PathSummary {
   /** Requests waiting on the Guide, across every version (#215). */
   readonly pendingRequests: number;
   /** Every saved version, newest first. */
-  readonly versions: readonly VersionSummary[];
-  readonly latestVersion: VersionSummary | null;
+  readonly versions: readonly HeldVersion[];
+  readonly latestVersion: HeldVersion | null;
   /** The Draft's Notes About Getting Access (#246); empty for none. */
   readonly accessNotes: string;
   /** The latest version's notes, or null with nothing saved. */
@@ -1080,15 +1089,25 @@ export async function getDraft(
         access: Access;
         accessNotes: string;
       }>(),
+    // A copy's version row names the version it was copied from
+    // (`copiedFrom`, migration `0027`), under the holder's copy of the Path.
     db
       .prepare(
-        'SELECT "id", "number", "savedAt", "published", "accessNotes" FROM "path_versions" WHERE "pathId" = ? ORDER BY "number" DESC',
+        `SELECT "v"."id", "v"."number", "v"."savedAt", "v"."published",
+           (SELECT count(DISTINCT "copy"."userId") FROM "path_versions" AS "held"
+             JOIN "paths" AS "copy" ON "copy"."id" = "held"."pathId"
+             WHERE "held"."copiedFrom" = "v"."id") AS "holders",
+           "v"."accessNotes"
+         FROM "path_versions" AS "v" WHERE "v"."pathId" = ? ORDER BY "v"."number" DESC`,
       )
       .bind(path.id)
-      .all<VersionRow & { accessNotes: string }>(),
+      .all<VersionRow & { holders: number; accessNotes: string }>(),
     countRequests(db, path.id),
   ]);
-  const versions = saved.map(versionSummary);
+  const versions = saved.map((row) => ({
+    ...versionSummary(row),
+    holders: row.holders,
+  }));
   const tasksOf = new Map<string, DraftTask[]>();
   for (const { milestoneId, ...task } of tasks) {
     tasksOf.set(milestoneId, [...(tasksOf.get(milestoneId) ?? []), task]);
@@ -1127,8 +1146,10 @@ export type SaveVersionResult =
 
 /**
  * Copy the Draft into a new saved version, numbered one past the Path's
- * latest. Refused, saving nothing, unless the Draft has a name, a
- * description and at least one Milestone.
+ * latest, and with `publish` publish it in the same transaction (Save &
+ * Publish, #260). Refused, saving nothing, unless the Draft has a name, a
+ * description and at least one Milestone. Like `publishVersion`, it never
+ * opens a closed Path.
  *
  * One batch is one transaction, so every statement reads the same Draft
  * and a failure leaves no half-saved version. The first statement carries
@@ -1141,6 +1162,7 @@ export type SaveVersionResult =
 export async function saveVersion(
   db: D1Database,
   path: OwnedPath,
+  { publish = false }: { publish?: boolean } = {},
 ): Promise<SaveVersionResult> {
   const versionId = crypto.randomUUID();
   const versionSaved = `EXISTS (SELECT 1 FROM "path_versions" WHERE "id" = ?2)`;
@@ -1150,16 +1172,16 @@ export async function saveVersion(
   const [saved] = await db.batch<VersionRow>([
     db
       .prepare(
-        `INSERT INTO "path_versions" ("id", "pathId", "number", "name", "description", "accessNotes", "savedAt")
+        `INSERT INTO "path_versions" ("id", "pathId", "number", "name", "description", "accessNotes", "savedAt", "published")
          SELECT ?2, "id",
            (SELECT coalesce(max("number"), 0) + 1 FROM "path_versions" WHERE "pathId" = ?1),
-           "name", "description", "accessNotes", ?3
+           "name", "description", "accessNotes", ?3, ?4
          FROM "paths"
          WHERE "id" = ?1 AND "name" <> '' AND "description" <> ''
            AND EXISTS (SELECT 1 FROM "draft_milestones" WHERE "pathId" = ?1)
          RETURNING "id", "number", "savedAt", "published"`,
       )
-      .bind(path.id, versionId, new Date().toISOString()),
+      .bind(path.id, versionId, new Date().toISOString(), publish ? 1 : 0),
     db
       .prepare(
         `INSERT INTO "milestones" ("id", "versionId", "position", "name", "description", "doneWhen", "outcome")
@@ -1422,7 +1444,7 @@ export function parseAccessNotes(body: unknown): Parsed<string> {
 
 /**
  * Set the Draft's Notes About Getting Access (#246). Like its name and
- * description, they reach a version only at Save as New Version; the
+ * description, they reach a version only when the Draft is saved; the
  * saved versions' notes never change. Answers the Draft as it now stands.
  */
 export async function setAccessNotes(

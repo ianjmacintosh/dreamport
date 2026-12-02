@@ -962,8 +962,20 @@ describe("saving a Path's Draft as a version", () => {
     });
     const draft = await getDraft(env.DB, path);
     expect(draft.versions).toEqual([
-      { id: second.id, number: 2, savedAt: second.savedAt, published: false },
-      { id: first.id, number: 1, savedAt: first.savedAt, published: false },
+      {
+        id: second.id,
+        number: 2,
+        savedAt: second.savedAt,
+        published: false,
+        holders: 0,
+      },
+      {
+        id: first.id,
+        number: 1,
+        savedAt: first.savedAt,
+        published: false,
+        holders: 0,
+      },
     ]);
     expect(draft.latestVersion).toEqual(draft.versions[0]);
   });
@@ -1135,6 +1147,7 @@ describe("discarding a Draft's changes (#179)", () => {
       number: 1,
       savedAt: version.savedAt,
       published: false,
+      holders: 0,
     });
     const orphans = await env.DB.prepare(
       `SELECT count(*) AS n FROM "draft_tasks"
@@ -1567,6 +1580,32 @@ describe("publishing a Path's versions (#191)", () => {
       reason: "not-found",
     });
     expect(await publishedNumbers(path)).toEqual([]);
+  });
+
+  it("saves a version already published with Save & Publish (#260), and a closed Path stays closed", async () => {
+    const { path } = await publishersPath(1);
+
+    const result = await saveVersion(env.DB, path, { publish: true });
+
+    expect(result).toMatchObject({
+      ok: true,
+      version: { number: 2, published: true },
+    });
+    expect(await publishedNumbers(path)).toEqual([2]);
+    expect(await isOpen(path)).toBe(false);
+    expect((await getDraft(env.DB, path)).matchesLatest).toBe(true);
+  });
+
+  it("publishes nothing when Save & Publish is refused for an incomplete Draft", async () => {
+    await seedUser(PUBLISHER_ID, TEST_EMAILS.pathsModulePublisher);
+    const path = await pathOf(PUBLISHER_ID, "Bakery Path", []);
+
+    expect(await saveVersion(env.DB, path, { publish: true })).toEqual({
+      ok: false,
+      reason: "incomplete",
+      missing: ["milestone"],
+    });
+    expect((await getDraft(env.DB, path)).versions).toEqual([]);
   });
 
   it("shows the highest-numbered published version at the root, falling back when it's unpublished, or the newest saved with none published", async () => {
@@ -2249,6 +2288,32 @@ describe("Adding a published version as a read-only copy (#192)", () => {
     expect(one.version.number).toBe(1);
     expect(one.version.pathId).toBe(two.version.pathId);
     expect(two.versions.map((v) => v.number)).toEqual([2, 1]);
+  });
+
+  it("counts each version's holders on its Guide's Draft (#260): Users, not Adds, and only that version's", async () => {
+    const { path } = await offeredPath(2, [1, 2]);
+    const holders = async () =>
+      (await getDraft(env.DB, path)).versions.map((v) => [v.number, v.holders]);
+    expect(await holders()).toEqual([
+      [2, 0],
+      [1, 0],
+    ]);
+
+    await addVersion(env.DB, ADDER_ID, path.id, 1);
+    await addVersion(env.DB, ADDER_ID, path.id, 1);
+    expect(await holders()).toEqual([
+      [2, 0],
+      [1, 1],
+    ]);
+
+    await addVersion(env.DB, ADDER_ID, path.id, 2);
+    await seedUser(ADDER_CAP_ID, TEST_EMAILS.pathsModuleAdderCap);
+    await addVersion(env.DB, ADDER_CAP_ID, path.id, 1);
+    await unpublishVersion(env.DB, path, 1);
+    expect(await holders()).toEqual([
+      [2, 1],
+      [1, 2],
+    ]);
   });
 
   it("keeps the copy and the Journey on it as they were when the Guide saves, publishes, unpublishes or closes", async () => {

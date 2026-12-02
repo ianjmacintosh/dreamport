@@ -161,9 +161,20 @@ const GAP_NAMES: Record<DraftGap, string> = {
   milestone: "a Milestone",
 };
 
-/** Save the Draft as the Path's next version. 409 if it isn't ready. */
+/**
+ * Save the Draft as the Path's next version. `{ "publish": true }`
+ * publishes it as it's saved (Save & Publish, #260), a Guide's alone. 409
+ * if the Draft isn't ready.
+ */
 pathRoutes.post("/versions", async (c) => {
-  const saved = await saveVersion(c.env.DB, c.var.path);
+  const body = (await c.req.json().catch(() => null)) as {
+    publish?: unknown;
+  } | null;
+  const publish = body?.publish === true;
+  if (publish && !c.var.guide) {
+    return c.json({ error: "Only a Guide can do that." }, 403);
+  }
+  const saved = await saveVersion(c.env.DB, c.var.path, { publish });
   if (!saved.ok) {
     const missing = saved.missing.map((gap) => GAP_NAMES[gap]).join(" and ");
     return c.json({ error: `Add ${missing} before saving a version.` }, 409);
@@ -244,8 +255,8 @@ pathRoutes.put("/access", async (c) => {
 
 /**
  * Set the Draft's Notes About Getting Access (#246): `{ accessNotes }`,
- * empty for none. Saved versions keep theirs until the next Save as New
- * Version. Answers the Draft as it now stands.
+ * empty for none. Saved versions keep theirs; the next save takes these.
+ * Answers the Draft as it now stands.
  */
 pathRoutes.put("/access-notes", async (c) => {
   const notes = parseAccessNotes(await c.req.json().catch(() => null));
