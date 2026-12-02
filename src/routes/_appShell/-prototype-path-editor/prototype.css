@@ -1,126 +1,54 @@
-/* PROTOTYPE — throwaway (#259). Only what the variants need beyond
+/* PROTOTYPE — throwaway (#259). Only what round 3's variants need beyond
    global.css, on the project's tokens. */
-
-/* A small outlined tag: "New", "Edited", "Changed". */
-.proto-tag {
-  display: inline-block;
-  margin-left: var(--space-2);
-  padding: 0 var(--space-2);
-  border: 1px solid var(--color-heading);
-  border-radius: 999px;
-  color: var(--color-heading);
-  font-size: var(--text-xs);
-  font-style: normal;
-  font-weight: 600;
-  line-height: 1.6;
-  vertical-align: middle;
-}
 
 .proto-break {
   overflow-wrap: anywhere;
 }
 
-.proto-share {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--space-4);
-}
-
-.proto-share p {
-  margin-bottom: 0;
-}
-
 .proto-section {
-  margin-top: var(--space-8);
+  margin-top: var(--space-8) !important;
 }
 
 .proto-end {
   text-align: right;
 }
 
-.proto-linkbutton {
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
+/* A version row: its status lines on the left, its control on the right. */
+.proto-versions .list-row-name {
+  line-height: 1.5;
+}
+
+.proto-check {
+  display: inline-grid;
+  grid-auto-flow: column;
+  align-items: center;
+  gap: var(--space-3);
   cursor: pointer;
-  text-decoration: underline;
 }
 
-/* Settings in two columns (round 1's rail) */
-.proto-rail-layout {
-  margin-top: var(--space-6) !important;
+/* ── 1. Save Bar ── */
+.proto-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 17rem;
-  gap: var(--space-8);
-  align-items: start;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-4);
+  margin-top: var(--space-10) !important;
+  margin-inline: calc(-1 * var(--space-4));
+  padding: var(--space-4);
+  border-top: 2px solid var(--color-heading);
+  background: var(--color-page-bg);
+  box-shadow: 0 -8px 16px -12px rgb(0 0 0 / 25%);
 }
 
-.proto-rail {
-  display: grid;
-  gap: var(--space-6);
-  padding-left: var(--space-6);
-  border-left: 1px solid var(--color-border);
-}
-
-.proto-rail p {
-  margin-bottom: var(--space-2);
-}
-
-.proto-history {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: grid;
-  gap: var(--space-2);
-}
-
-.proto-rail .radio-group {
-  margin-bottom: var(--space-2);
-}
-
-@media (max-width: 800px) {
-  .proto-rail-layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .proto-rail {
-    padding-left: 0;
-    padding-top: var(--space-6);
-    border-left: 0;
-    border-top: 1px solid var(--color-border);
-  }
-}
-
-/* Sections stacked with a section's room between them. */
-.proto-stack {
-  display: grid;
-  gap: var(--space-8);
-  align-content: start;
-}
-
-.proto-stack p:last-child {
+.proto-bar p {
   margin-bottom: 0;
 }
 
-.proto-back {
-  margin-bottom: var(--space-2);
-}
-
-main > .proto-back + * {
-  margin-top: 0;
-}
-
-.proto-after-radios {
-  margin-top: var(--space-3);
-}
-
-.proto-reveal {
-  padding: var(--space-4) 0;
-}
-
-.proto-share p,
-.proto-rail section > p {
-  margin-bottom: var(--space-2);
+@media (max-width: 640px) {
+  .proto-bar {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

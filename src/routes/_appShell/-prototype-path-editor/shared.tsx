@@ -2,21 +2,25 @@
 // PROTOTYPE — throwaway (#259). Lives on 259-prototype-path-editor only;
 // never merge.
 //
-// Round 2's shared ground. The model, from Ian's round 1 notes:
-// - Path settings (title, description, Access, Notes About Getting
-//   Access) belong to the Path, not to a version. They save on their own
-//   and every User sees them at once, so there's nothing to "publish".
-// - A version holds what changes between versions: the Milestones, their
-//   outcome, description and Done When, and their Tasks.
-// - "Save Version {n}" turns the Milestones being edited into the next
-//   version, and that's the one new Users get. No separate Publish: Access
-//   (Closed / By Request / Open, #248) says whether anyone new gets it.
-//   Users who hold an older version keep it (#228).
-// - No running list of changes: Save is just disabled when nothing changed.
+// Round 3's shared ground. The model, agreed with Ian after round 2:
+// - A version holds everything: title, description, Access (Open or By
+//   Request), Notes About Getting Access, and the Milestones and Tasks.
+//   A saved version never changes (the book model).
+// - Published is a version's own status. A saved version starts
+//   unpublished; the Guide publishes it when ready. Several versions can be
+//   published at once, so an old one can stay on sale exactly as it was.
+//   Buttons: Save and Save & Publish while there are changes, Publish when
+//   there aren't and the newest version isn't published.
+// - Close All Path Access is a separate, Path-level emergency switch: while
+//   it's on, no version can be had, published or not.
+// - Notes About Getting Access show on the Trailhead only for By Request.
 import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
 
 import Button from "../../../components/Button";
+import Checkbox from "../../../components/Checkbox";
 import Dialog from "../../../components/Dialog";
+import Notice from "../../../components/Notice";
 import Radio from "../../../components/Radio";
 import TextArea from "../../../components/TextArea";
 import TextInput from "../../../components/TextInput";
@@ -37,41 +41,42 @@ export interface Milestone {
   tasks: Task[];
 }
 
-export interface Version {
-  number: number;
-  savedAt: string;
-  /** Users who hold this version. */
-  holders: number;
+export type Access = "open" | "request";
+
+export interface Content {
+  name: string;
+  description: string;
+  access: Access;
+  notes: string;
   milestones: Milestone[];
 }
 
-export type Access = "closed" | "request" | "open";
+export interface Version {
+  number: number;
+  savedAt: string;
+  published: boolean;
+  /** Users who hold this version. */
+  holders: number;
+  content: Content;
+}
 
 export interface ProtoState {
-  name: string;
-  description: string;
-  notes: string;
-  access: Access;
+  pathClosed: boolean;
   /** The next version, being edited. */
-  draft: Milestone[];
-  /** Oldest first; the last one is what new Users get. */
+  draft: Content;
+  /** Oldest first. */
   versions: Version[];
-  /** Set by Save Version, cleared by the next Milestone edit. */
-  justSaved: number | null;
+  /** What the last Save / Publish did, until the next edit. */
+  flash: { kind: "saved" | "published"; number: number } | null;
 }
 
 export const ACCESS: { key: Access; name: string; hint: string }[] = [
-  {
-    key: "closed",
-    name: "Closed",
-    hint: "No one new can get this Path. Users who have it keep it.",
-  },
+  { key: "open", name: "Open", hint: "Any User can Add it straight away." },
   {
     key: "request",
     name: "By Request",
     hint: "A User Requests it, and you decide who gets it.",
   },
-  { key: "open", name: "Open", hint: "Any User can Add it straight away." },
 ];
 
 export const accessName = (a: Access) =>
@@ -137,101 +142,121 @@ const MILESTONES: Milestone[] = [
 
 const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
 
+const DESCRIPTION =
+  "Take a product from your kitchen table to a weekend market stall: price it, test it on real buyers, and leave with a list of people who want more.";
+
 export function initialState(): ProtoState {
-  return {
+  const v3: Content = {
     name: "Pop-Up Shop Launch",
-    description:
-      "Take a product from your kitchen table to a weekend market stall: price it, test it on real buyers, and leave with a list of people who want more.",
-    notes: NOTES,
+    description: DESCRIPTION,
     access: "request",
-    draft: clone(MILESTONES),
+    notes: NOTES,
+    milestones: clone(MILESTONES),
+  };
+  const v1: Content = {
+    ...clone(v3),
+    access: "open",
+    notes: "",
+    milestones: clone(MILESTONES).slice(0, 3),
+  };
+  return {
+    pathClosed: false,
+    draft: clone(v3),
     versions: [
       {
         number: 1,
         savedAt: "2026-09-02T14:10:00Z",
+        published: false,
         holders: 4,
-        milestones: clone(MILESTONES).slice(0, 3),
+        content: v1,
       },
       {
         number: 2,
         savedAt: "2026-10-14T18:32:00Z",
+        published: true,
         holders: 9,
-        milestones: clone(MILESTONES),
+        content: clone(v3),
       },
       {
         number: 3,
         savedAt: "2026-11-18T12:05:00Z",
+        published: true,
         holders: 12,
-        milestones: clone(MILESTONES),
+        content: clone(v3),
       },
     ],
-    justSaved: null,
+    flash: null,
   };
 }
 
 export const latest = (s: ProtoState) => s.versions[s.versions.length - 1];
 
-export const isDirty = (s: ProtoState) =>
-  JSON.stringify(s.draft) !== JSON.stringify(latest(s).milestones);
+export const newestPublished = (s: ProtoState) =>
+  [...s.versions].reverse().find((v) => v.published);
 
-export const taskTotal = (ms: Milestone[]) =>
-  ms.reduce((n, m) => n + m.tasks.length, 0);
+export const isDirty = (s: ProtoState) =>
+  JSON.stringify(s.draft) !== JSON.stringify(latest(s).content);
 
 // -------------------------------------------------------------- actions --
 
 export type MilestoneFields = Omit<Milestone, "id" | "tasks">;
 
 export interface Actions {
-  setNameDescription: (name: string, description: string) => void;
-  setNotes: (notes: string) => void;
-  setAccess: (a: Access) => void;
+  setField: <K extends "name" | "description" | "access" | "notes">(
+    key: K,
+    value: Content[K],
+  ) => void;
   editMilestone: (id: string, fields: MilestoneFields) => void;
   addMilestone: (fields: MilestoneFields) => string;
   addTask: (milestoneId: string, title: string) => void;
   renameTask: (milestoneId: string, taskId: string, title: string) => void;
   deleteTask: (milestoneId: string, taskId: string) => void;
-  saveVersion: () => void;
+  save: (publish: boolean) => void;
+  setPublished: (number: number, published: boolean) => void;
   discard: () => void;
+  setPathClosed: (closed: boolean) => void;
 }
 
-const STORAGE = "proto-259-path-editor-r2";
+const STORAGE = "proto-259-path-editor-r3";
 
-/** State lives in localStorage so the Path page (a new tab) and a reload
- *  see the same Path. `?reset` starts over. */
+export function loadState(): ProtoState {
+  const saved = localStorage.getItem(STORAGE);
+  return saved ? (JSON.parse(saved) as ProtoState) : initialState();
+}
+
+/** State lives in localStorage so each screen (its own URL), the Path page
+ *  and a reload see the same Path. `?reset` starts over. */
 export function useProtoState(): [ProtoState, Actions] {
   const [state, setState] = useState<ProtoState>(() => {
     if (new URLSearchParams(location.search).has("reset")) {
       localStorage.removeItem(STORAGE);
     }
-    const saved = localStorage.getItem(STORAGE);
-    return saved ? (JSON.parse(saved) as ProtoState) : initialState();
+    return loadState();
   });
 
   useEffect(() => {
     localStorage.setItem(STORAGE, JSON.stringify(state));
   }, [state]);
 
-  const editDraft = (f: (d: Milestone[]) => Milestone[] | void) =>
+  const edit = (f: (d: Content) => void) =>
     setState((s) => {
-      const d = clone(s.draft);
-      return { ...s, draft: f(d) ?? d, justSaved: null };
+      const draft = clone(s.draft);
+      f(draft);
+      return { ...s, draft, flash: null };
     });
   const onMilestone = (id: string, f: (m: Milestone) => void) =>
-    editDraft((d) => {
-      const m = d.find((x) => x.id === id);
+    edit((d) => {
+      const m = d.milestones.find((x) => x.id === id);
       if (m) f(m);
     });
 
   const actions: Actions = {
-    setNameDescription: (name, description) =>
-      setState((s) => ({ ...s, name, description })),
-    setNotes: (notes) => setState((s) => ({ ...s, notes })),
-    setAccess: (access) => setState((s) => ({ ...s, access })),
+    setField: (key, value) => edit((d) => void (d[key] = value)),
     editMilestone: (id, fields) =>
       onMilestone(id, (m) => Object.assign(m, fields)),
     addMilestone: (fields) => {
       const id = `m${Date.now()}`;
-      editDraft((d) => [...d, { id, ...fields, tasks: [] }]);
+      edit((d) => void d.milestones.push({ id, ...fields, tasks: [] }));
       return id;
     },
     addTask: (mid, title) =>
@@ -245,7 +270,7 @@ export function useProtoState(): [ProtoState, Actions] {
       onMilestone(mid, (m) => {
         m.tasks = m.tasks.filter((t) => t.id !== tid);
       }),
-    saveVersion: () =>
+    save: (publish) =>
       setState((s) => {
         const number = latest(s).number + 1;
         return {
@@ -255,22 +280,55 @@ export function useProtoState(): [ProtoState, Actions] {
             {
               number,
               savedAt: new Date().toISOString(),
+              published: publish,
               holders: 0,
-              milestones: clone(s.draft),
+              content: clone(s.draft),
             },
           ],
-          justSaved: number,
+          flash: { kind: publish ? "published" : "saved", number },
         };
       }),
-    discard: () =>
+    setPublished: (number, published) =>
       setState((s) => ({
         ...s,
-        draft: clone(latest(s).milestones),
-        justSaved: null,
+        versions: s.versions.map((v) =>
+          v.number === number ? { ...v, published } : v,
+        ),
+        flash:
+          published && number === latest(s).number
+            ? { kind: "published", number }
+            : s.flash,
       })),
+    discard: () =>
+      setState((s) => ({ ...s, draft: clone(latest(s).content), flash: null })),
+    setPathClosed: (pathClosed) => setState((s) => ({ ...s, pathClosed })),
   };
   return [state, actions];
 }
+
+// ------------------------------------------------------------- routing --
+
+export const BASE = "/app/prototypes/path-editor";
+
+export type Screen =
+  | ""
+  | "edit"
+  | "edit/settings"
+  | "path-settings"
+  | "versions";
+
+/** Each screen is its own URL, so the breadcrumbs follow it and Back works. */
+export function useGo() {
+  const navigate = useNavigate();
+  return (screen: Screen) =>
+    void navigate({
+      to: "/app/prototypes/path-editor/$",
+      params: { _splat: screen },
+    });
+}
+
+export const pathPageUrl = () => `${location.origin}${BASE}/page`;
+export const shortUrl = (url: string) => url.replace(/^https?:\/\//, "");
 
 // ------------------------------------------------------------- helpers --
 
@@ -284,11 +342,6 @@ export function formatDate(iso: string) {
 
 export const holders = (n: number) =>
   n === 0 ? "No Users yet" : n === 1 ? "1 User has it" : `${n} Users have it`;
-
-export const pathPageUrl = () =>
-  `${location.origin}/app/prototypes/path-editor?page`;
-
-export const shortUrl = (url: string) => url.replace(/^https?:\/\//, "");
 
 /** Plain text: a blank line starts a paragraph, a line break stays one. */
 export function NotesText({ text }: { text: string }) {
@@ -306,52 +359,6 @@ export function NotesText({ text }: { text: string }) {
     );
   });
 }
-
-/** A quiet link that acts on the page: a button to assistive tech. */
-export function QuietButton({
-  onClick,
-  children,
-  dialog,
-}: {
-  onClick: () => void;
-  children: React.ReactNode;
-  dialog?: boolean;
-}) {
-  return (
-    <a
-      href="#"
-      role="button"
-      aria-haspopup={dialog ? "dialog" : undefined}
-      className="link-quiet"
-      onClick={(e) => {
-        e.preventDefault();
-        onClick();
-      }}
-    >
-      {children}
-    </a>
-  );
-}
-
-/** "‹ Back to …" above a screen's h1, a step up the Path's screens. */
-export function BackLink({
-  onClick,
-  children,
-}: {
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <p className="text-sm proto-back">
-      <QuietButton onClick={onClick}>
-        <span aria-hidden="true">‹ </span>
-        {children}
-      </QuietButton>
-    </p>
-  );
-}
-
-// ----------------------------------------------------------- components --
 
 export function CopyLinkButton({ url }: { url: string }) {
   const [copied, setCopied] = useState(false);
@@ -374,206 +381,152 @@ export function CopyLinkButton({ url }: { url: string }) {
   );
 }
 
-export function AccessRadios({
-  value,
-  onChange,
-  name,
+// ------------------------------------------------- saving and publishing --
+
+/** One sentence on where the version being edited stands. */
+export function statusText(s: ProtoState): string {
+  const v = latest(s);
+  const closedTail = s.pathClosed
+    ? " All Path access is closed, though, so no one can get it until you reopen it."
+    : "";
+  if (s.flash?.kind === "saved")
+    return `Version ${s.flash.number} is saved but not published: no one new can get it yet.`;
+  if (s.flash?.kind === "published")
+    return `Version ${s.flash.number} is published: new Users can get it.${closedTail}`;
+  if (isDirty(s)) return `You have unsaved changes since Version ${v.number}.`;
+  return v.published
+    ? `Version ${v.number} is published. Nothing to save.`
+    : `Version ${v.number} is saved but not published.`;
+}
+
+/** Save / Save & Publish with changes; Publish without, when the newest
+ *  version isn't published; nothing when there's nothing to do. */
+export function SaveButtons({
+  state,
+  actions,
+  withDiscard = true,
 }: {
-  value: Access;
-  onChange: (a: Access) => void;
-  name: string;
+  state: ProtoState;
+  actions: Actions;
+  withDiscard?: boolean;
 }) {
-  return (
-    <div className="radio-group" role="radiogroup" aria-label="Access">
-      {ACCESS.map((a) => (
-        <label key={a.key}>
-          <Radio
-            name={name}
-            value={a.key}
-            checked={value === a.key}
-            onChange={() => onChange(a.key)}
-          />
-          <span>
-            <b>{a.name}</b>
-            <br />
-            <span className="text-sm">{a.hint}</span>
-          </span>
-        </label>
-      ))}
-    </div>
-  );
-}
-
-/** Share: the address as its own line, then Copy Link. */
-export function ShareBlock() {
-  const url = pathPageUrl();
-  return (
-    <section aria-labelledby="proto-share">
-      <h2 id="proto-share" className="text-h4">
-        Share
-      </h2>
-      <p className="text-sm proto-break">
-        <a href={url} target="_blank" rel="noreferrer">
-          {shortUrl(url)}
-        </a>
-      </p>
-      <CopyLinkButton url={url} />
-    </section>
-  );
-}
-
-/** History as round 1's rail had it: newest first, a date and who has it. */
-export function HistoryBlock({ state }: { state: ProtoState }) {
-  const current = latest(state);
-  return (
-    <section aria-labelledby="proto-history">
-      <h2 id="proto-history" className="text-h4">
-        History
-      </h2>
-      <ol className="proto-history" reversed>
-        {[...state.versions].reverse().map((v) => (
-          <li key={v.number}>
-            <b>Version {v.number}</b>
-            {v === current && " (current)"}
-            <br />
-            <span className="text-sm">
-              {formatDate(v.savedAt)} · {holders(v.holders)}
-            </span>
-          </li>
-        ))}
-      </ol>
-    </section>
-  );
+  const v = latest(state);
+  if (isDirty(state)) {
+    return (
+      <>
+        {withDiscard && (
+          <Button variant="secondary" onClick={actions.discard}>
+            Discard Changes
+          </Button>
+        )}
+        <Button variant="secondary" onClick={() => actions.save(false)}>
+          Save
+        </Button>
+        <Button onClick={() => actions.save(true)}>Save &amp; Publish</Button>
+      </>
+    );
+  }
+  if (!v.published) {
+    return (
+      <Button onClick={() => actions.setPublished(v.number, true)}>
+        Publish Version {v.number}
+      </Button>
+    );
+  }
+  return null;
 }
 
 /**
- * A section edited in place: heading, its content, then one secondary
- * button after the content (never in the heading's row, so the content
- * sits right under the heading).
+ * Every saved version, newest first, with its Published status. `mode`
+ * picks the control: Publish / Unpublish buttons (Unpublish confirming in
+ * place), or a "Published" check box that acts at once.
  */
-export function InPlace({
-  id,
-  heading,
-  view,
-  editLabel,
-  form,
-}: {
-  id: string;
-  heading: string;
-  view: React.ReactNode;
-  editLabel: string;
-  form: (close: () => void) => React.ReactNode;
-}) {
-  const [editing, setEditing] = useState(false);
-  return (
-    <section aria-labelledby={id}>
-      <h2 id={id} className="text-h4">
-        {heading}
-      </h2>
-      {editing ? (
-        form(() => setEditing(false))
-      ) : (
-        <>
-          {view}
-          <p>
-            <Button variant="secondary" onClick={() => setEditing(true)}>
-              {editLabel}
-            </Button>
-          </p>
-        </>
-      )}
-    </section>
-  );
-}
-
-export function TitleDescriptionForm({
+export function VersionList({
   state,
   actions,
-  close,
+  mode,
 }: {
   state: ProtoState;
   actions: Actions;
-  close: () => void;
+  mode: "buttons" | "checkbox";
 }) {
-  const [name, setName] = useState(state.name);
-  const [description, setDescription] = useState(state.description);
+  const [confirming, setConfirming] = useState<number | null>(null);
   return (
-    <>
-      <TextInput
-        id="proto-path-name"
-        label="Title"
-        value={name}
-        autoFocus
-        onChange={(e) => setName(e.target.value)}
-      />
-      <TextArea
-        id="proto-path-description"
-        label="Description"
-        value={description}
-        onChange={(e) => setDescription(e.target.value)}
-      />
-      <div className="button-group button-group--end">
-        <Button variant="secondary" onClick={close}>
-          Cancel
-        </Button>
-        <Button
-          onClick={() => {
-            actions.setNameDescription(name.trim(), description.trim());
-            close();
-          }}
-        >
-          Save
-        </Button>
-      </div>
-    </>
+    <ul className="list proto-versions">
+      {[...state.versions].reverse().map((v) => (
+        <li key={v.number} className="list-row">
+          <span className="list-row-name">
+            <b>Version {v.number}</b>
+            <span aria-hidden="true"> · </span>
+            {v.published ? "Published" : "Not published"}
+            <br />
+            <span className="text-sm">
+              {accessName(v.content.access)}
+              <span aria-hidden="true"> · </span>
+              Saved {formatDate(v.savedAt)}
+              <span aria-hidden="true"> · </span>
+              {holders(v.holders)}
+            </span>
+            {confirming === v.number && (
+              <>
+                <br />
+                <span className="text-sm">
+                  <i>
+                    New Users can&apos;t get Version {v.number} once it&apos;s
+                    unpublished. Users who have it keep it.
+                  </i>
+                </span>
+              </>
+            )}
+          </span>
+          <div className="list-row-action">
+            {mode === "checkbox" ? (
+              <label className="proto-check">
+                <Checkbox
+                  checked={v.published}
+                  onChange={(e) =>
+                    actions.setPublished(v.number, e.target.checked)
+                  }
+                />
+                Published
+              </label>
+            ) : confirming === v.number ? (
+              <div className="button-group">
+                <Button variant="secondary" onClick={() => setConfirming(null)}>
+                  Cancel
+                </Button>
+                <Button
+                  onClick={() => {
+                    actions.setPublished(v.number, false);
+                    setConfirming(null);
+                  }}
+                >
+                  Unpublish
+                </Button>
+              </div>
+            ) : v.published ? (
+              <Button
+                variant="secondary"
+                onClick={() => setConfirming(v.number)}
+              >
+                Unpublish
+              </Button>
+            ) : (
+              <Button
+                variant="secondary"
+                onClick={() => actions.setPublished(v.number, true)}
+              >
+                Publish
+              </Button>
+            )}
+          </div>
+        </li>
+      ))}
+    </ul>
   );
 }
 
-export function NotesForm({
-  state,
-  actions,
-  close,
-  labelledBy,
-}: {
-  state: ProtoState;
-  actions: Actions;
-  close: () => void;
-  labelledBy: string;
-}) {
-  const [text, setText] = useState(state.notes);
-  return (
-    <>
-      <TextArea
-        id={`${labelledBy}-field`}
-        labelledBy={labelledBy}
-        autoFocus
-        rows={8}
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-      />
-      <div className="button-group button-group--end">
-        <Button variant="secondary" onClick={close}>
-          Cancel
-        </Button>
-        <Button
-          onClick={() => {
-            actions.setNotes(text.trim());
-            close();
-          }}
-        >
-          Save Notes
-        </Button>
-      </div>
-    </>
-  );
-}
-
-export const NotesView = ({ notes }: { notes: string }) =>
-  notes ? (
-    <NotesText text={notes} />
-  ) : (
-    <p>No notes yet. Users see only the Request button.</p>
-  );
+// ------------------------------------------------------------- screens --
 
 const taskCount = (n: number) =>
   n === 0 ? "No Tasks" : n === 1 ? "1 Task" : `${n} Tasks`;
@@ -623,101 +576,155 @@ function RouteList({
   );
 }
 
-/** The Path as Users see it (its Trailhead): the current version's route on
- *  the left, `right` in the right column. */
-export function TrailheadSplit({
-  state,
-  right,
-}: {
-  state: ProtoState;
-  right: React.ReactNode;
-}) {
+function ClosedNotice() {
   return (
-    <div className="journey-split">
-      <div>
-        <h2 id="proto-route">Milestones</h2>
-        <RouteList milestones={latest(state).milestones} label="proto-route" />
-      </div>
-      <div>{right}</div>
-    </div>
+    <Notice>
+      <p>All access to this Path is closed: no one can get any version.</p>
+      <p>Reopen it from Path Settings.</p>
+    </Notice>
   );
 }
 
-/** What a User sees on the Path's page. */
-export function UserTrailhead({ state }: { state: ProtoState }) {
-  const [done, setDone] = useState(false);
+/**
+ * The Guide's own Trailhead, where opening their Path lands: the newest
+ * published version as Users see it, Edit Milestones under the route.
+ * `actions` goes in the h1's row, `extra` at the end of the right column.
+ */
+export function GuideTrailhead({
+  state,
+  headingActions,
+  extra,
+}: {
+  state: ProtoState;
+  headingActions: React.ReactNode;
+  extra?: React.ReactNode;
+}) {
+  const go = useGo();
+  const shown = newestPublished(state);
+  const content = shown?.content ?? state.draft;
   return (
     <>
-      <h1>{state.name}</h1>
+      <div className="heading-row">
+        <h1>{content.name}</h1>
+        <div className="button-group">{headingActions}</div>
+      </div>
       <p className="text-sm">
-        Version {latest(state).number} · Access: {accessName(state.access)}
+        {shown
+          ? `Version ${shown.number} · ${accessName(content.access)}`
+          : "Nothing published yet"}
       </p>
-      <TrailheadSplit
-        state={state}
-        right={
-          <>
-            <p>{state.description}</p>
-            {state.access === "request" && state.notes && (
-              <>
-                <h2 className="text-h4">Notes About Getting Access</h2>
-                <NotesText text={state.notes} />
-              </>
-            )}
-            {state.access === "closed" ? (
-              <p>
-                <i>This Path ({state.name}) is no longer available.</i>
-              </p>
-            ) : (
-              <div className="button-group button-group--end">
-                <Button disabled={done} onClick={() => setDone(true)}>
-                  {state.access === "request"
-                    ? done
-                      ? "Requested"
-                      : "Request"
-                    : done
-                      ? "Added"
-                      : "Add This Path"}
-                </Button>
-              </div>
-            )}
-          </>
-        }
-      />
+      {state.pathClosed && <ClosedNotice />}
+      <div className="journey-split">
+        <div>
+          <h2 id="proto-route">Milestones</h2>
+          <RouteList milestones={content.milestones} label="proto-route" />
+          <p>
+            <Button variant="secondary" onClick={() => go("edit")}>
+              Edit Milestones
+            </Button>
+          </p>
+        </div>
+        <div>
+          <p>{content.description}</p>
+          {content.access === "request" && content.notes && (
+            <>
+              <h2 className="text-h4">Notes About Getting Access</h2>
+              <NotesText text={content.notes} />
+            </>
+          )}
+          {extra}
+        </div>
+      </div>
     </>
   );
 }
 
-// ------------------------------------------------- the Milestones screen --
+/** What a User sees at the Path's address. */
+export function UserTrailhead({ state }: { state: ProtoState }) {
+  const [done, setDone] = useState(false);
+  const shown = newestPublished(state);
+  if (!shown || state.pathClosed) {
+    return (
+      <>
+        <h1>Path not available</h1>
+        <p>This Path is no longer available.</p>
+      </>
+    );
+  }
+  const c = shown.content;
+  return (
+    <>
+      <h1>{c.name}</h1>
+      <p className="text-sm">
+        Version {shown.number} · {accessName(c.access)}
+      </p>
+      <div className="journey-split">
+        <div>
+          <h2 id="proto-user-route">Milestones</h2>
+          <RouteList milestones={c.milestones} label="proto-user-route" />
+        </div>
+        <div>
+          <p>{c.description}</p>
+          {c.access === "request" && c.notes && (
+            <>
+              <h2 className="text-h4">Notes About Getting Access</h2>
+              <NotesText text={c.notes} />
+            </>
+          )}
+          <div className="button-group button-group--end">
+            <Button disabled={done} onClick={() => setDone(true)}>
+              {c.access === "request"
+                ? done
+                  ? "Requested"
+                  : "Request"
+                : done
+                  ? "Added"
+                  : "Add This Path"}
+            </Button>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}
 
 /**
- * The screen for the next version: the Milestones and their Tasks, ending
- * with Discard Changes and Save Version {n}. `header` goes above, since
- * each variant reaches it differently.
+ * Editing the next version's Milestones. "Settings" in the h1's row opens
+ * the version's own title, description, Access and notes. `top` goes under
+ * the h1, `bottom` after the Milestones, `headingExtra` beside Settings.
  */
-export function MilestonesEditor({
+export function EditMilestonesScreen({
   state,
   actions,
-  header,
+  top,
+  bottom,
+  headingExtra,
 }: {
   state: ProtoState;
   actions: Actions;
-  header: React.ReactNode;
+  top?: React.ReactNode;
+  bottom?: React.ReactNode;
+  headingExtra?: React.ReactNode;
 }) {
-  const ms = state.draft;
+  const go = useGo();
+  const ms = state.draft.milestones;
   const [pickedId, setPickedId] = useState(ms[0]?.id);
   const picked = ms.find((m) => m.id === pickedId) ?? ms[0];
   const [dialog, setDialog] = useState<"edit" | "add" | null>(null);
-  const dirty = isDirty(state);
-  const current = latest(state).number;
 
   return (
     <>
-      {header}
-      <p className="text-sm">
-        {dirty
-          ? `Editing Version ${current + 1}. New Users get Version ${current} until you save.`
-          : `Version ${current} is current. Any change here starts Version ${current + 1}.`}
-      </p>
+      <div className="heading-row">
+        <h1>{state.draft.name}</h1>
+        <div className="button-group">
+          <Button variant="secondary" onClick={() => go("edit/settings")}>
+            Settings
+          </Button>
+          {headingExtra}
+        </div>
+      </div>
+      {top}
+      {state.pathClosed && <ClosedNotice />}
 
       <div className="journey-split journey-split--route-first">
         <div>
@@ -750,28 +757,7 @@ export function MilestonesEditor({
         </section>
       </div>
 
-      <div className="button-group button-group--end">
-        {dirty && (
-          <Button variant="secondary" onClick={actions.discard}>
-            Discard Changes
-          </Button>
-        )}
-        <Button disabled={!dirty} onClick={actions.saveVersion}>
-          Save Version {current + 1}
-        </Button>
-      </div>
-      {state.justSaved ? (
-        <p role="status" className="proto-end">
-          Version {state.justSaved} is saved: new Users get it. Users who have
-          an earlier version keep theirs.
-        </p>
-      ) : (
-        !dirty && (
-          <p className="text-sm proto-end">
-            Nothing has changed since Version {current}.
-          </p>
-        )
-      )}
+      {bottom}
 
       <Dialog
         open={dialog !== null}
@@ -793,6 +779,171 @@ export function MilestonesEditor({
     </>
   );
 }
+
+/** The next version's own settings: they're saved with the version, so
+ *  they change the draft like any Milestone edit. */
+export function VersionSettingsScreen({
+  state,
+  actions,
+  top,
+  bottom,
+  headingExtra,
+}: {
+  state: ProtoState;
+  actions: Actions;
+  top?: React.ReactNode;
+  bottom?: React.ReactNode;
+  headingExtra?: React.ReactNode;
+}) {
+  const d = state.draft;
+  return (
+    <>
+      <div className="heading-row">
+        <h1>Settings</h1>
+        {headingExtra && <div className="button-group">{headingExtra}</div>}
+      </div>
+      {top}
+      <p>
+        These belong to the version you&apos;re editing. Users who have an
+        earlier version keep its title, description, Access and notes.
+      </p>
+      <TextInput
+        id="proto-title"
+        label="Title"
+        value={d.name}
+        onChange={(e) => actions.setField("name", e.target.value)}
+      />
+      <TextArea
+        id="proto-description"
+        label="Description"
+        value={d.description}
+        onChange={(e) => actions.setField("description", e.target.value)}
+      />
+      <h2 id="proto-access" className="text-h4 proto-section">
+        Access
+      </h2>
+      <div
+        className="radio-group"
+        role="radiogroup"
+        aria-labelledby="proto-access"
+      >
+        {ACCESS.map((a) => (
+          <label key={a.key}>
+            <Radio
+              name="proto-access"
+              value={a.key}
+              checked={d.access === a.key}
+              onChange={() => actions.setField("access", a.key)}
+            />
+            <span>
+              <b>{a.name}</b>
+              <br />
+              <span className="text-sm">{a.hint}</span>
+            </span>
+          </label>
+        ))}
+      </div>
+      {d.access === "request" && (
+        <>
+          <h2 id="proto-notes" className="text-h4 proto-section">
+            Notes About Getting Access
+          </h2>
+          <TextArea
+            id="proto-notes-field"
+            labelledBy="proto-notes"
+            rows={8}
+            value={d.notes}
+            onChange={(e) => actions.setField("notes", e.target.value)}
+          />
+        </>
+      )}
+      {bottom}
+    </>
+  );
+}
+
+/** Path-level settings: the link to share, `extra`, and the emergency
+ *  Close All Path Access at the end. */
+export function PathSettingsScreen({
+  state,
+  actions,
+  extra,
+}: {
+  state: ProtoState;
+  actions: Actions;
+  extra?: React.ReactNode;
+}) {
+  const [dialog, setDialog] = useState(false);
+  const url = pathPageUrl();
+  return (
+    <>
+      <h1>Path Settings</h1>
+      {state.pathClosed && <ClosedNotice />}
+      <h2 className="text-h4">Share</h2>
+      <p className="text-sm proto-break">
+        <a href={url} target="_blank" rel="noreferrer">
+          {shortUrl(url)}
+        </a>
+      </p>
+      <CopyLinkButton url={url} />
+      {extra}
+      <h2 className="text-h4 proto-section">
+        {state.pathClosed ? "Path Access Is Closed" : "Close All Path Access"}
+      </h2>
+      {state.pathClosed ? (
+        <>
+          <p>
+            No one can get any version of this Path, published or not. Reopen it
+            to put things back as they were.
+          </p>
+          <p>
+            <Button onClick={() => actions.setPathClosed(false)}>
+              Reopen Path Access
+            </Button>
+          </p>
+        </>
+      ) : (
+        <>
+          <p>
+            For emergencies. Stops anyone getting any version of this Path,
+            published or not, until you reopen it.
+          </p>
+          <p>
+            <Button variant="secondary" onClick={() => setDialog(true)}>
+              Close All Path Access
+            </Button>
+          </p>
+        </>
+      )}
+      <Dialog
+        open={dialog}
+        onOpenChange={setDialog}
+        title="Close All Access to This Path?"
+      >
+        <p>
+          No one will be able to get any version of &ldquo;{state.draft.name}
+          &rdquo;, including the published ones. Pending Requests stay pending.
+          Everything comes back as it was when you reopen it.
+        </p>
+        <div className="button-group button-group--end">
+          <Button variant="secondary" onClick={() => setDialog(false)}>
+            Cancel
+          </Button>
+          <Button
+            onClick={() => {
+              actions.setPathClosed(true);
+              setDialog(false);
+            }}
+          >
+            Close All Path Access
+          </Button>
+        </div>
+      </Dialog>
+    </>
+  );
+}
+
+// ----------------------------------------------------- Milestone pieces --
 
 function MilestoneForm({
   initial,
