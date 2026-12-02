@@ -12,7 +12,9 @@
 //   Buttons: Save and Save & Publish while there are changes, Publish when
 //   there aren't and the newest version isn't published.
 // - Close All Path Access is a separate, Path-level emergency switch: while
-//   it's on, no version can be had, published or not.
+//   it's on, no one new can get any version, published or not. Users who
+//   already have a version never lose it, and pending Requests stay pending.
+// - The Guide's Trailhead shows the newest published version.
 // - Notes About Getting Access show on the Trailhead only for By Request.
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
@@ -387,7 +389,7 @@ export function CopyLinkButton({ url }: { url: string }) {
 export function statusText(s: ProtoState): string {
   const v = latest(s);
   const closedTail = s.pathClosed
-    ? " All Path access is closed, though, so no one can get it until you reopen it."
+    ? " All Path access is closed, though, so no one new can get it until you reopen it."
     : "";
   if (s.flash?.kind === "saved")
     return `Version ${s.flash.number} is saved but not published: no one new can get it yet.`;
@@ -579,7 +581,10 @@ function RouteList({
 function ClosedNotice() {
   return (
     <Notice>
-      <p>All access to this Path is closed: no one can get any version.</p>
+      <p>
+        All access to this Path is closed: no one new can get any version. Users
+        who have one keep it.
+      </p>
       <p>Reopen it from Path Settings.</p>
     </Notice>
   );
@@ -893,8 +898,9 @@ export function PathSettingsScreen({
       {state.pathClosed ? (
         <>
           <p>
-            No one can get any version of this Path, published or not. Reopen it
-            to put things back as they were.
+            No one new can get any version of this Path, published or not. Users
+            who have a version keep it, and pending Requests stay pending.
+            Reopen it to put things back as they were.
           </p>
           <p>
             <Button onClick={() => actions.setPathClosed(false)}>
@@ -905,8 +911,9 @@ export function PathSettingsScreen({
       ) : (
         <>
           <p>
-            For emergencies. Stops anyone getting any version of this Path,
-            published or not, until you reopen it.
+            For emergencies. Stops anyone new getting any version of this Path,
+            published or not, until you reopen it. Users who already have a
+            version keep it.
           </p>
           <p>
             <Button variant="secondary" onClick={() => setDialog(true)}>
@@ -921,8 +928,9 @@ export function PathSettingsScreen({
         title="Close All Access to This Path?"
       >
         <p>
-          No one will be able to get any version of &ldquo;{state.draft.name}
-          &rdquo;, including the published ones. Pending Requests stay pending.
+          No one new will be able to get any version of &ldquo;
+          {state.draft.name}&rdquo;, including the published ones. Users who
+          already have a version keep it, and pending Requests stay pending.
           Everything comes back as it was when you reopen it.
         </p>
         <div className="button-group button-group--end">
