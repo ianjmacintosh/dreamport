@@ -1,9 +1,10 @@
 // PROTOTYPE — throwaway (#259). Lives on 259-prototype-path-editor only;
-// never merge. The Path editor overhaul: four variants behind a picker,
+// never merge. The Path editor overhaul, round 2: three variants behind a
+// picker (round 1's four are in commit 59726da),
 // all on one in-memory Path (see ./-prototype-path-editor/shared.tsx for
 // the publishing model they share).
 //
-//   /app/prototypes/path-editor?v=1..4   the editor, as the Guide
+//   /app/prototypes/path-editor?v=1..3   the editor, as the Guide
 //   /app/prototypes/path-editor?page     the Path's page, as a User sees it
 //   add &reset to start the Path over
 import { useCallback, useState } from "react";
@@ -11,18 +12,18 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import type { BreadcrumbsProps } from "../../components/Breadcrumbs";
 import { Picker } from "./-prototype-path-editor/Picker";
-import { LiveView, live, useProtoState } from "./-prototype-path-editor/shared";
-import { VariantBar } from "./-prototype-path-editor/VariantBar";
-import { VariantPreview } from "./-prototype-path-editor/VariantPreview";
-import { VariantRail } from "./-prototype-path-editor/VariantRail";
-import { VariantTabs } from "./-prototype-path-editor/VariantTabs";
+import { UserTrailhead, useProtoState } from "./-prototype-path-editor/shared";
+import {
+  SettingsHome,
+  ThreeScreens,
+  TrailheadHub,
+} from "./-prototype-path-editor/Variants";
 import "./-prototype-path-editor/prototype.css";
 
 const VARIANTS = [
-  { name: "Publish Bar", Component: VariantBar },
-  { name: "Settings Rail", Component: VariantRail },
-  { name: "Tabs", Component: VariantTabs },
-  { name: "Preview First", Component: VariantPreview },
+  { name: "Three Screens", Component: ThreeScreens },
+  { name: "Settings Home", Component: SettingsHome },
+  { name: "Trailhead Hub", Component: TrailheadHub },
 ];
 
 export const Route = createFileRoute("/_appShell/app_/prototypes/path-editor")({
@@ -50,16 +51,7 @@ function Harness() {
     history.replaceState(history.state, "", url);
   }, []);
 
-  if (params.has("page")) {
-    const v = live(state);
-    return (
-      <>
-        <h1>{v.snapshot.name}</h1>
-        <p className="text-sm">Version {v.number} · Price: Free</p>
-        <LiveView state={state} showRequest />
-      </>
-    );
-  }
+  if (params.has("page")) return <UserTrailhead state={state} />;
 
   const { Component } = VARIANTS[current];
   return (
