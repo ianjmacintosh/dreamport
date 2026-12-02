@@ -348,6 +348,7 @@ Add an entry only once a sign-off conversation resolves something repeatable
   the browser's own locale as a long date with the time ("October 10,
   2026 at 2:32 PM"), in a `<time>` (decided in #169, from a prototype on
   branch `169-prototype-save-version`).
+  _(Superseded by #259: Save as New Version is gone; saving lives in the Save Bar, and the version list in Versions.)_
 
 - A Product's Journeys, Pathfinder and a Path's Trailhead are three pages
   under the Product, each with the Product's name as the h1 except the
@@ -571,6 +572,7 @@ Add an entry only once a sign-off conversation resolves something repeatable
     between the h1 and the "Milestones" h2) at `.text-h4`, a new type
     utility that gives a heading the `h4`'s look, its body face included.
     A plain `h2` is too big over a sentence or two.
+    _(Superseded by #259: Publish and Unpublish are per version in Versions, Save & Publish and Publish are in the Save Bar, and Open/Close is replaced by Close All Path Access in Path Settings. There's no Manage Versions Dialog and no Path Status line.)_
 - A Path's Trailhead (`/app/paths/:pathId`, and the same page for one
   published version) looks the same to everyone, its Guide included: the
   Path's name as the h1, a version line under it, then `.journey-split`
@@ -702,6 +704,7 @@ Add an entry only once a sign-off conversation resolves something repeatable
     the Path Status line. Round 3 compared three ways of lining up the
     check box: making it inline, a box column beside a text column, and
     an `ActionCard`.
+    _(Superseded by #259: Access belongs to each version, Open or By Request, set on the version's Settings screen and saved with it. There's no Change Access Dialog.)_
 
 - **Information the User needs from outside the page's subject goes in a
   `Notice`, above the action it affects.** A page about one thing (a
@@ -817,3 +820,50 @@ Add an entry only once a sign-off conversation resolves something repeatable
   `246-prototype-guide-terms` (commit `0364264`; five variants: a field in
   Edit Path, per saved version in Manage Versions, edited on the Guide's
   own Trailhead, a field on the editor page, and E).
+  _(Superseded by #259: the notes are edited on the version's Settings screen, shown only while that version's Access is By Request. The "You've changed these notes since Version {n}" Notice is gone; unsaved changes are the Save Bar's job.)_
+
+- **The Path editor** (#259): a Path's editing is split across screens,
+  each at its own address, with `Breadcrumbs` that follow it. A version
+  holds everything Users get: its title, description, Access, Notes About
+  Getting Access, and its Milestones and Tasks. A saved version never
+  changes, so a User who got Version 1 keeps exactly Version 1.
+  - **Trailhead first.** Opening their own Path takes the Guide to its
+    Trailhead, showing the newest published version as Users see it. The
+    h1's row has **Versions** and **Path Settings**; **Edit Milestones**
+    sits under the Milestones on the left.
+  - **Edit** (Pathfinder › {Path} › Edit) is the next version's
+    Milestones and Tasks, as #169's page had them. **Settings** at the
+    h1's end opens the version's own Settings (… › Edit › Settings): its
+    title, description, Access (**Open** or **By Request**, radios) and,
+    for By Request only, Notes About Getting Access. Settings changes go
+    into the same unsaved version as Milestone changes.
+  - **The Save Bar**, stuck to the window's bottom on both Edit screens:
+    one sentence on where things stand, then the buttons. With changes,
+    "You have unsaved changes since Version {n}." and **Discard Changes**,
+    **Save** and **Save & Publish**. With none and the newest version
+    unpublished, **Publish Version {n}** alone. After Save, "Version {n}
+    is saved but not published: no one new can get it yet."; after
+    publishing, "Version {n} is published: new Users can get it." No
+    list of what changed.
+  - **Versions** (… › Versions) lists every version, newest first:
+    "Version {n} · Published" or "· Not published", then its Access, the
+    date saved and who has it. Publish acts on one click; Unpublish
+    confirms in place ("New Users can't get Version {n} once it's
+    unpublished. Users who have it keep it.", Cancel, Unpublish). Several
+    versions can be published at once.
+  - **Path Settings** (… › Path Settings): the Path's link to share,
+    then **Close All Path Access**, an emergency switch that opens a
+    `Dialog` saying what it does. While it's on, no one new can get any
+    version, published or not, and a `Notice` says so on every screen.
+    Users who already have a version keep it, always, and pending
+    Requests stay pending. **Reopen Path Access** puts things back.
+  - A free and a paid take on the same material are two Paths, not two
+    versions of one.
+  - Picked as variant 1, "Save Bar", from round 3 of a prototype on
+    branch `259-prototype-path-editor` (commit `e3750d7`). Round 1
+    compared a publish bar, a settings rail, tabs and a preview-first
+    mode on one page; round 2 split Path settings from Milestones with
+    unversioned settings, which Ian rejected for the book model; round 3
+    compared where saving and the version list live: this bar with its
+    own Versions screen, versions in Path Settings, and versions on the
+    Trailhead with check boxes.
