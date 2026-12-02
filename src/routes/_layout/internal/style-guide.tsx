@@ -20,6 +20,11 @@ import Footer from "../../../components/Footer";
 import Header from "../../../components/Header";
 import Link from "../../../components/Link";
 import Notice from "../../../components/Notice";
+import SaveBar, {
+  saveBarStatus,
+  type LastAction,
+  type SaveBarAction,
+} from "../../../components/SaveBar";
 import TagList from "../../../components/TagList";
 import TagPicker from "../../../components/TagPicker";
 import TextArea from "../../../components/TextArea";
@@ -239,6 +244,40 @@ function TagPickerDemo() {
   );
 }
 
+/** A Save Bar that saves and publishes nothing: each action just moves it on. */
+function SaveBarDemo() {
+  const [latest, setLatest] = useState({ number: 1, published: true });
+  const [changed, setChanged] = useState(true);
+  const [lastAction, setLastAction] = useState<LastAction>(null);
+  const status = saveBarStatus(
+    { latest, changed, open: true, canPublish: true },
+    lastAction,
+  );
+  async function act(action: SaveBarAction) {
+    if (action.kind === "discard") {
+      setChanged(false);
+      setLastAction(null);
+      return;
+    }
+    const number =
+      action.kind === "publish" ? action.number : latest.number + 1;
+    const published = action.kind !== "save";
+    setLatest({ number, published });
+    setChanged(false);
+    setLastAction({ kind: published ? "published" : "saved", number });
+  }
+  return (
+    <>
+      <p>
+        <Button variant="secondary" onClick={() => setChanged(true)}>
+          Make a change
+        </Button>
+      </p>
+      <SaveBar status={status} pending={null} error="" onAction={act} />
+    </>
+  );
+}
+
 function Section({
   id,
   label,
@@ -366,6 +405,7 @@ function StyleGuide() {
         <a href="#dropdown">Dropdown</a>
         <a href="#dialog">Dialog</a>
         <a href="#notice">Notice</a>
+        <a href="#save-bar">Save bar</a>
         <a href="#breadcrumbs">Breadcrumbs</a>
         <a href="#header-bars">Header bars</a>
         <a href="#footers">Footers</a>
@@ -885,6 +925,23 @@ function StyleGuide() {
           take their next step, such as the Guide having to say yes before a
           Path can be Added (#215): put it directly above the button it
           explains, with that button at the right.
+        </p>
+      </Section>
+
+      <Section id="save-bar" label="Save bar">
+        <SaveBarDemo />
+        <Snippet
+          code={`<SaveBar\n  status={saveBarStatus(draft, lastAction)}\n  pending={pending}\n  error={error}\n  onAction={act}\n/>`}
+        />
+        <p className="sg-note">
+          <code>&lt;SaveBar&gt;</code> ends both of the Path editor&apos;s Edit
+          screens (#259): one sentence on where the next version stands, then
+          the buttons for it, the main action last, stuck to the window&apos;s
+          bottom. <code>saveBarStatus</code> works out the status from the Draft
+          and the last thing the Guide did from the bar, and one table gives
+          each status its sentence and buttons. Discard Changes asks in place,
+          inside the bar, never in a Dialog. Below 640px the buttons go under
+          the sentence.
         </p>
       </Section>
 
