@@ -3,6 +3,7 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 
 import type { BreadcrumbsProps } from "../../components/Breadcrumbs";
 import Button from "../../components/Button";
+import Link from "../../components/Link";
 import Notice from "../../components/Notice";
 import {
   CONNECTION_FAILED,
@@ -158,7 +159,11 @@ function Versions() {
             return (
               <li key={version.id} className="list-row">
                 <span className="list-row-name">
-                  <b>Version {number}</b>
+                  <b>
+                    <Link href={`/app/paths/${draft.id}?version=${number}`}>
+                      Version {number}
+                    </Link>
+                  </b>
                   <span aria-hidden="true"> · </span>
                   {version.published ? "Published" : "Not published"}
                   <br />

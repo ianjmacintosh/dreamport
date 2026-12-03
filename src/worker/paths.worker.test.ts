@@ -1652,10 +1652,10 @@ describe("a Path's Trailhead, for any viewer (#205)", () => {
     expect(await getTrailhead(env.DB, PUBLISHER_ID, path.id, 3)).toBeNull();
   });
 
-  it("shows its owner only the published versions once one is, even while the Path is closed", async () => {
+  it("offers its owner only the published versions once one is, even while the Path is closed, and opens an unpublished one by number (#260)", async () => {
     const { path, versions } = await publishersPath(2);
     await publishVersion(env.DB, path, 1);
-    const [one] = versions;
+    const [one, two] = versions;
     const published = summaries([one], true);
 
     expect(await isOpen(path)).toBe(false);
@@ -1667,7 +1667,15 @@ describe("a Path's Trailhead, for any viewer (#205)", () => {
       versions: published,
       accessNotes: "",
     });
-    expect(await getTrailhead(env.DB, PUBLISHER_ID, path.id, 2)).toBeNull();
+    expect(await getTrailhead(env.DB, PUBLISHER_ID, path.id, 2)).toEqual({
+      status: "followable",
+      access: "everyone",
+      owner: "user",
+      version: two,
+      versions: published,
+      accessNotes: "",
+    });
+    expect(await getTrailhead(env.DB, PUBLISHER_ID, path.id, 3)).toBeNull();
   });
 
   it("offers another User an open Path's published versions, and nothing about its owner", async () => {

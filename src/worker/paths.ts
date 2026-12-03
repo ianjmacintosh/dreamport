@@ -220,9 +220,10 @@ type TrailheadRow = Omit<
  * `versions`, and shows version `number` if it's one of them, or the
  * newest for `null`. The one exception is the viewer's own Path with none
  * published, which offers every saved version: a plain User can't
- * publish. Its owner never sees "unavailable", open or closed: a version
- * it doesn't offer them is `null`, as is an unknown Path, or another
- * User's with nothing published.
+ * publish. Its owner never sees "unavailable", open or closed, and can
+ * open any of their saved versions by number, even one not offered. A
+ * version it doesn't offer another User is `null`, as is an unknown Path,
+ * or another User's with nothing published.
  *
  * On another User's Path, the viewer's copies (#192) join the versions
  * offered, and a version they hold shows their copy, followable, whatever
@@ -357,8 +358,12 @@ async function ownTrailhead(
   number: number | null,
 ): Promise<Trailhead | null> {
   const shown = own && published.length === 0 ? saved : published;
+  // Its owner can open any saved version by number, published or not, from
+  // their Versions screen (#260); `versions` still offers only `shown`.
   const picked =
-    number === null ? shown[0] : shown.find((v) => v.number === number);
+    number === null
+      ? shown[0]
+      : (own ? saved : shown).find((v) => v.number === number);
   if (saved.length === 0) {
     return own ? { status: "unsaved" } : null;
   }

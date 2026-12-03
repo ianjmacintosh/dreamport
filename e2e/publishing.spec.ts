@@ -134,6 +134,10 @@ test("a Guide publishes from the Save Bar, then Saves & Publishes a second versi
   await expect(one).toContainText("Version 1 · Published");
   await expect(two).toContainText("Version 2 · Not published");
 
+  await two.getByRole("link", { name: "Version 2" }).click();
+  await expect(page).toHaveURL(new RegExp(`/app/paths/${pathId}\\?version=2$`));
+  await expect(main.getByText(/^Version 2 · Access:/)).toBeVisible();
+
   await page.goto(`/app/paths/${pathId}/edit`);
   await expect(pathStatus).toContainText("Path Status: Open");
 });
