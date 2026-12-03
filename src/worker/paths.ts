@@ -531,11 +531,8 @@ export interface Draft extends PathSummary {
   readonly pendingRequests: number;
   /** Every saved version, newest first. */
   readonly versions: readonly HeldVersion[];
-  readonly latestVersion: HeldVersion | null;
   /** The Draft's Notes About Getting Access (#246); empty for none. */
   readonly accessNotes: string;
-  /** The latest version's notes, or null with nothing saved. */
-  readonly latestAccessNotes: string | null;
 }
 
 declare const owned: unique symbol;
@@ -1096,12 +1093,11 @@ export async function getDraft(
         `SELECT "v"."id", "v"."number", "v"."savedAt", "v"."published",
            (SELECT count(DISTINCT "copy"."userId") FROM "path_versions" AS "held"
              JOIN "paths" AS "copy" ON "copy"."id" = "held"."pathId"
-             WHERE "held"."copiedFrom" = "v"."id") AS "holders",
-           "v"."accessNotes"
+             WHERE "held"."copiedFrom" = "v"."id") AS "holders"
          FROM "path_versions" AS "v" WHERE "v"."pathId" = ? ORDER BY "v"."number" DESC`,
       )
       .bind(path.id)
-      .all<VersionRow & { holders: number; accessNotes: string }>(),
+      .all<VersionRow & { holders: number }>(),
     countRequests(db, path.id),
   ]);
   const versions = saved.map((row) => ({
@@ -1128,9 +1124,7 @@ export async function getDraft(
     access: edited?.access ?? "everyone",
     pendingRequests: pending,
     versions,
-    latestVersion: versions[0] ?? null,
     accessNotes: edited?.accessNotes ?? "",
-    latestAccessNotes: saved[0]?.accessNotes ?? null,
   };
 }
 

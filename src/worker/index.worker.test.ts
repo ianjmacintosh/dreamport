@@ -2727,9 +2727,7 @@ describe("Trailblazer routes", () => {
         pendingRequests: 0,
         access: "everyone",
         versions: [],
-        latestVersion: null,
         accessNotes: "",
-        latestAccessNotes: null,
       },
     });
 
@@ -2756,9 +2754,7 @@ describe("Trailblazer routes", () => {
         pendingRequests: 0,
         access: "everyone",
         versions: [],
-        latestVersion: null,
         accessNotes: "",
-        latestAccessNotes: null,
       },
     });
   });
@@ -2855,10 +2851,9 @@ describe("Trailblazer routes", () => {
 
     const read = await callApi("GET", `/api/paths/${path.id}`, cookie);
     const { draft } = (await read.json()) as {
-      draft: { versions: unknown[]; latestVersion: unknown };
+      draft: { versions: unknown[] };
     };
     expect(draft.versions).toEqual([{ ...(version as object), holders: 0 }]);
-    expect(draft.latestVersion).toEqual(draft.versions[0]);
   });
 
   it("POST /api/paths/:pathId/discard-changes puts the Draft back as its latest version saved it, or 409s with none", async () => {
@@ -3630,7 +3625,6 @@ describe("Notes About Getting Access route (#246, #247)", () => {
     expect(await written.json()).toMatchObject({
       draft: {
         accessNotes: "Pay first.\n\nThen Request.",
-        latestAccessNotes: "",
         matchesLatest: false,
       },
     });

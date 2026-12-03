@@ -457,9 +457,7 @@ describe("a Path's Draft", () => {
       access: "everyone",
       pendingRequests: 0,
       versions: [],
-      latestVersion: null,
       accessNotes: "",
-      latestAccessNotes: null,
     });
   });
 
@@ -938,7 +936,7 @@ describe("saving a Path's Draft as a version", () => {
     await milestoneOn(path, BAKE);
     expect(await saveVersion(env.DB, path)).toEqual(refused(["description"]));
 
-    expect((await getDraft(env.DB, path)).latestVersion).toBeNull();
+    expect((await getDraft(env.DB, path)).versions).toEqual([]);
   });
 
   it("numbers a second save 2, each version keeping its own content", async () => {
@@ -977,7 +975,6 @@ describe("saving a Path's Draft as a version", () => {
         holders: 0,
       },
     ]);
-    expect(draft.latestVersion).toEqual(draft.versions[0]);
   });
 
   it("leaves when the Draft was last edited alone, while every Draft edit moves it forward", async () => {
@@ -1142,7 +1139,7 @@ describe("discarding a Draft's changes (#179)", () => {
 
     expect(await draftContent(path)).toEqual(asSaved);
     expect(draft).toEqual(await currentDraft(path));
-    expect(draft.latestVersion).toEqual({
+    expect(draft.versions[0]).toEqual({
       id: version.id,
       number: 1,
       savedAt: version.savedAt,
@@ -2516,7 +2513,7 @@ describe("a Path's Notes About Getting Access (#246, #247)", () => {
       : (trailhead?.status ?? null);
   }
 
-  it("belong to the Draft until Save as New Version copies them, and a saved version's never change", async () => {
+  it("belong to the Draft until a save copies them, and a saved version's never change", async () => {
     const path = await notesPath();
     await setAccess(env.DB, path, "request");
     await tick();
@@ -2527,7 +2524,6 @@ describe("a Path's Notes About Getting Access (#246, #247)", () => {
 
     expect(written).toMatchObject({
       accessNotes: PAY,
-      latestAccessNotes: "",
       matchesLatest: false,
     });
     expect(await notesShown(NOTES_GUIDE_ID, path, 1)).toBe("");
@@ -2536,7 +2532,6 @@ describe("a Path's Notes About Getting Access (#246, #247)", () => {
 
     expect(await currentDraft(path)).toMatchObject({
       accessNotes: PAY,
-      latestAccessNotes: PAY,
       matchesLatest: true,
     });
     expect(await notesShown(NOTES_GUIDE_ID, path, 2)).toBe(PAY);
@@ -2548,7 +2543,6 @@ describe("a Path's Notes About Getting Access (#246, #247)", () => {
     expect(await notesShown(NOTES_GUIDE_ID, path, 2)).toBe(PAY);
     expect(await currentDraft(path)).toMatchObject({
       accessNotes: "Message me first.",
-      latestAccessNotes: PAY,
       matchesLatest: false,
     });
   });
