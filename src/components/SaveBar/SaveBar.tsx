@@ -2,7 +2,7 @@ import { useState } from "react";
 
 import Button from "../Button";
 import {
-  discardQuestion,
+  DISCARD_QUESTION,
   saveBarView,
   type SaveBarAction,
   type SaveBarStatus,
@@ -40,7 +40,7 @@ export function SaveBar({ status, pending, error, onAction }: SaveBarProps) {
   return (
     <div className="save-bar" role="region" aria-label="Saving">
       <p role="status">
-        {confirming === null ? view.sentence : discardQuestion(confirming)}
+        {confirming === null ? view.sentence : DISCARD_QUESTION}
       </p>
       {confirming !== null ? (
         <div className="button-group">

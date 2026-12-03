@@ -142,6 +142,4 @@ export function saveBarView(status: SaveBarStatus): {
 }
 
 /** The question Discard Changes asks in place before it acts. */
-export function discardQuestion(since: number): string {
-  return `Discard your changes since Version ${since}? This can't be undone.`;
-}
+export const DISCARD_QUESTION = "Really discard all unsaved changes?";

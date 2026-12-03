@@ -286,7 +286,7 @@ test("Discard Changes puts the Draft back as its latest version saved it", async
     if (req.url().endsWith("/discard-changes")) sent.push(req.url());
   });
   // Discard Changes asks in the bar itself, never in a Dialog.
-  const asking = "Discard your changes since Version 1? This can't be undone.";
+  const asking = "Really discard all unsaved changes?";
   await openDiscard.click();
   await expect(bar.getByRole("status")).toHaveText(asking);
   await expect(page.getByRole("dialog")).toHaveCount(0);

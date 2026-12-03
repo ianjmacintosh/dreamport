@@ -1,7 +1,6 @@
 import { describe, expect, test } from "vitest";
 
 import {
-  discardQuestion,
   saveBarStatus,
   saveBarView,
   type LastAction,
@@ -100,11 +99,5 @@ describe("the Save Bar", () => {
         { kind: "saved", number: 3 },
       ),
     ).toEqual({ sentence: "Version 3 is saved.", buttons: [] });
-  });
-
-  test("Discard Changes asks first, naming the version it goes back to", () => {
-    expect(discardQuestion(2)).toBe(
-      "Discard your changes since Version 2? This can't be undone.",
-    );
   });
 });
