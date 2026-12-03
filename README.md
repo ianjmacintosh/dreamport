@@ -1,5 +1,26 @@
 # Alpha Centauri
 
+## Where things live
+
+Where to look for each kind of information about Dreamport. If something new
+gets a home, add a row.
+
+| Looking for                                         | Where it lives                                                                                            |
+| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Setup, local dev, build                             | This file                                                                                                 |
+| Rules for working in the codebase (and for agents)  | [`AGENTS.md`](AGENTS.md)                                                                                  |
+| What Dreamport is, and the words we use for things  | [`CONTEXT.md`](CONTEXT.md)                                                                                |
+| Why the architecture is the way it is               | [`docs/adr/`](docs/adr/)                                                                                  |
+| Design system rules already signed off              | [`docs/design-decisions.md`](docs/design-decisions.md)                                                    |
+| Environments, D1 databases, migrations              | [`docs/deployment.md`](docs/deployment.md)                                                                |
+| Research write-ups (Stripe, Turnstile, ...)         | [`docs/research-*.md`](docs/)                                                                             |
+| Issue tracker conventions and triage labels         | [`docs/agents/`](docs/agents/)                                                                            |
+| Features, bugs, specs, the backlog                  | [GitHub Issues](https://github.com/ianjmacintosh/dreamport/issues)                                        |
+| How the process works (sprints, events, ceremonies) | Wiki: [Process Specifics](https://github.com/ianjmacintosh/dreamport/wiki/Process-Specifics)              |
+| Sprint planning, reviews, and retros                | [Wiki](https://github.com/ianjmacintosh/dreamport/wiki) (one page per sprint, with notes from each event) |
+| Flow metrics                                        | Wiki: [Flow Metrics](https://github.com/ianjmacintosh/dreamport/wiki/Flow-Metrics)                        |
+| How money moves between Users, Guides, and Stripe   | Wiki: [Money Flow](https://github.com/ianjmacintosh/dreamport/wiki/Money-Flow)                            |
+
 This project is designed as a starting point for Vite projects hosted on Cloudflare. This is a template project that uses:
 
 - TypeScript

@@ -15,10 +15,13 @@ picking up the issue — do it without being asked.
   at `main`. Run `git branch --unset-upstream` right after creating it so
   the first push creates the matching `origin/<branch>`.
 - **Move the issue to In progress.** Picking up an issue also means setting
-  its Status to **In progress** on GitHub Project 12 before the first commit.
+  its Status to **In progress** on the Dreamport board before the first commit.
   Work doesn't need an iteration to start, so don't wait for one. Find the
   item and option ids with `gh project item-list 12`, then change the Status
   field with `gh project item-edit`.
+- **Call it the Dreamport board.** In anything written for Ian, the board is
+  "the Dreamport board", never "Project 12". The number is only for
+  `gh project` commands.
 
 **Before every commit, run `npm run format`.** CI's Static Analysis workflow
 runs `format:check`/`lint`/`build` (typecheck) as three separate jobs, and a
@@ -170,7 +173,7 @@ Dreamport's own rules, not the plugin defaults:
 
 - **Rules page:** the wiki's
   [Process Specifics](https://github.com/ianjmacintosh/dreamport/wiki/Process-Specifics).
-- **Board:** GitHub Project 12.
+- **Board:** the Dreamport board (GitHub Project 12).
 - **Flow table:** the wiki's
   [Flow-Metrics](https://github.com/ianjmacintosh/dreamport/wiki/Flow-Metrics).
 - **Sprint pages:** one per sprint on the wiki, indexed on
