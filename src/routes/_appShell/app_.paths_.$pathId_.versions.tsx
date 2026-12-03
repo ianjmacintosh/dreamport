@@ -42,6 +42,7 @@ export const Route = createFileRoute(
         trail: [
           { label: "Pathfinder", href: "/app/paths" },
           { label: draft.name, href: `/app/paths/${draft.id}` },
+          { label: "Edit", href: `/app/paths/${draft.id}/edit` },
         ],
         current: "Versions",
       } satisfies BreadcrumbsProps,
@@ -69,16 +70,12 @@ type RowPending = {
 function Versions() {
   const { draft } = Route.useLoaderData();
   const [versions, setVersions] = useState(draft.versions);
-  const [open, setOpen] = useState(draft.open);
   const [pending, setPending] = useState<RowPending>(null);
   const [confirming, setConfirming] = useState<number | null>(null);
   const [copied, setCopied] = useState<number | null>(null);
   const [notice, setNotice] = useState<readonly string[] | null>(null);
   const [error, setError] = useState("");
   const pathUrl = `/api/paths/${draft.id}`;
-  const published = versions.filter((v) => v.published);
-  const closes = (number: number) =>
-    open && published.length === 1 && published[0].number === number;
 
   function reset() {
     setConfirming(null);
@@ -91,7 +88,7 @@ function Versions() {
     setPending({ number, action: next ? "publishing" : "unpublishing" });
     try {
       const sent = await withMinimumDuration(() =>
-        send<{ version: PublishedVersion; closed?: boolean; denied?: number }>(
+        send<{ version: PublishedVersion; denied?: number }>(
           `${pathUrl}/versions/${number}/published`,
           next ? "PUT" : "DELETE",
         ),
@@ -103,7 +100,7 @@ function Versions() {
       setVersions((prev) => withVersion(prev, sent.body.version));
       if (next) {
         setNotice(
-          open
+          draft.open
             ? null
             : [
                 `Version ${number} is published.`,
@@ -112,24 +109,12 @@ function Versions() {
         );
         return;
       }
-      const closed = sent.body.closed === true;
       const denied = sent.body.denied ?? 0;
-      if (closed) setOpen(false);
-      const sentences = [
-        ...(closed
-          ? [
-              `Version ${number} was the only published version, so this Path is now closed.`,
-            ]
-          : []),
-        ...(denied > 0
-          ? [
-              closed
-                ? `${requestCount(denied)} ${were(denied)} Denied.`
-                : `${requestCount(denied)} for it ${were(denied)} Denied.`,
-            ]
-          : []),
-      ];
-      setNotice(sentences.length > 0 ? sentences : null);
+      setNotice(
+        denied > 0
+          ? [`${requestCount(denied)} for it ${were(denied)} Denied.`]
+          : null,
+      );
     } catch {
       setError(CONNECTION_FAILED);
     } finally {
@@ -189,8 +174,6 @@ function Versions() {
                         <i>
                           New Users can&apos;t get Version {number} once
                           it&apos;s unpublished. Users who have it keep it.
-                          {closes(number) &&
-                            " It's the only published version, so unpublishing it closes this Path."}
                         </i>
                       </span>
                     </>

@@ -246,6 +246,8 @@ function PathDraft() {
     </p>
   );
 
+  const shareableUrl = `${window.location.origin}/app/paths/${path.id}`;
+
   return (
     <>
       <div className="heading-row">
@@ -259,12 +261,17 @@ function PathDraft() {
       </div>
       {guide && (
         <p className="text-sm">
-          Path Status:{" "}
-          <Link href={`/app/paths/${path.id}`}>{open ? "Open" : "Closed"}</Link>
+          Path Status: {open ? "Open" : "Closed"}
           <span aria-hidden="true"> · </span>
           <Link href={`/app/paths/${path.id}/versions`} className="link-quiet">
             Versions
           </Link>
+        </p>
+      )}
+      {guide && (
+        <p className="text-sm">
+          Shareable URL:{" "}
+          <Link href={`/app/paths/${path.id}`}>{shareableUrl}</Link>
         </p>
       )}
       {notice && <NoticeOf sentences={notice} />}

@@ -1559,7 +1559,6 @@ describe("publishing a Path's versions (#191)", () => {
       expect(await unpublishVersion(env.DB, path, 1)).toMatchObject({
         ok: true,
         version: { number: 1, published: false },
-        closed: false,
       });
       expect(await publishedNumbers(path)).toEqual([]);
     }
@@ -1912,7 +1911,7 @@ describe("Requesting a version (#215)", () => {
     expect(await closePath(env.DB, path)).toBe(0);
   });
 
-  it("Denies only an Unpublished version's Requests, or all of them when it was the last", async () => {
+  it("Denies only an Unpublished version's Requests, even when it was the last published", async () => {
     const { path } = await byRequestPath(2);
     await requestVersion(env.DB, REQUESTER_ID, path.id, 1);
     await requestVersion(env.DB, REQUESTER_ID, path.id, 2);
@@ -1920,7 +1919,6 @@ describe("Requesting a version (#215)", () => {
 
     expect(await unpublishVersion(env.DB, path, 2)).toMatchObject({
       ok: true,
-      closed: false,
       denied: 2,
     });
     expect(await pending(path.id)).toEqual([
@@ -1929,7 +1927,6 @@ describe("Requesting a version (#215)", () => {
 
     expect(await unpublishVersion(env.DB, path, 1)).toMatchObject({
       ok: true,
-      closed: true,
       denied: 1,
     });
     expect(await pending(path.id)).toEqual([]);
@@ -2109,27 +2106,17 @@ describe("opening and closing a Path (#191)", () => {
     expect(await isOpen(path)).toBe(false);
   });
 
-  it("closes when its only published version left is unpublished, and says so", async () => {
+  it("stays open when its last published version is unpublished (#260)", async () => {
     const { path } = await publishersPath(2);
     await publishVersion(env.DB, path, 1);
     await publishVersion(env.DB, path, 2);
     await openPath(env.DB, path);
 
-    expect(await unpublishVersion(env.DB, path, 2)).toMatchObject({
-      ok: true,
-      closed: false,
-    });
-    expect(await isOpen(path)).toBe(true);
+    await unpublishVersion(env.DB, path, 2);
+    await unpublishVersion(env.DB, path, 1);
 
-    expect(await unpublishVersion(env.DB, path, 1)).toMatchObject({
-      ok: true,
-      closed: true,
-    });
-    expect(await isOpen(path)).toBe(false);
-    expect(await unpublishVersion(env.DB, path, 1)).toMatchObject({
-      ok: true,
-      closed: false,
-    });
+    expect(await publishedNumbers(path)).toEqual([]);
+    expect(await isOpen(path)).toBe(true);
   });
 
   it("leaves when the Draft was last edited alone", async () => {

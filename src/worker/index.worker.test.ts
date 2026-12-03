@@ -3176,7 +3176,7 @@ describe("Publish, Unpublish, Open and Close routes (#191)", () => {
     expect(draft.versions).toHaveLength(1);
   });
 
-  it("lets a Guide publish, open, unpublish and close, saying when unpublishing closed the Path", async () => {
+  it("lets a Guide publish, open, unpublish and close, and unpublishing the last version leaves the Path open", async () => {
     const { cookie, path, version } = await savedPath(TEST_EMAILS.guide);
     expect(
       (await callApi("POST", `/api/paths/${path.id}/versions`, cookie)).status,
@@ -3214,15 +3214,13 @@ describe("Publish, Unpublish, Open and Close routes (#191)", () => {
     expect(notLast.status).toBe(200);
     expect(await notLast.json()).toMatchObject({
       version: { number: 2, published: false },
-      closed: false,
     });
     const last = await callApi("DELETE", versionUrl(1), cookie);
     expect(await last.json()).toMatchObject({
       version: { number: 1, published: false },
-      closed: true,
     });
     expect(await sharing(cookie, path.id)).toEqual({
-      open: false,
+      open: true,
       published: [],
     });
 
@@ -3752,7 +3750,7 @@ describe("Request route (#215)", () => {
       `/api/paths/${guide.path.id}/versions/1/published`,
       guide.cookie,
     );
-    expect(await unpublished.json()).toMatchObject({ closed: true, denied: 1 });
+    expect(await unpublished.json()).toMatchObject({ denied: 1 });
   });
 });
 

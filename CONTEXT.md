@@ -124,8 +124,9 @@ Stop offering one published Path version to Users who haven't Added it.
 Users who already Added it keep their copies, and their Journeys on them
 carry on. Pending Requests for it are Denied, and the Guide is told how
 many. If it was the newest, the Path's Trailhead falls back to the next
-newest published version; if it was the only one, the Path closes. The
-mirror of Publish.
+newest published version. Unpublishing the only one leaves the Path open
+with nothing to offer; it never closes the Path (#260). The mirror of
+Publish.
 _Avoid_: retract, withdraw, take down, hide
 
 **Open**:

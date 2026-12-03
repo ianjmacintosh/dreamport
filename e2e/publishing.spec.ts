@@ -46,10 +46,16 @@ test("a Guide publishes from the Save Bar, then Saves & Publishes a second versi
   await savedPath(page, `Guided Launch ${Date.now()}`);
   const main = page.getByRole("main");
   const pathStatus = main.getByText(/^Path Status:/);
+  const pathId = new URL(page.url()).pathname.split("/")[3];
+  const shareable = main.getByText(/^Shareable URL:/).getByRole("link");
+  const trailheadUrl = new URL(`/app/paths/${pathId}`, page.url()).href;
+  await expect(shareable).toHaveText(trailheadUrl);
+  await expect(shareable).toHaveAttribute("href", `/app/paths/${pathId}`);
   await expect(barStatus(page)).toHaveText(
     "Version 1 is saved but not published: no one new can get it yet.",
   );
   await expect(pathStatus).toContainText("Path Status: Closed");
+  await expect(pathStatus.getByRole("link", { name: "Closed" })).toHaveCount(0);
   await expect(
     main.getByRole("button", { name: "Open This Path" }),
   ).toBeHidden();
@@ -79,6 +85,11 @@ test("a Guide publishes from the Save Bar, then Saves & Publishes a second versi
   await expect(
     page.getByRole("heading", { level: 1, name: "Versions" }),
   ).toBeVisible();
+  await expect(
+    page
+      .getByRole("navigation", { name: "Breadcrumb" })
+      .getByRole("link", { name: "Edit", exact: true }),
+  ).toHaveAttribute("href", `/app/paths/${pathId}/edit`);
   const rows = main.getByRole("listitem");
   await expect(rows).toHaveCount(2);
   const one = rows.filter({ hasText: "Version 1" });
@@ -88,7 +99,6 @@ test("a Guide publishes from the Save Bar, then Saves & Publishes a second versi
 
   await one.getByRole("button", { name: "Copy Link" }).click();
   await expect(one.getByRole("button", { name: "Copied Link" })).toBeVisible();
-  const pathId = new URL(page.url()).pathname.split("/")[3];
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
     new URL(`/app/paths/${pathId}?version=1`, page.url()).href,
   );
@@ -109,22 +119,23 @@ test("a Guide publishes from the Save Bar, then Saves & Publishes a second versi
   const two = rows.filter({ hasText: "Version 2" });
   await two.getByRole("button", { name: "Unpublish" }).click();
   await expect(two).toContainText(
-    "Users who have it keep it. It's the only published version, so unpublishing it closes this Path.",
+    "New Users can't get Version 2 once it's unpublished. Users who have it keep it.",
   );
+  await expect(two).not.toContainText("closes this Path");
   await two.getByRole("button", { name: "Unpublish" }).click();
-  await expect(main.getByRole("status")).toHaveText(
-    "Version 2 was the only published version, so this Path is now closed.",
-  );
+  await expect(two).toContainText("Version 2 · Not published");
+  await expect(main.getByText(/closed/)).toHaveCount(0);
 
   await one.getByRole("button", { name: "Publish" }).click();
   await expect(one).toContainText("Version 1 · Published");
-  await expect(main.getByRole("status")).toContainText(
-    "This Path is still closed: Open This Path when you're ready.",
-  );
+  await expect(main.getByText(/closed/)).toHaveCount(0);
 
   await page.reload();
   await expect(one).toContainText("Version 1 · Published");
   await expect(two).toContainText("Version 2 · Not published");
+
+  await page.goto(`/app/paths/${pathId}/edit`);
+  await expect(pathStatus).toContainText("Path Status: Open");
 });
 
 test("a plain User's editor says where the version stands, and nothing about publishing", async ({

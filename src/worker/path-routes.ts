@@ -196,8 +196,8 @@ pathRoutes.put("/versions/:number/published", async (c) => {
 });
 
 /**
- * Unpublish saved version `:number`. `closed` says whether that closed the
- * Path, which happens when no published version is left.
+ * Unpublish saved version `:number`. `denied` counts its pending Requests,
+ * Denied with it.
  */
 pathRoutes.delete("/versions/:number/published", async (c) => {
   const number = versionNumber(c.req.param("number"));
@@ -212,7 +212,6 @@ pathRoutes.delete("/versions/:number/published", async (c) => {
   return c.json(
     {
       version: unpublished.version,
-      closed: unpublished.closed,
       denied: unpublished.denied,
     },
     200,
