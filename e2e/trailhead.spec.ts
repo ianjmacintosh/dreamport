@@ -553,49 +553,74 @@ test("a Guide's failed Approve keeps its row with the reason under its buttons, 
   await expect(list).toContainText("No one is waiting.");
 });
 
-test("a Guide writes Notes About Getting Access in the editor and saves them into a new version, and another User reads them as text, with their line breaks, before Request", async ({
+test("a Guide rewrites a published Path's Notes About Getting Access on Settings and uses Save & Publish, with no Notice or Dialog; a new User reads the new notes as text, and a User holding Version 1 keeps it", async ({
   browser,
   page,
 }) => {
   const pathName = `Noted Launch ${Date.now()}`;
   await signIn(page, TEST_EMAILS.guide);
-  const path = await savedPathThroughApi(page, pathName);
+  const path = await savedPathThroughApi(page, pathName, 0);
   for (const [method, url, data] of [
-    ["PUT", `/api/paths/${path.id}/versions/1/published`],
+    ["PUT", `/api/paths/${path.id}/access-notes`, { accessNotes: "Ask me." }],
+    ["POST", `/api/paths/${path.id}/versions`, { publish: true }],
     ["PUT", `/api/paths/${path.id}/open`],
-    ["PUT", `/api/paths/${path.id}/access`, { access: "request" }],
   ] as const) {
     expect((await path.api(method, url, data)).ok()).toBe(true);
   }
 
-  await page.goto(`/app/paths/${path.id}/edit`);
-  await expect(page.getByText("n/a", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Edit Notes" }).click();
-  await page
-    .getByLabel("Notes About Getting Access")
-    .fill(
-      "Send $40 by PayPal.\nPut your email in the note.\n\n<b>Then</b> Request.",
-    );
-  await page.getByRole("button", { name: "Save Notes" }).click();
-
-  await expect(page.getByText("Draft (unpublished)")).toBeVisible();
+  // The holder Adds Version 1 while anyone can, before it goes By Request.
+  const holderContext = await browser.newContext();
+  const holder = await holderContext.newPage();
+  await signIn(holder, TEST_EMAILS.e2eVersionHolder);
+  await holder.goto(`/app/paths/${path.id}`);
+  await holder.getByRole("button", { name: "Add This Path" }).click();
   await expect(
-    page.getByText("You've changed these notes since Version 1."),
+    holder.getByRole("button", { name: "Start on Path" }),
   ).toBeVisible();
-  await expect(page.getByRole("button", { name: "Edit Notes" })).toBeVisible();
-  await page.getByRole("button", { name: "Save as New Version" }).click();
-  await expect(page.getByText("Version 2 (unpublished)")).toBeVisible();
-  await expect(
-    page.getByText("You've changed these notes since Version 1."),
-  ).toHaveCount(0);
   expect(
-    (await path.api("PUT", `/api/paths/${path.id}/versions/2/published`)).ok(),
+    (
+      await path.api("PUT", `/api/paths/${path.id}/access`, {
+        access: "request",
+      })
+    ).ok(),
   ).toBe(true);
+
+  await page.goto(`/app/paths/${path.id}/edit`);
+  await page.getByRole("link", { name: "Settings" }).click();
+  await expect(
+    page.getByRole("navigation", { name: "Breadcrumb" }),
+  ).toContainText("Edit");
+  const notes = page.getByLabel("Notes About Getting Access");
+  await expect(notes).toHaveValue("Ask me.");
+  await notes.fill(
+    "Send $40 by PayPal.\nPut your email in the note.\n\n<b>Then</b> Request.",
+  );
+  const bar = page.getByRole("region", { name: "Saving" });
+  await expect(bar.getByRole("status")).toHaveText(
+    "You have unsaved changes since Version 1.",
+  );
+  await bar.getByRole("button", { name: "Save & Publish" }).click();
+  await expect(bar.getByRole("status")).toHaveText(
+    "Version 2 is published: new Users can get it.",
+  );
+  // The bar's sentence is the page's only status: no Notice, and no Dialog.
+  await expect(page.getByRole("main").getByRole("status")).toHaveCount(1);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  await page.goto(`/app/paths/${path.id}/versions`);
+  const rows = page.getByRole("main").getByRole("listitem");
+  await expect(rows).toHaveText([
+    /^Version 2 · Published.*No one has it/,
+    /^Version 1 · Published.*1 User has it/,
+  ]);
 
   const visitorContext = await browser.newContext();
   const visitor = await visitorContext.newPage();
   await signIn(visitor, TEST_EMAILS.e2eTrailheadVisitor);
   await visitor.goto(`/app/paths/${path.id}`);
+  await expect(
+    visitor.getByText("Version 2 · Access: By Request · Price: Free"),
+  ).toBeVisible();
   const column = visitor.locator(".journey-split > section");
   await expect(
     column.getByRole("heading", { name: "Notes About Getting Access" }),
@@ -609,6 +634,7 @@ test("a Guide writes Notes About Getting Access in the editor and saves them int
   await expect(column.locator("p", { hasText: "<b>Then</b>" })).toHaveText(
     "<b>Then</b> Request.",
   );
+  await expect(column).not.toContainText("Ask me.");
   await expect(
     column.getByText("Dreamport cannot guarantee a guide will ever grant it", {
       exact: false,
@@ -623,4 +649,16 @@ test("a Guide writes Notes About Getting Access in the editor and saves them int
     visitor.getByRole("button", { name: "Request", exact: true }),
   ).toBeEnabled();
   await visitorContext.close();
+
+  await holder.goto(`/app/paths/${path.id}?version=1`);
+  await expect(
+    holder.getByText("Version 1 · Access: By Request · Price: Free"),
+  ).toBeVisible();
+  await expect(
+    holder.getByRole("button", { name: "Start on Path" }),
+  ).toBeVisible();
+  await expect(
+    holder.getByRole("button", { name: "Request", exact: true }),
+  ).toHaveCount(0);
+  await holderContext.close();
 });

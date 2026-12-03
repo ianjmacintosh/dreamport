@@ -344,6 +344,8 @@ export const TEST_EMAILS = {
     "delivered+e2e-trailhead-no-products+e2e-test@resend.dev",
   /** #205: open a Guide's published Path, then find it unavailable once closed. */
   e2eTrailheadVisitor: "delivered+e2e-trailhead-visitor+e2e-test@resend.dev",
+  /** #260: holds Version 1 of a Guide's Path, and keeps it once Version 2 is published. */
+  e2eVersionHolder: "delivered+e2e-version-holder+e2e-test@resend.dev",
   /** #216: Requests a Guide's Path, is Approved, then starts a Journey and Advances. */
   e2eRequestApproved: "delivered+e2e-request-approved+e2e-test@resend.dev",
   /** #216: Requests a Guide's Path and is Denied, so is offered Request again. */
