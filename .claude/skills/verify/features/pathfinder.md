@@ -42,10 +42,20 @@ Each sign-in is one OTP send: switch Users with `button 'Account'` then
   `link 'Pathfinder'`, `button 'Make New Path'` (fill `Path name`,
   `Description`), `button 'Manage Milestones'` → `button 'Add Milestone'`
   (fill `Milestone name`, `Description`, `Done when`) → `button 'Update
-  Path'`, `textbox 'Task title'` + `button 'Add Task'`, `button 'Save as
-  New Version'`, `button 'Manage Versions'` → `button 'Publish'` →
-  `button 'Done'`, `button 'Open This Path'`. "Path Status:" and "Open"
-  are separate snapshot nodes; wait for `button "Close This Path"`.
+  Milestones'`, `textbox 'Task title'` + `button 'Add Task'`, then the
+  Save Bar at the page's end: `button 'Save'`, `button 'Publish Version
+  1'`, then `button 'Open This Path'`. The bar's sentence is a `status`
+  ("Version 1 is published, but this Path is closed: …"). "Path Status:"
+  and "Open" are separate snapshot nodes; wait for `button "Close This
+  Path"`.
+- **Path editor (#260).** `link 'Settings'` at the Edit h1's end opens
+  `/app/paths/<id>/edit/settings` (name, description, and
+  `textbox 'Notes About Getting Access'` while Access is By Request),
+  with the same Save Bar (`button 'Save & Publish'`). `link 'Versions'`
+  on the Path Status line opens `/app/paths/<id>/versions`: one row per
+  version, newest first; `button 'Unpublish'` asks in place, then a
+  second `button 'Unpublish'` acts. Several rows share button names, and
+  `act.sh` takes the first, the newest version's.
 - **Add.** As the second User, open `$BASE_URL/app/paths/<pathId>`,
   `button 'Add This Path'`, then wait for `Start on Path`.
 - **Proof.** `paths` has a row with the second User's `"userId"` and
