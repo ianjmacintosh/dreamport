@@ -15,7 +15,6 @@ import {
   ACCESS_NOTES_MAX_LENGTH,
   addTask,
   addVersion,
-  closePath,
   createPath,
   deleteMilestone,
   deletePath,
@@ -32,9 +31,9 @@ import {
   MILESTONE_NAME_MAX_LENGTH,
   type MilestoneFields,
   MILESTONES_AND_TASKS_PER_PATH,
-  openPath,
   type OwnedPath,
   type PathUpdate,
+  parseAccess,
   parseAccessNotes,
   parseMilestoneFields,
   parsePathFields,
@@ -47,8 +46,8 @@ import {
   approveRequest,
   deleteRequest,
   saveVersion,
-  setAccess,
   setAccessNotes,
+  setDraftAccess,
   TASK_TITLE_MAX_LENGTH,
   unpublishVersion,
   updateMilestone,
@@ -442,7 +441,7 @@ describe("a User's Paths", () => {
 });
 
 describe("a Path's Draft", () => {
-  it("starts closed, with its name and description and no Milestones or versions", async () => {
+  it("starts Open, with its name and description and no Milestones or versions", async () => {
     const path = await makersPath();
 
     expect(await getDraft(env.DB, path)).toEqual({
@@ -453,8 +452,7 @@ describe("a Path's Draft", () => {
       milestones: [],
       updatedAt: path.createdAt,
       matchesLatest: false,
-      open: false,
-      access: "everyone",
+      access: "open",
       pendingRequests: 0,
       versions: [],
       accessNotes: "",
@@ -1520,10 +1518,6 @@ async function publishersPath(count: number) {
   return { path, versions };
 }
 
-async function isOpen(path: OwnedPath) {
-  return (await getDraft(env.DB, path)).open;
-}
-
 async function publishedNumbers(path: OwnedPath) {
   return (await getDraft(env.DB, path)).versions
     .filter((v) => v.published)
@@ -1578,7 +1572,7 @@ describe("publishing a Path's versions (#191)", () => {
     expect(await publishedNumbers(path)).toEqual([]);
   });
 
-  it("saves a version already published with Save & Publish (#260), and a closed Path stays closed", async () => {
+  it("saves a version already published with Save & Publish (#260)", async () => {
     const { path } = await publishersPath(1);
 
     const result = await saveVersion(env.DB, path, { publish: true });
@@ -1588,7 +1582,6 @@ describe("publishing a Path's versions (#191)", () => {
       version: { number: 2, published: true },
     });
     expect(await publishedNumbers(path)).toEqual([2]);
-    expect(await isOpen(path)).toBe(false);
     expect((await getDraft(env.DB, path)).matchesLatest).toBe(true);
   });
 
@@ -1635,7 +1628,7 @@ describe("a Path's Trailhead, for any viewer (#205)", () => {
 
     expect(await getTrailhead(env.DB, PUBLISHER_ID, path.id, null)).toEqual({
       status: "followable",
-      access: "everyone",
+      access: "open",
       owner: "user",
       version: two,
       versions: all,
@@ -1643,7 +1636,7 @@ describe("a Path's Trailhead, for any viewer (#205)", () => {
     });
     expect(await getTrailhead(env.DB, PUBLISHER_ID, path.id, 1)).toEqual({
       status: "followable",
-      access: "everyone",
+      access: "open",
       owner: "user",
       version: one,
       versions: all,
@@ -1652,16 +1645,15 @@ describe("a Path's Trailhead, for any viewer (#205)", () => {
     expect(await getTrailhead(env.DB, PUBLISHER_ID, path.id, 3)).toBeNull();
   });
 
-  it("offers its owner only the published versions once one is, even while the Path is closed, and opens an unpublished one by number (#260)", async () => {
+  it("offers its owner only the published versions once one is, and opens an unpublished one by number (#260)", async () => {
     const { path, versions } = await publishersPath(2);
     await publishVersion(env.DB, path, 1);
     const [one, two] = versions;
     const published = summaries([one], true);
 
-    expect(await isOpen(path)).toBe(false);
     expect(await getTrailhead(env.DB, PUBLISHER_ID, path.id, null)).toEqual({
       status: "followable",
-      access: "everyone",
+      access: "open",
       owner: "user",
       version: one,
       versions: published,
@@ -1669,7 +1661,7 @@ describe("a Path's Trailhead, for any viewer (#205)", () => {
     });
     expect(await getTrailhead(env.DB, PUBLISHER_ID, path.id, 2)).toEqual({
       status: "followable",
-      access: "everyone",
+      access: "open",
       owner: "user",
       version: two,
       versions: published,
@@ -1678,12 +1670,11 @@ describe("a Path's Trailhead, for any viewer (#205)", () => {
     expect(await getTrailhead(env.DB, PUBLISHER_ID, path.id, 3)).toBeNull();
   });
 
-  it("offers another User an open Path's published versions, and nothing about its owner", async () => {
+  it("offers another User a Path's published versions as soon as one is published, and nothing about its owner", async () => {
     await seedUser(STRANGER_ID, TEST_EMAILS.pathsModuleStranger);
     const { path, versions } = await publishersPath(3);
     await publishVersion(env.DB, path, 1);
     await publishVersion(env.DB, path, 2);
-    await openPath(env.DB, path);
     const [one, two] = versions.map(
       ({
         id,
@@ -1710,7 +1701,7 @@ describe("a Path's Trailhead, for any viewer (#205)", () => {
     const root = await getTrailhead(env.DB, STRANGER_ID, path.id, null);
     expect(root).toEqual({
       status: "offered",
-      access: "everyone",
+      access: "open",
       version: two,
       versions: published,
       requested: false,
@@ -1718,7 +1709,7 @@ describe("a Path's Trailhead, for any viewer (#205)", () => {
     });
     expect(await getTrailhead(env.DB, STRANGER_ID, path.id, 1)).toEqual({
       status: "offered",
-      access: "everyone",
+      access: "open",
       version: one,
       versions: published,
       requested: false,
@@ -1730,13 +1721,12 @@ describe("a Path's Trailhead, for any viewer (#205)", () => {
     );
   });
 
-  it("tells another User a closed Path, or a version that isn't published, is unavailable, by its newest published name", async () => {
+  it("tells another User a version that isn't published is unavailable, by its newest published name", async () => {
     await seedUser(STRANGER_ID, TEST_EMAILS.pathsModuleStranger);
     const { path } = await publishersPath(1);
     const unavailable = { status: "unavailable", name: "Bakery Path" };
 
     await publishVersion(env.DB, path, 1);
-    await openPath(env.DB, path);
     await rename(path, "Renamed Path", "For bakers");
     await saved(path, PUBLISHER_ID);
 
@@ -1746,13 +1736,6 @@ describe("a Path's Trailhead, for any viewer (#205)", () => {
     expect(await getTrailhead(env.DB, STRANGER_ID, path.id, 3)).toEqual(
       unavailable,
     );
-
-    await closePath(env.DB, path);
-    for (const number of [null, 1]) {
-      expect(await getTrailhead(env.DB, STRANGER_ID, path.id, number)).toEqual(
-        unavailable,
-      );
-    }
   });
 
   it("has nothing to show another User for a Path with nothing published, saying nothing of its name", async () => {
@@ -1805,18 +1788,17 @@ describe("Requesting a version (#215)", () => {
   const REQUESTER_TWO_ID = "paths-module-requester-two";
   const GUIDE_ID = "paths-module-requests-guide";
 
-  /** An open By Request Path of its own Guide's, with `count` versions all published. */
+  /** A Path of its own Guide's with `count` By Request versions, all published. */
   async function byRequestPath(count: number) {
     await seedUser(REQUESTER_ID, TEST_EMAILS.pathsModuleRequester);
     await seedUser(REQUESTER_TWO_ID, TEST_EMAILS.pathsModuleRequesterTwo);
     await seedUser(GUIDE_ID, TEST_EMAILS.pathsModuleRequestsGuide);
     const path = await pathOf(GUIDE_ID, "Bakery Path", [BAKE]);
+    await setDraftAccess(env.DB, path, "request");
     for (let i = 0; i < count; i++) {
       await saved(path, GUIDE_ID);
       await publishVersion(env.DB, path, i + 1);
     }
-    await openPath(env.DB, path);
-    await setAccess(env.DB, path, "request");
     return { path };
   }
 
@@ -1869,7 +1851,7 @@ describe("Requesting a version (#215)", () => {
     expect(await requested(REQUESTER_TWO_ID, 1)).toBe(false);
   });
 
-  it("refuses an Everyone Path, a closed Path, an unpublished version, a held version, and the Guide's own Path and Dream Sequence", async () => {
+  it("refuses an Open version, an unpublished version, a held version, and the Guide's own Path and Dream Sequence", async () => {
     const { path } = await byRequestPath(2);
     await unpublishVersion(env.DB, path, 2);
 
@@ -1889,34 +1871,19 @@ describe("Requesting a version (#215)", () => {
       await requestVersion(env.DB, REQUESTER_ID, "dream-sequence", 1),
     ).toEqual({ ok: false, reason: "not-found" });
 
-    await setAccess(env.DB, path, "everyone");
-    expect(await requestVersion(env.DB, REQUESTER_ID, path.id, 1)).toEqual({
+    await setDraftAccess(env.DB, path, "open");
+    await saved(path, GUIDE_ID);
+    await publishVersion(env.DB, path, 3);
+    expect(await requestVersion(env.DB, REQUESTER_ID, path.id, 3)).toEqual({
       ok: false,
-      reason: "everyone",
+      reason: "open",
     });
-    await addVersion(env.DB, REQUESTER_ID, path.id, 1);
-    await setAccess(env.DB, path, "request");
+    await addVersion(env.DB, REQUESTER_ID, path.id, 1, { approving: true });
     expect(await requestVersion(env.DB, REQUESTER_ID, path.id, 1)).toEqual({
       ok: false,
       reason: "held",
     });
-
-    await closePath(env.DB, path);
-    expect(await requestVersion(env.DB, REQUESTER_TWO_ID, path.id, 1)).toEqual({
-      ok: false,
-      reason: "unavailable",
-    });
     expect(await pending(path.id)).toEqual([]);
-  });
-
-  it("Denies every pending Request when the Path closes", async () => {
-    const { path } = await byRequestPath(2);
-    await requestVersion(env.DB, REQUESTER_ID, path.id, 1);
-    await requestVersion(env.DB, REQUESTER_TWO_ID, path.id, 2);
-
-    expect(await closePath(env.DB, path)).toBe(2);
-    expect(await pending(path.id)).toEqual([]);
-    expect(await closePath(env.DB, path)).toBe(0);
   });
 
   it("Denies only an Unpublished version's Requests, even when it was the last published", async () => {
@@ -1938,32 +1905,6 @@ describe("Requesting a version (#215)", () => {
       denied: 1,
     });
     expect(await pending(path.id)).toEqual([]);
-  });
-
-  it("Approves every pending Request when Access becomes Everyone, each Adding its version for its User", async () => {
-    const { path } = await byRequestPath(2);
-    await requestVersion(env.DB, REQUESTER_ID, path.id, 1);
-    await requestVersion(env.DB, REQUESTER_ID, path.id, 2);
-    await requestVersion(env.DB, REQUESTER_TWO_ID, path.id, 2);
-
-    expect(await setAccess(env.DB, path, "request")).toBe(0);
-    expect(await pending(path.id)).toHaveLength(3);
-    expect(await setAccess(env.DB, path, "everyone")).toBe(3);
-
-    expect(await pending(path.id)).toEqual([]);
-    const held = async (userId: string) =>
-      (
-        await Promise.all(
-          [1, 2].map(async (n) => ({
-            n,
-            status: (await getTrailhead(env.DB, userId, path.id, n))?.status,
-          })),
-        )
-      )
-        .filter(({ status }) => status === "followable")
-        .map(({ n }) => n);
-    expect(await held(REQUESTER_ID)).toEqual([1, 2]);
-    expect(await held(REQUESTER_TWO_ID)).toEqual([2]);
   });
 
   it("takes a Request with the requester's account or the Path", async () => {
@@ -2063,8 +2004,10 @@ describe("Requesting a version (#215)", () => {
     const { path } = await byRequestPath(1);
     await requestVersion(env.DB, REQUESTER_ID, path.id, 1);
     const [request] = await listRequests(env.DB, path);
-    // Bypass Close, which would Deny the Request first.
-    await env.DB.prepare('UPDATE "paths" SET "open" = 0 WHERE "id" = ?')
+    // Bypass Unpublish, which would Deny the Request first.
+    await env.DB.prepare(
+      'UPDATE "path_versions" SET "published" = 0 WHERE "pathId" = ?',
+    )
       .bind(path.id)
       .run();
 
@@ -2076,96 +2019,8 @@ describe("Requesting a version (#215)", () => {
   });
 });
 
-describe("opening and closing a Path (#191)", () => {
-  it("refuses to open a Path with no published version, leaving it closed", async () => {
-    const { path } = await publishersPath(1);
-
-    expect(await openPath(env.DB, path)).toEqual({
-      ok: false,
-      reason: "none-published",
-    });
-    expect(await isOpen(path)).toBe(false);
-  });
-
-  it("opens once a version is published, and closes, each twice changing nothing more", async () => {
-    const { path } = await publishersPath(1);
-    await publishVersion(env.DB, path, 1);
-    expect(await isOpen(path)).toBe(false);
-
-    for (let i = 0; i < 2; i++) {
-      expect(await openPath(env.DB, path)).toEqual({ ok: true });
-      expect(await isOpen(path)).toBe(true);
-    }
-    for (let i = 0; i < 2; i++) {
-      await closePath(env.DB, path);
-      expect(await isOpen(path)).toBe(false);
-    }
-    expect(await publishedNumbers(path)).toEqual([1]);
-  });
-
-  it("stays closed when a version is published", async () => {
-    const { path } = await publishersPath(2);
-    await publishVersion(env.DB, path, 1);
-    await openPath(env.DB, path);
-    await closePath(env.DB, path);
-
-    await publishVersion(env.DB, path, 2);
-
-    expect(await isOpen(path)).toBe(false);
-  });
-
-  it("stays open when its last published version is unpublished (#260)", async () => {
-    const { path } = await publishersPath(2);
-    await publishVersion(env.DB, path, 1);
-    await publishVersion(env.DB, path, 2);
-    await openPath(env.DB, path);
-
-    await unpublishVersion(env.DB, path, 2);
-    await unpublishVersion(env.DB, path, 1);
-
-    expect(await publishedNumbers(path)).toEqual([]);
-    expect(await isOpen(path)).toBe(true);
-  });
-
-  it("leaves when the Draft was last edited alone", async () => {
-    const { path } = await publishersPath(1);
-    const before = (await getDraft(env.DB, path)).updatedAt;
-    await tick();
-
-    await publishVersion(env.DB, path, 1);
-    await openPath(env.DB, path);
-    await closePath(env.DB, path);
-
-    expect((await getDraft(env.DB, path)).updatedAt).toBe(before);
-  });
-});
-
-describe("deleting an open Path (#191)", () => {
-  it("is refused, deleting nothing, until the Path is closed", async () => {
-    const { path, versions } = await publishersPath(1);
-    await publishVersion(env.DB, path, 1);
-    await openPath(env.DB, path);
-
-    expect(await deletePath(env.DB, path)).toEqual({
-      ok: false,
-      reason: "open",
-    });
-    expect(await getPath(env.DB, PUBLISHER_ID, path.id)).not.toBeNull();
-    expect(await getVersion(env.DB, PUBLISHER_ID, versions[0].id)).toEqual(
-      versions[0],
-    );
-
-    await closePath(env.DB, path);
-    expect(await deletePath(env.DB, path)).toEqual({ ok: true });
-    expect(await deletePath(env.DB, path)).toEqual({
-      ok: false,
-      reason: "not-found",
-    });
-  });
-});
-
 describe("Adding a published version as a read-only copy (#192)", () => {
-  /** The publisher's open Path with `count` versions, `published` of them published. */
+  /** The publisher's Path with `count` Open versions, `published` of them published. */
   async function offeredPath(count: number, published: readonly number[]) {
     await seedUser(ADDER_ID, TEST_EMAILS.pathsModuleAdder);
     const { path, versions } = await publishersPath(0);
@@ -2176,9 +2031,6 @@ describe("Adding a published version as a read-only copy (#192)", () => {
     }
     for (const number of published) {
       await publishVersion(env.DB, path, number);
-    }
-    if (published.length > 0) {
-      await openPath(env.DB, path);
     }
     return { path, versions };
   }
@@ -2308,7 +2160,7 @@ describe("Adding a published version as a read-only copy (#192)", () => {
     ]);
   });
 
-  it("keeps the copy and the Journey on it as they were when the Guide saves, publishes, unpublishes or closes", async () => {
+  it("keeps the copy and the Journey on it as they were when the Guide saves, publishes or unpublishes", async () => {
     const { path, versions } = await offeredPath(1, [1]);
     await addVersion(env.DB, ADDER_ID, path.id, 1);
     const { version } = await copyAt(path.id, 1);
@@ -2325,7 +2177,7 @@ describe("Adding a published version as a read-only copy (#192)", () => {
     await saved(path, PUBLISHER_ID);
     await publishVersion(env.DB, path, 2);
     await unpublishVersion(env.DB, path, 1);
-    await closePath(env.DB, path);
+    await unpublishVersion(env.DB, path, 2);
 
     expect(await copiedContent(version.id, ADDER_ID)).toEqual(before);
     expect(await copyAt(path.id, null)).toMatchObject({ version });
@@ -2356,10 +2208,10 @@ describe("Adding a published version as a read-only copy (#192)", () => {
     });
   });
 
-  it("answers Add of a version the User holds as already held, even once the Path closes", async () => {
+  it("answers Add of a version the User holds as already held, even once it's unpublished", async () => {
     const { path } = await offeredPath(1, [1]);
     await addVersion(env.DB, ADDER_ID, path.id, 1);
-    await closePath(env.DB, path);
+    await unpublishVersion(env.DB, path, 1);
 
     expect(await addVersion(env.DB, ADDER_ID, path.id, 1)).toEqual({
       ok: true,
@@ -2367,22 +2219,19 @@ describe("Adding a published version as a read-only copy (#192)", () => {
     });
   });
 
-  it("refuses a closed Path or an unpublished version, copying nothing", async () => {
+  it("refuses an unpublished version, copying nothing", async () => {
     const { path } = await offeredPath(2, [1]);
 
     expect(await addVersion(env.DB, ADDER_ID, path.id, 2)).toEqual({
       ok: false,
       reason: "unavailable",
     });
-    await closePath(env.DB, path);
+    await unpublishVersion(env.DB, path, 1);
     expect(await addVersion(env.DB, ADDER_ID, path.id, 1)).toEqual({
       ok: false,
       reason: "unavailable",
     });
-    expect(await getTrailhead(env.DB, ADDER_ID, path.id, null)).toEqual({
-      status: "unavailable",
-      name: "Bakery Path",
-    });
+    expect(await getTrailhead(env.DB, ADDER_ID, path.id, null)).toBeNull();
     expect(await addedEntries(path.id)).toEqual([]);
   });
 
@@ -2450,10 +2299,10 @@ describe("Adding a published version as a read-only copy (#192)", () => {
     }
   });
 
-  it("refuses to delete a Path anyone has Added, even closed, deleting nothing", async () => {
+  it("refuses to delete a Path anyone has Added, even with nothing published, deleting nothing", async () => {
     const { path, versions } = await offeredPath(1, [1]);
     await addVersion(env.DB, ADDER_ID, path.id, 1);
-    await closePath(env.DB, path);
+    await unpublishVersion(env.DB, path, 1);
 
     expect(await deletePath(env.DB, path)).toEqual({
       ok: false,
@@ -2510,7 +2359,7 @@ describe("a Path's Notes About Getting Access (#246, #247)", () => {
 
   it("belong to the Draft until a save copies them, and a saved version's never change", async () => {
     const path = await notesPath();
-    await setAccess(env.DB, path, "request");
+    await setDraftAccess(env.DB, path, "request");
     await tick();
     await saved(path, NOTES_GUIDE_ID);
     await tick();
@@ -2559,37 +2408,36 @@ describe("a Path's Notes About Getting Access (#246, #247)", () => {
     });
   });
 
-  it("show another User only a published version's, of an open By Request Path", async () => {
+  it("show another User only a published By Request version's", async () => {
     const path = await notesPath();
     await setAccessNotes(env.DB, path, PAY);
+    await saved(path, NOTES_GUIDE_ID);
+    await setDraftAccess(env.DB, path, "request");
     await saved(path, NOTES_GUIDE_ID);
     await setAccessNotes(env.DB, path, "Unpublished notes.");
     await saved(path, NOTES_GUIDE_ID);
     await publishVersion(env.DB, path, 1);
-    await openPath(env.DB, path);
+    await publishVersion(env.DB, path, 2);
 
-    // Everyone Adds it straight away, so there's nothing to read first.
+    // An Open version is Added straight away, so there's nothing to read first.
     expect(await notesShown(NOTES_READER_ID, path, 1)).toBe("");
-
-    await setAccess(env.DB, path, "request");
     expect(await notesShown(NOTES_READER_ID, path, null)).toBe(PAY);
-    expect(await notesShown(NOTES_READER_ID, path, 1)).toBe(PAY);
-    expect(await notesShown(NOTES_READER_ID, path, 2)).toBe("unavailable");
+    expect(await notesShown(NOTES_READER_ID, path, 2)).toBe(PAY);
+    expect(await notesShown(NOTES_READER_ID, path, 3)).toBe("unavailable");
     expect(
-      JSON.stringify(await getTrailhead(env.DB, NOTES_READER_ID, path.id, 2)),
+      JSON.stringify(await getTrailhead(env.DB, NOTES_READER_ID, path.id, 3)),
     ).not.toContain("Unpublished notes.");
 
-    await closePath(env.DB, path);
-    expect(await notesShown(NOTES_READER_ID, path, 1)).toBe("unavailable");
+    await unpublishVersion(env.DB, path, 2);
+    expect(await notesShown(NOTES_READER_ID, path, 2)).toBe("unavailable");
   });
 
   it("are the Guide's own to see on their Trailhead, but not on a User's copy", async () => {
     const path = await notesPath();
     await setAccessNotes(env.DB, path, PAY);
+    await setDraftAccess(env.DB, path, "request");
     await saved(path, NOTES_GUIDE_ID);
     await publishVersion(env.DB, path, 1);
-    await openPath(env.DB, path);
-    await setAccess(env.DB, path, "request");
 
     expect(await notesShown(NOTES_GUIDE_ID, path, null)).toBe(PAY);
 
@@ -2618,5 +2466,181 @@ describe("a Path's Notes About Getting Access (#246, #247)", () => {
     ).toMatchObject({ ok: false });
     expect(parseAccessNotes({ accessNotes: 4 })).toMatchObject({ ok: false });
     expect(parseAccessNotes(null)).toMatchObject({ ok: false });
+  });
+});
+
+describe("a version's Access (#248)", () => {
+  /** Version `number`'s Access, as its Guide's own Trailhead shows it. */
+  async function accessOf(path: OwnedPath, number: number) {
+    const trailhead = await getTrailhead(env.DB, PUBLISHER_ID, path.id, number);
+    if (trailhead?.status !== "followable") throw new Error("not saved");
+    return trailhead.access;
+  }
+
+  it("is Open for a new Path's first version, and each next Draft starts with the previous version's", async () => {
+    const { path } = await publishersPath(1);
+    expect(await accessOf(path, 1)).toBe("open");
+
+    await setDraftAccess(env.DB, path, "request");
+    await saved(path, PUBLISHER_ID);
+
+    expect(await accessOf(path, 2)).toBe("request");
+    expect(await accessOf(path, 1)).toBe("open");
+    expect(await currentDraft(path)).toMatchObject({
+      access: "request",
+      matchesLatest: true,
+    });
+  });
+
+  it("makes another User Request a By Request version, while an Open version of the same Path is Added straight away", async () => {
+    await seedUser(STRANGER_ID, TEST_EMAILS.pathsModuleStranger);
+    const { path } = await publishersPath(1);
+    await setDraftAccess(env.DB, path, "request");
+    await saved(path, PUBLISHER_ID);
+    await publishVersion(env.DB, path, 1);
+    await publishVersion(env.DB, path, 2);
+
+    expect(await addVersion(env.DB, STRANGER_ID, path.id, 2)).toEqual({
+      ok: false,
+      reason: "request",
+    });
+    expect(await requestVersion(env.DB, STRANGER_ID, path.id, 1)).toEqual({
+      ok: false,
+      reason: "open",
+    });
+    expect(await requestVersion(env.DB, STRANGER_ID, path.id, 2)).toEqual({
+      ok: true,
+      requested: true,
+    });
+    expect(await addVersion(env.DB, STRANGER_ID, path.id, 1)).toEqual({
+      ok: true,
+      added: true,
+    });
+    expect(await getTrailhead(env.DB, STRANGER_ID, path.id, 1)).toMatchObject({
+      status: "followable",
+      owner: "added",
+      access: "open",
+    });
+    expect(await getTrailhead(env.DB, STRANGER_ID, path.id, 2)).toMatchObject({
+      status: "offered",
+      access: "request",
+      requested: true,
+    });
+  });
+
+  it("is the Draft's to change, and Discard Changes puts back the latest version's", async () => {
+    const { path } = await publishersPath(0);
+    await setDraftAccess(env.DB, path, "request");
+    await saved(path, PUBLISHER_ID);
+    await tick();
+
+    const changed = await setDraftAccess(env.DB, path, "open");
+
+    expect(changed).toMatchObject({ access: "open", matchesLatest: false });
+    expect(await accessOf(path, 1)).toBe("request");
+
+    await tick();
+    expect(await discarded(path)).toMatchObject({
+      access: "request",
+      matchesLatest: true,
+    });
+  });
+
+  it("parses only Open or By Request from a request body", () => {
+    expect(parseAccess({ access: "open" })).toBe("open");
+    expect(parseAccess({ access: "request" })).toBe("request");
+    for (const body of [{ access: "everyone" }, { access: 1 }, {}, null]) {
+      expect(parseAccess(body)).toBeNull();
+    }
+  });
+});
+
+describe("deleting a Path (#248)", () => {
+  it("deletes a published Path nobody has Added, its versions with it", async () => {
+    const { path, versions } = await publishersPath(1);
+    await publishVersion(env.DB, path, 1);
+
+    expect(await deletePath(env.DB, path)).toEqual({ ok: true });
+    expect(await getPath(env.DB, PUBLISHER_ID, path.id)).toBeNull();
+    expect(await getVersion(env.DB, PUBLISHER_ID, versions[0].id)).toBeNull();
+    expect(await deletePath(env.DB, path)).toEqual({
+      ok: false,
+      reason: "not-found",
+    });
+  });
+});
+
+describe("migration 0033's data (#248)", () => {
+  /** 0033's data statements, run again on rows seeded as they stood before it. */
+  async function migrateData() {
+    const migration = env.TEST_MIGRATIONS.find((m) =>
+      m.name.startsWith("0033_"),
+    );
+    if (!migration) throw new Error("no migration 0033");
+    for (const query of migration.queries) {
+      if (/^\s*update\b/i.test(query)) await env.DB.prepare(query).run();
+    }
+  }
+
+  async function seedPath(id: string, open: number, access: string) {
+    const now = new Date().toISOString();
+    await env.DB.batch([
+      env.DB.prepare(
+        'INSERT INTO "paths" ("id", "userId", "createdAt", "open", "access") VALUES (?, ?, ?, ?, ?)',
+      ).bind(id, PUBLISHER_ID, now, open, access),
+      env.DB.prepare(
+        `INSERT INTO "path_versions" ("id", "pathId", "number", "name", "description", "savedAt", "published")
+         VALUES (?, ?, 1, 'Path', 'For bakers', ?, 1)`,
+      ).bind(`${id}-v1`, id, now),
+    ]);
+  }
+
+  const row = (versionId: string) =>
+    env.DB.prepare(
+      `SELECT "path_versions"."access", "path_versions"."published", "paths"."draftAccess"
+       FROM "path_versions" JOIN "paths" ON "paths"."id" = "path_versions"."pathId"
+       WHERE "path_versions"."id" = ?`,
+    )
+      .bind(versionId)
+      .first();
+
+  it("gives each version and Draft its Path's Access, and unpublishes a closed Path's versions", async () => {
+    await seedUser(PUBLISHER_ID, TEST_EMAILS.pathsModulePublisher);
+    await seedUser(STRANGER_ID, TEST_EMAILS.pathsModuleStranger);
+    await seedPath("migrated-everyone", 1, "everyone");
+    await seedPath("migrated-request", 1, "request");
+    await seedPath("migrated-closed", 0, "request");
+    await env.DB.batch([
+      env.DB.prepare(
+        `INSERT INTO "paths" ("id", "userId", "addedFrom", "createdAt") VALUES ('migrated-copy', ?, 'migrated-request', '')`,
+      ).bind(STRANGER_ID),
+      env.DB.prepare(
+        `INSERT INTO "path_versions" ("id", "pathId", "number", "name", "description", "savedAt", "copiedFrom")
+         VALUES ('migrated-copy-v1', 'migrated-copy', 1, 'Path', 'For bakers', '', 'migrated-request-v1')`,
+      ),
+    ]);
+
+    await migrateData();
+
+    expect(await row("migrated-everyone-v1")).toEqual({
+      access: "open",
+      published: 1,
+      draftAccess: "open",
+    });
+    expect(await row("migrated-request-v1")).toEqual({
+      access: "request",
+      published: 1,
+      draftAccess: "request",
+    });
+    expect(await row("migrated-closed-v1")).toEqual({
+      access: "request",
+      published: 0,
+      draftAccess: "request",
+    });
+    expect(await row("migrated-copy-v1")).toMatchObject({ access: "request" });
+    expect(await row("starter")).toMatchObject({
+      access: "open",
+      published: 1,
+    });
   });
 });

@@ -396,8 +396,8 @@ export function createApp(deps: AppDeps = {}) {
    * A Path's Trailhead (#205), at its root or `?version=n`, for any
    * signed-in User: what `getTrailhead` says they see, and for a Path they
    * can follow, their Products with each one's Journey in progress on it.
-   * Nothing here names the Path's owner, its other versions or whether
-   * it's open. 404 for an unknown Path or a version it doesn't offer.
+   * Nothing here names the Path's owner or its other versions' Access.
+   * 404 for an unknown Path or a version it doesn't offer.
    * Ahead of `pathRoutes`, whose middleware 404s anyone but the owner.
    */
   app.get("/api/paths/:pathId/trailhead", async (c) => {
@@ -443,9 +443,9 @@ export function createApp(deps: AppDeps = {}) {
         milestones: version.milestones,
       },
       access: trailhead.access,
-      // Empty unless the Path is By Request and the viewer may see this version (#247).
+      // Empty unless this version is By Request and the viewer may see it (#247).
       accessNotes: trailhead.accessNotes,
-      // Only a Guide, on their own By Request Path, hears how many are waiting (#216).
+      // Only a Guide, on a By Request version of their own Path, hears how many are waiting (#216).
       ...(trailhead.status === "followable" &&
         trailhead.owner === "user" &&
         trailhead.access === "request" &&
@@ -470,8 +470,8 @@ export function createApp(deps: AppDeps = {}) {
 
   /**
    * Add version `:number` of another User's Path (#192): 201 with a copy
-   * made, 200 if the User already held one. 409 for a closed Path, an
-   * unpublished version or a Path whose Access is By Request; 404 for an unknown one, and for the User's own
+   * made, 200 if the User already held one. 409 for an unpublished version
+   * or a By Request one; 404 for an unknown one, and for the User's own
    * Path or Dream Sequence, which need no Add. Ahead of `pathRoutes`, like
    * the Trailhead.
    */
@@ -497,7 +497,7 @@ export function createApp(deps: AppDeps = {}) {
     if (!added.ok && added.reason === "request") {
       return c.json(
         {
-          error: "This Path is By Request. Request it instead.",
+          error: "This version is By Request. Request it instead.",
         },
         409,
       );
@@ -510,10 +510,10 @@ export function createApp(deps: AppDeps = {}) {
   });
 
   /**
-   * Request version `:number` of another User's By Request Path (#215):
-   * 201 with a Request made, 200 if one was already pending. 409 for a
-   * closed Path, an unpublished version, an Everyone Path (Add it instead)
-   * or a version the User holds; 404 for an unknown one, and for the User's
+   * Request By Request version `:number` of another User's Path (#215):
+   * 201 with a Request made, 200 if one was already pending. 409 for an
+   * unpublished version, an Open one (Add it instead) or a version the
+   * User holds; 404 for an unknown one, and for the User's
    * own Path or Dream Sequence. Ahead of `pathRoutes`, like Add.
    */
   app.post("/api/paths/:pathId/versions/:number/request", async (c) => {
@@ -535,8 +535,8 @@ export function createApp(deps: AppDeps = {}) {
     if (!requested || (!requested.ok && requested.reason === "not-found")) {
       return c.json({ error: "Not found" }, 404);
     }
-    if (!requested.ok && requested.reason === "everyone") {
-      return c.json({ error: "This Path is Everyone. Add it instead." }, 409);
+    if (!requested.ok && requested.reason === "open") {
+      return c.json({ error: "This version is Open. Add it instead." }, 409);
     }
     if (!requested.ok && requested.reason === "held") {
       return c.json({ error: "You already have this version." }, 409);
