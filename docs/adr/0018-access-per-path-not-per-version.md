@@ -1,5 +1,10 @@
 # A Path's Access is set for the whole Path, not per version
 
+Superseded by [#248](https://github.com/ianjmacintosh/dreamport/issues/248):
+Access now belongs to each version, Open or By Request, and a Path is no
+longer opened or closed. Requests were already per version, so the Guide
+keeps one list. This record stays as it was written.
+
 A Guide decides once, for the whole Path, whether a User may Add it straight
 away (Everyone) or has to Request it first (By Request). Every
 published version of the Path has the same Access. This matches Open and

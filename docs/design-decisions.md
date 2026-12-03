@@ -857,6 +857,8 @@ Add an entry only once a sign-off conversation resolves something repeatable
     version, published or not, and a `Notice` says so on every screen.
     Users who already have a version keep it, always, and pending
     Requests stay pending. **Reopen Path Access** puts things back.
+  - Close All Path Access is deferred: a Guide unpublishes every version
+    instead (#248).
   - A free and a paid take on the same material are two Paths, not two
     versions of one.
   - Picked as variant 1, "Save Bar", from round 3 of a prototype on

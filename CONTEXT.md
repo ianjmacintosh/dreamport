@@ -52,20 +52,22 @@ _Avoid_: response, reply
 **Path**:
 A route a Product can follow from idea to a growing, profitable product,
 made of ordered Milestones. Any User can make one in Trailblazer; it starts
-private to the User who made it. A Guide can Publish its versions and
-Open it, free or for a Purchase. Its Guide can delete it only while nobody
-has Added it; after that they Close it instead, and every copy carries on.
+private to the User who made it. A Guide can Publish its versions, and the
+Path is available from its first published version. Its Guide can delete
+it, published or not, only while nobody has Added it; after that they
+unpublish its versions instead, and every copy carries on.
 Only Dreamport can destroy a Path someone has Added (spam, legal trouble,
 harm), and that removes it everywhere, every copy and every Journey on them
 included. Dream Sequence, based on Running Lean, is the free Path Dreamport
-itself publishes, and it's always open.
+itself publishes, and it's always available.
 _Avoid_: methodology, plan, program; "path screen" or "path page" (name
 the page: the Journey page, Trailhead, Pathfinder or Trailblazer)
 
 **Draft**:
 The editable working state of a Path in Trailblazer: its next version,
 kept up to date as the User who made it edits its Milestones and Tasks,
-and its name, description and Notes About Getting Access on Settings.
+and its name, description, Access and Notes About Getting Access on
+Settings.
 Edits to a Draft are never called "saved": saving is what makes a Path
 version from it. Nothing can be followed from a Draft: a Journey starts
 only on a Path version.
@@ -73,8 +75,8 @@ _Avoid_: working copy, unsaved version
 
 **Discard Changes**:
 Put a Path's Draft back the way its latest Path version saved it: its
-name, description, Notes About Getting Access, Milestones and Tasks. Saved
-versions and the Journeys on them don't change. A Path with no saved
+name, description, Access, Notes About Getting Access, Milestones and
+Tasks. Saved versions and the Journeys on them don't change. A Path with no saved
 version has nothing to go back to, so it can't. Not the same as **Return**, which moves a Journey back a
 Milestone, or as deleting the Path.
 _Avoid_: revert, reset, undo
@@ -82,8 +84,8 @@ _Avoid_: revert, reset, undo
 **Path version**:
 A snapshot of a Path made from its Draft when the User who made it uses
 **Save**, or a Guide uses **Save & Publish**, which saves it already
-published: the name, description, Notes About Getting Access, Milestones
-and Tasks exactly as they stood. It never changes afterwards, and it needs a name, a description and
+published: the name, description, Access, Notes About Getting Access,
+Milestones and Tasks exactly as they stood. It never changes afterwards, and it needs a name, a description and
 at least one Milestone. A Journey stays on the version it started on; a newer version is
 a new release, never a free update to existing Journeys (for now). Every
 version is seen on the Path's Trailhead.
@@ -97,11 +99,11 @@ the User's Products the Journey is for and starts on the version shown. A
 Product already on the Path is pointed to its Journey instead; restarting
 happens from the Journey. It belongs to the Path, not to a Product. The Path
 has one Trailhead, plus one for each published version, and it's the link a
-Guide gives out. Everyone, its Guide included, sees the newest published
+Guide gives out. Any User, its Guide included, sees the newest published
 version (or the one they asked for); a Path never published, such as a
 User's own, shows its latest saved version. Another User Adds it there, or
-sees their own copy once they have; a closed Path or an unpublished version
-shows "no longer available" to anyone without a copy, and a Path with nothing
+sees their own copy once they have; an unpublished version shows "no
+longer available" to anyone without a copy, and a Path with nothing
 published reads like one that doesn't exist. A copy has no page of
 its own. Its Guide sees two things nobody else does: a way into
 Trailblazer, and the Path's pending Requests, which open as a list.
@@ -110,13 +112,12 @@ description in its place.
 _Avoid_: intro, introduction, summary, landing page, version page
 
 **Publish**:
-Make a saved Path version available for other Users to Add, free or for a
-Purchase, once the Path is open. Only a Guide can. Publishing is per
-version: Save alone doesn't publish, so a Guide can save unfinished
-versions while the Path stays open, and Save & Publish does both at once.
-Several versions can be published at the same time. The Path's Trailhead offers
-its newest published version, and each published version has a Trailhead
-of its own. Publishing never opens a closed Path.
+Make a saved Path version available for other Users to get, on that
+version's own Access. Only a Guide can. Publishing is per version: Save
+alone doesn't publish, so a Guide can save unfinished versions without
+offering them, and Save & Publish does both at once. Several versions can
+be published at the same time. The Path's Trailhead offers its newest
+published version, and each published version has a Trailhead of its own.
 _Avoid_: release, launch, go live, share (as a noun for this)
 
 **Unpublish**:
@@ -124,58 +125,52 @@ Stop offering one published Path version to Users who haven't Added it.
 Users who already Added it keep their copies, and their Journeys on them
 carry on. Pending Requests for it are Denied, and the Guide is told how
 many. If it was the newest, the Path's Trailhead falls back to the next
-newest published version. Unpublishing the only one leaves the Path open
-with nothing to offer; it never closes the Path (#260). The mirror of
-Publish.
+newest published version. Unpublishing every version leaves the Path with
+nothing to offer: that's how a Guide stops offering a Path (#248). The
+mirror of Publish.
 _Avoid_: retract, withdraw, take down, hide
 
 **Open**:
-Let other Users Add a Path's published versions. Only its Guide can, and
-only once at least one version is published. Every Path starts closed, and
-stays closed until its Guide opens it; Dream Sequence is always open.
-_Avoid_: publish (for this), launch, go live
+The Access value where any User Adds a published version straight away
+(see **Access**). A Path itself is never opened or closed.
+_Avoid_: Everyone (the old name); publish (for this)
 
-**Close**:
-Stop a whole Path accepting new Adds ("Close This Path"), like a trail
-closed to new hikers while those already on it finish. Users who Added it
-keep their copies, and their Journeys on them carry on; its Trailhead still
-shows them their copy. Closing it Denies every pending Request, and the
-Guide is told how many. Nothing
-reopens it but its Guide Opening it again.
-The mirror of Open, and how a Guide retires a Path someone has Added.
-_Avoid_: unpublish (for this), archive, retire, delete (for this)
+**Closed** _(gone for now)_:
+A Path used to be opened and closed as a whole. Since #248 there is no
+closed Path: it's available from its first published version, and a
+Guide who wants to stop offering it unpublishes every version. Closing
+a whole Path at once (Close All Path Access) is deferred.
+_Avoid_: close (for unpublish)
 
 **Add**:
-Take your own copy of a published version of an open Path, from its
-Trailhead, so it's one of your Available Paths. Like a bought book: the copy
-is yours, it doesn't change when the Guide publishes a later version (no
-later versions reach you, for now), and you can't change it either. Any
+Take your own copy of a published Path version, from its Trailhead, so
+it's one of your Available Paths. Like a bought book: the copy is yours,
+it doesn't change when the Guide publishes a later version (no later
+versions reach you, for now), and you can't change it either. Any
 published version can be Added, and you can hold copies of several versions
 of the same Path. Nobody starts a Journey on another User's Path without
-Adding it first. A User Adds a Path whose Access is Everyone themselves; on a
-Path whose Access is By Request, they Request it and the Guide's
-Approve Adds it for them; on a Path whose Access is Paid, a Purchase Adds
-the version it pays for.
+Adding it first. A User Adds an Open version themselves; a By Request
+version they Request, and the Guide's Approve Adds it for them; a Paid
+version, once there is one, a Purchase Adds.
 _Avoid_: import, save, subscribe, install, clone, fork, follow (for this)
 
 **Access** _(working term)_:
-How a User gets a Path: Add it straight away, ask first, or pay. It's set
-for the whole Path, not per version, by its Guide in Trailblazer, beside
-Open and Close. Three values: **Everyone**, where any User Adds it;
-**By Request**, where a User Requests it and its Guide decides; and
-**Paid**, where a User makes a Purchase. A Guide can choose Paid only once
-their Stripe account is ready. A Path's Access is Everyone until its Guide
-changes it, and Dream Sequence's is always Everyone. Changing it affects
-only later Adds, Requests and Purchases: copies already held stay with
-their Users. Changing it to Everyone Approves every pending Request, and
-changing it to Paid Denies every pending Request, so the Guide is warned
-how many first. A payment a Guide asks for outside Dreamport is between
+How a User gets a Path version: Add it straight away, or ask first. Each
+version has its own, picked by its Guide on the version's Settings and
+saved with it, like its name: a saved version's Access never changes, so
+a different Access means a new version. Two values: **Open**, where any
+User Adds it straight away, and **By Request**, where a User Requests it
+and its Guide decides. **Paid**, where a User makes a Purchase, waits
+until payments are integrated (#243). A new Path's first version is Open,
+each later version starts with the previous one's, and Dream Sequence is
+always Open. Copies already held stay with their Users, whatever a later
+version's Access. A payment a Guide asks for outside Dreamport is between
 them and the User, and Dreamport plays no part in a dispute over it.
 _Avoid_: visibility, privacy, public, private (Private space means
 something else)
 
 **Notes About Getting Access**:
-Free text a Guide writes for Users who want to Request a By Request Path,
+Free text a Guide writes for Users who want to Request a By Request version,
 such as a price and how to pay, or how to reach them. Part of the Draft,
 like its name and description, and written on its Settings, so a
 version's notes are fixed when it's saved: new notes reach Users with
@@ -185,7 +180,7 @@ is between the Guide and the User (see **Access**).
 
 **Request** _(working term)_:
 A User asking a Path's Guide for permission to Add one published version
-of it, the one shown on the Trailhead they asked from, when the Path's
+of it, the one shown on the Trailhead they asked from, when that version's
 Access is By Request. Like asking for one edition of a book: each
 version is its own Request, even for a User who already holds a copy of
 another. Every time, before it's sent, the User is warned that the Guide
@@ -244,14 +239,14 @@ Trailhead link its Guide gives out.
 _Avoid_: marketplace, catalog, store
 
 **Purchase**:
-A User paying, once, for a Path version on a Path whose Access is Paid.
+A User paying, once, for a Path version whose Access is Paid.
 Paying Adds that version: the buyer gets their own read-only copy, with its
 Milestones and Tasks, to follow as often as they like. Each version is
 bought separately, like a Request: a User who bought one version pays again
 for another, and keeps the first. The price is fixed for now; a Guide
 can't set it. All sales are final: there are no refunds for a change of
 mind, and the buyer is told before they pay. A payment that can't be Added
-(a version they already hold, or a Path closed meanwhile) is refunded in
+(a version they already hold, or one unpublished meanwhile) is refunded in
 full, by itself. Dreamport takes a cut of each Purchase. The Guide's share
 can be withdrawn once the holding period has passed.
 _Avoid_: subscription, order, enrollment
