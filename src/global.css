@@ -95,14 +95,6 @@ h4 {
   margin-bottom: 0;
 }
 
-/* The action hidden for now (Edit Notes while the notes are being edited,
-   #246) but still holding its space, so the heading doesn't shift.
-   `visibility: hidden` also takes it out of the tab order and the
-   accessibility tree. */
-.heading-row--action-hidden > :not(:is(h1, h2, h3, h4, h5, h6)) {
-  visibility: hidden;
-}
-
 /* Below 640px the action goes under the heading instead, as a row's
    actions go under its name: beside it, an h1 got so narrow its words
    broke mid-word. */
@@ -1792,6 +1784,42 @@ a.action-card:is(:hover, :focus-visible) .action-card-title {
 
 .notice p:last-child {
   margin-bottom: 0;
+}
+
+/* ── Components: save bar ──────────────────────────────────── */
+/* `SaveBar` (#259, #260): the Path editor's one sentence on where the next
+   version stands, with its buttons, stuck to the window's bottom while
+   the page scrolls under it. The page's own background, so content
+   passing behind doesn't show through, and a rule along its top. One
+   column below 640px, the buttons under the sentence. */
+.save-bar {
+  position: sticky;
+  bottom: 0;
+  /* Above a row mid-drag (`.list-row--dragging`). */
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--space-4);
+  row-gap: var(--space-3);
+  margin-top: var(--space-10);
+  padding-block: var(--space-4);
+  border-top: 2px solid var(--color-heading);
+  background-color: var(--color-page-bg);
+}
+
+.save-bar p {
+  margin-bottom: 0;
+}
+
+.save-bar > [role="alert"] {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 640px) {
+  .save-bar {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* ── Components: sheet ─────────────────────────────────────── */

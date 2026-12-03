@@ -214,27 +214,27 @@ test("make a Path in Trailblazer with a Milestone and a Task, save a version, an
   await expect(page).toHaveURL(/\/app\/paths\/[^/]+\/edit$/);
 
   await page.getByRole("button", { name: "Manage Milestones" }).click();
-  const editPath = page.getByRole("dialog", { name: "Edit Path" });
+  const editPath = page.getByRole("dialog", { name: "Manage Milestones" });
   await editPath.getByRole("button", { name: "Add Milestone" }).click();
   const addMilestone = page.getByRole("dialog", { name: "Add Milestone" });
   await addMilestone.getByLabel("Milestone name").fill("Pick a Problem");
   await addMilestone.getByLabel("Description").fill("Choose one problem.");
   await addMilestone.getByLabel("Done when").fill("It fits in a sentence.");
   await addMilestone.getByRole("button", { name: "Add Milestone" }).click();
-  await editPath.getByRole("button", { name: "Update Path" }).click();
+  await editPath.getByRole("button", { name: "Update Milestones" }).click();
   await expect(editPath).toBeHidden();
 
+  const bar = page.getByRole("region", { name: "Saving" });
+  const save = bar.getByRole("button", { name: "Save", exact: true });
+  await save.click();
+  await expect(bar.getByRole("status")).toHaveText("Version 1 is saved.");
   await page.getByLabel("Task title").fill("Write it down");
   await page.getByRole("button", { name: "Add Task" }).click();
   await expect(
     page.getByRole("list", { name: "Tasks" }).getByRole("listitem"),
   ).toHaveText([/^Write it down/]);
-  const save = page.getByRole("button", { name: "Save as New Version" });
-  const versionLabel = page.getByText(/^(Version \d+|Draft)$/);
   await save.click();
-  await expect(versionLabel).toHaveText("Version 1");
-  await save.click();
-  await expect(versionLabel).toHaveText("Version 2");
+  await expect(bar.getByRole("status")).toHaveText("Version 2 is saved.");
 
   await page.getByRole("link", { name: "Products", exact: true }).click();
   await openNewProduct(page, productName);

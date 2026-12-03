@@ -220,9 +220,10 @@ type TrailheadRow = Omit<
  * `versions`, and shows version `number` if it's one of them, or the
  * newest for `null`. The one exception is the viewer's own Path with none
  * published, which offers every saved version: a plain User can't
- * publish. Its owner never sees "unavailable", open or closed: a version
- * it doesn't offer them is `null`, as is an unknown Path, or another
- * User's with nothing published.
+ * publish. Its owner never sees "unavailable", open or closed, and can
+ * open any of their saved versions by number, even one not offered. A
+ * version it doesn't offer another User is `null`, as is an unknown Path,
+ * or another User's with nothing published.
  *
  * On another User's Path, the viewer's copies (#192) join the versions
  * offered, and a version they hold shows their copy, followable, whatever
@@ -357,8 +358,12 @@ async function ownTrailhead(
   number: number | null,
 ): Promise<Trailhead | null> {
   const shown = own && published.length === 0 ? saved : published;
+  // Its owner can open any saved version by number, published or not, from
+  // their Versions screen (#260); `versions` still offers only `shown`.
   const picked =
-    number === null ? shown[0] : shown.find((v) => v.number === number);
+    number === null
+      ? shown[0]
+      : (own ? saved : shown).find((v) => v.number === number);
   if (saved.length === 0) {
     return own ? { status: "unsaved" } : null;
   }
@@ -502,6 +507,15 @@ function versionSummary({
   return { id, number, savedAt, published: published === 1 };
 }
 
+/**
+ * A saved version as its Guide's Versions screen lists it (#260). Only the
+ * Draft carries `holders`: the Trailhead's versions go to other Users.
+ */
+export interface HeldVersion extends VersionSummary {
+  /** How many Users hold a copy of this version. */
+  readonly holders: number;
+}
+
 /** A Path's Draft: its name, description and Milestones, as last edited. */
 export interface Draft extends PathSummary {
   readonly description: string;
@@ -514,19 +528,16 @@ export interface Draft extends PathSummary {
    * edited since that save or since Discard Changes. False with nothing saved.
    */
   readonly matchesLatest: boolean;
-  /** Whether the Path accepts new Adds. Only ever true with a version published. */
+  /** Whether the Path accepts new Adds of its published versions. */
   readonly open: boolean;
   /** Whether Users Add the Path straight away or Request it (#214). */
   readonly access: Access;
   /** Requests waiting on the Guide, across every version (#215). */
   readonly pendingRequests: number;
   /** Every saved version, newest first. */
-  readonly versions: readonly VersionSummary[];
-  readonly latestVersion: VersionSummary | null;
+  readonly versions: readonly HeldVersion[];
   /** The Draft's Notes About Getting Access (#246); empty for none. */
   readonly accessNotes: string;
-  /** The latest version's notes, or null with nothing saved. */
-  readonly latestAccessNotes: string | null;
 }
 
 declare const owned: unique symbol;
@@ -1080,15 +1091,24 @@ export async function getDraft(
         access: Access;
         accessNotes: string;
       }>(),
+    // A copy's version row names the version it was copied from
+    // (`copiedFrom`, migration `0027`), under the holder's copy of the Path.
     db
       .prepare(
-        'SELECT "id", "number", "savedAt", "published", "accessNotes" FROM "path_versions" WHERE "pathId" = ? ORDER BY "number" DESC',
+        `SELECT "v"."id", "v"."number", "v"."savedAt", "v"."published",
+           (SELECT count(DISTINCT "copy"."userId") FROM "path_versions" AS "held"
+             JOIN "paths" AS "copy" ON "copy"."id" = "held"."pathId"
+             WHERE "held"."copiedFrom" = "v"."id") AS "holders"
+         FROM "path_versions" AS "v" WHERE "v"."pathId" = ? ORDER BY "v"."number" DESC`,
       )
       .bind(path.id)
-      .all<VersionRow & { accessNotes: string }>(),
+      .all<VersionRow & { holders: number }>(),
     countRequests(db, path.id),
   ]);
-  const versions = saved.map(versionSummary);
+  const versions = saved.map((row) => ({
+    ...versionSummary(row),
+    holders: row.holders,
+  }));
   const tasksOf = new Map<string, DraftTask[]>();
   for (const { milestoneId, ...task } of tasks) {
     tasksOf.set(milestoneId, [...(tasksOf.get(milestoneId) ?? []), task]);
@@ -1109,9 +1129,7 @@ export async function getDraft(
     access: edited?.access ?? "everyone",
     pendingRequests: pending,
     versions,
-    latestVersion: versions[0] ?? null,
     accessNotes: edited?.accessNotes ?? "",
-    latestAccessNotes: saved[0]?.accessNotes ?? null,
   };
 }
 
@@ -1127,8 +1145,10 @@ export type SaveVersionResult =
 
 /**
  * Copy the Draft into a new saved version, numbered one past the Path's
- * latest. Refused, saving nothing, unless the Draft has a name, a
- * description and at least one Milestone.
+ * latest, and with `publish` publish it in the same transaction (Save &
+ * Publish, #260). Refused, saving nothing, unless the Draft has a name, a
+ * description and at least one Milestone. Like `publishVersion`, it never
+ * opens a closed Path.
  *
  * One batch is one transaction, so every statement reads the same Draft
  * and a failure leaves no half-saved version. The first statement carries
@@ -1141,6 +1161,7 @@ export type SaveVersionResult =
 export async function saveVersion(
   db: D1Database,
   path: OwnedPath,
+  { publish = false }: { publish?: boolean } = {},
 ): Promise<SaveVersionResult> {
   const versionId = crypto.randomUUID();
   const versionSaved = `EXISTS (SELECT 1 FROM "path_versions" WHERE "id" = ?2)`;
@@ -1150,16 +1171,16 @@ export async function saveVersion(
   const [saved] = await db.batch<VersionRow>([
     db
       .prepare(
-        `INSERT INTO "path_versions" ("id", "pathId", "number", "name", "description", "accessNotes", "savedAt")
+        `INSERT INTO "path_versions" ("id", "pathId", "number", "name", "description", "accessNotes", "savedAt", "published")
          SELECT ?2, "id",
            (SELECT coalesce(max("number"), 0) + 1 FROM "path_versions" WHERE "pathId" = ?1),
-           "name", "description", "accessNotes", ?3
+           "name", "description", "accessNotes", ?3, ?4
          FROM "paths"
          WHERE "id" = ?1 AND "name" <> '' AND "description" <> ''
            AND EXISTS (SELECT 1 FROM "draft_milestones" WHERE "pathId" = ?1)
          RETURNING "id", "number", "savedAt", "published"`,
       )
-      .bind(path.id, versionId, new Date().toISOString()),
+      .bind(path.id, versionId, new Date().toISOString(), publish ? 1 : 0),
     db
       .prepare(
         `INSERT INTO "milestones" ("id", "versionId", "position", "name", "description", "doneWhen", "outcome")
@@ -1257,26 +1278,24 @@ export type UnpublishResult =
   | {
       readonly ok: true;
       readonly version: VersionSummary;
-      /** Whether this closed the Path: it was open, and nothing's published now. */
-      readonly closed: boolean;
-      /** Pending Requests Denied: the version's, or all of them if it closed. */
+      /** The version's pending Requests, Denied. */
       readonly denied: number;
     }
   | { readonly ok: false; readonly reason: "not-found" };
 
 /**
  * Stop offering saved version `number` to Users who haven't Added it.
- * Unpublishing an unpublished version changes nothing. If no version is
- * left published, the Path closes in the same transaction, so an open Path
- * always has a published version. The version's pending Requests are Denied
- * in the same transaction, and all of the Path's if it closed (#215).
+ * Unpublishing an unpublished version changes nothing. It never closes the
+ * Path, even when no version is left published (#260): an open Path with
+ * nothing published offers nothing. The version's pending Requests are
+ * Denied in the same transaction (#215).
  */
 export async function unpublishVersion(
   db: D1Database,
   path: OwnedPath,
   number: number,
 ): Promise<UnpublishResult> {
-  const [unpublished, closed, denied] = await db.batch<VersionRow>([
+  const [unpublished, denied] = await db.batch<VersionRow>([
     db
       .prepare(
         `UPDATE "path_versions" SET "published" = 0 WHERE "pathId" = ?1 AND "number" = ?2
@@ -1285,17 +1304,8 @@ export async function unpublishVersion(
       .bind(path.id, number),
     db
       .prepare(
-        `UPDATE "paths" SET "open" = 0
-         WHERE "id" = ?1 AND "open" = 1
-           AND NOT EXISTS (SELECT 1 FROM "path_versions" WHERE "pathId" = ?1 AND "published" = 1)
-         RETURNING "id"`,
-      )
-      .bind(path.id),
-    db
-      .prepare(
         `DELETE FROM "path_requests"
-         WHERE "pathId" = ?1 AND ("number" = ?2
-           OR NOT EXISTS (SELECT 1 FROM "path_versions" WHERE "pathId" = ?1 AND "published" = 1))
+         WHERE "pathId" = ?1 AND "number" = ?2
          RETURNING "number"`,
       )
       .bind(path.id, number),
@@ -1307,7 +1317,6 @@ export async function unpublishVersion(
   return {
     ok: true,
     version: versionSummary(version),
-    closed: closed.results.length > 0,
     denied: denied.results.length,
   };
 }
@@ -1422,7 +1431,7 @@ export function parseAccessNotes(body: unknown): Parsed<string> {
 
 /**
  * Set the Draft's Notes About Getting Access (#246). Like its name and
- * description, they reach a version only at Save as New Version; the
+ * description, they reach a version only when the Draft is saved; the
  * saved versions' notes never change. Answers the Draft as it now stands.
  */
 export async function setAccessNotes(

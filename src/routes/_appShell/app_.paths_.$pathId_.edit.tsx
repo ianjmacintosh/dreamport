@@ -1,12 +1,5 @@
-import {
-  useEffect,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type ReactNode,
-  type RefObject,
-} from "react";
-import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
+import { useState, type KeyboardEvent, type ReactNode } from "react";
+import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { DotsSixVerticalIcon } from "@phosphor-icons/react";
 import { LiveRegion, useAnnouncement } from "@dnd-kit/accessibility";
 import {
@@ -34,69 +27,31 @@ import Link from "../../components/Link";
 import Notice from "../../components/Notice";
 import Checkbox from "../../components/Checkbox";
 import Radio from "../../components/Radio";
+import SaveBar from "../../components/SaveBar";
 import TextArea from "../../components/TextArea";
 import TextInput from "../../components/TextInput";
-
-/** As `/api/paths/:pathId` returns them (see `src/worker/paths.ts`). */
-interface PathHead {
-  id: string;
-  name: string;
-  description: string;
-  createdAt: string;
-}
-
-interface VersionSummary {
-  id: string;
-  number: number;
-  savedAt: string;
-  published: boolean;
-}
-
-interface MilestoneFields {
-  name: string;
-  description: string;
-  doneWhen: string;
-  outcome: string;
-}
-
-interface Task {
-  id: string;
-  title: string;
-}
-
-interface Milestone extends MilestoneFields {
-  id: string;
-  tasks: Task[];
-}
-
-type Access = "everyone" | "request";
-
-interface Draft extends PathHead {
-  milestones: Milestone[];
-  updatedAt: string;
-  /** Exactly what the latest version saved: nothing edited since. */
-  matchesLatest: boolean;
-  open: boolean;
-  access: Access;
-  /** Requests waiting on the Guide, across every version. */
-  pendingRequests: number;
-  /** Newest first. */
-  versions: VersionSummary[];
-  /** The Draft's Notes About Getting Access (#246); empty for none. */
-  accessNotes: string;
-  /** The latest version's notes, or null with nothing saved. */
-  latestAccessNotes: string | null;
-}
+import {
+  type Access,
+  CONNECTION_FAILED,
+  type Draft,
+  fetchWithTimeout,
+  loadDraft,
+  type Milestone,
+  type MilestoneFields,
+  type PathHead,
+  PUBLISH_FAILED,
+  send,
+  type Task,
+  useSaveBar,
+  withMinimumDuration,
+} from "./-path-editor";
 
 /** Mirror `src/worker/paths.ts`; the server enforces the real limits. */
-const PATH_NAME_MAX_LENGTH = 200;
-const PATH_DESCRIPTION_MAX_LENGTH = 2000;
 const MILESTONE_NAME_MAX_LENGTH = 200;
 const MILESTONE_DESCRIPTION_MAX_LENGTH = 2000;
 const MILESTONE_DONE_WHEN_MAX_LENGTH = 2000;
 const MILESTONE_OUTCOME_MAX_LENGTH = 200;
 const TASK_TITLE_MAX_LENGTH = 200;
-const ACCESS_NOTES_MAX_LENGTH = 4000;
 
 const NO_MILESTONE: MilestoneFields = {
   name: "",
@@ -104,70 +59,6 @@ const NO_MILESTONE: MilestoneFields = {
   doneWhen: "",
   outcome: "",
 };
-
-/**
- * Plain `fetch` never times out on its own; this aborts after `timeoutMs`
- * so a request to a server that went away lands in a `catch` instead of
- * hanging. Same helper `/app` and the Product pages each keep a copy of.
- */
-function fetchWithTimeout(
-  input: string,
-  init: RequestInit,
-  timeoutMs = 5_000,
-): Promise<Response> {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), timeoutMs);
-  return fetch(input, { ...init, signal: controller.signal }).finally(() =>
-    clearTimeout(timeout),
-  );
-}
-
-/**
- * Runs `fn`, then waits out the rest of `minMs`, so a pending button state
- * is perceivable rather than a flicker (docs/adr/0013). `Date.now()` stays
- * out of the component for the React Compiler's purity check. Same helper
- * `/app` and the Product pages each keep a copy of.
- */
-async function withMinimumDuration<T>(
-  fn: () => Promise<T>,
-  minMs = 400,
-): Promise<T> {
-  const startedAt = Date.now();
-  try {
-    return await fn();
-  } finally {
-    const remaining = minMs - (Date.now() - startedAt);
-    if (remaining > 0) {
-      await new Promise((resolve) => setTimeout(resolve, remaining));
-    }
-  }
-}
-
-type Sent<T> =
-  | { ok: true; body: T }
-  | { ok: false; conflict: string | undefined };
-
-async function send<T>(
-  url: string,
-  method: string,
-  body?: unknown,
-): Promise<Sent<T>> {
-  const res = await fetchWithTimeout(url, {
-    method,
-    headers: { "content-type": "application/json" },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  if (res.ok) {
-    return { ok: true, body: (await res.json()) as T };
-  }
-  if (res.status !== 409) {
-    return { ok: false, conflict: undefined };
-  }
-  const { error } = (await res.json().catch(() => ({}))) as {
-    error?: string;
-  };
-  return { ok: false, conflict: error };
-}
 
 function announcementsFor<T extends { id: string }>(
   items: readonly T[],
@@ -203,14 +94,11 @@ export const Route = createFileRoute("/_appShell/app_/paths_/$pathId_/edit")({
   // reruns on every search change, which would refetch the Path on each
   // pick. `router.invalidate()` still reruns this.
   loaderDeps: () => ({}),
+  // Settings and Versions change the same Draft, and the page's state
+  // starts from the loader's: never show a cached copy on the way back.
+  gcTime: 0,
   loader: async ({ params }) => {
-    // Not signed in, not this User's Path, offline: back to the list,
-    // as an unknown Product goes back to `/app`.
-    const res = await fetch(`/api/paths/${params.pathId}`).catch(() => null);
-    if (!res || !res.ok) {
-      throw redirect({ to: "/app/paths" });
-    }
-    const { draft } = (await res.json()) as { draft: Draft };
+    const draft = await loadDraft(params.pathId);
     return {
       draft,
       breadcrumbs: {
@@ -232,33 +120,9 @@ const ADD_FAILED = "We couldn't add that. Try again in a moment.";
 const DELETE_FAILED = "We couldn't delete that. Try again in a moment.";
 const REORDER_FAILED =
   "We couldn't move that, so it's back where it was. Try again in a moment.";
-const SAVE_FAILED = "We couldn't save a version. Try again in a moment.";
-const DISCARD_FAILED =
-  "We couldn't discard your changes. Try again in a moment.";
-const PUBLISH_FAILED = "We couldn't change that. Try again in a moment.";
-const NOTES_FAILED = "We couldn't save the notes. Try again in a moment.";
-const COPY_FAILED = "We couldn't copy that link. Try again in a moment.";
-/** How long Copy Link reads "Copied Link" before turning back. */
-const COPIED_HOLD_MS = 1500;
-const CONNECTION_FAILED =
-  "Something went wrong. Check your connection and try again.";
 
 function taskCount(n: number): string {
   return n === 0 ? "No Tasks" : n === 1 ? "1 Task" : `${n} Tasks`;
-}
-
-/**
- * Which version the page is: the latest while it matches it, else a Draft.
- * Only a Guide publishes, so only a Guide is told what isn't published.
- */
-function versionLabel(
-  latest: VersionSummary | undefined,
-  matchesLatest: boolean,
-  guide: boolean,
-): string {
-  const unpublished = guide ? " (unpublished)" : "";
-  if (!latest || !matchesLatest) return `Draft${unpublished}`;
-  return `Version ${latest.number}${latest.published ? "" : unpublished}`;
 }
 
 /** A Notice's text, one paragraph per sentence. */
@@ -268,14 +132,13 @@ const requestCount = (n: number) => (n === 1 ? "1 Request" : `${n} Requests`);
 const were = (n: number) => (n === 1 ? "was" : "were");
 
 /**
- * The Path's page (docs/design-decisions.md, #169, #191): its name, a
- * Guide's Path Status, which version the page is with Manage Versions,
- * the description, the route of Milestones beside the picked one and its
- * Tasks, then Save as New Version. Name, description and the Milestones' order
- * change together in the Edit Path Dialog; a Milestone's own fields in
- * the Edit Milestone Dialog; its Tasks right there in the panel. A Guide
- * publishes and unpublishes versions in the Manage Versions Dialog, and
- * opens and closes the Path at the page's end.
+ * The Path editor's Edit screen (docs/design-decisions.md, #169, #191,
+ * #259): the next version's Milestones and Tasks, with Settings at the
+ * h1's end for its name, description and notes, and the Save Bar at the
+ * bottom. The Milestones' order changes in the Manage Milestones Dialog; a
+ * Milestone's own fields in the Edit Milestone Dialog; its Tasks right
+ * there in the panel. A Guide publishes and unpublishes versions on the
+ * Versions screen, and opens and closes the Path at the page's end.
  */
 function PathDraft() {
   const { draft } = Route.useLoaderData();
@@ -285,27 +148,27 @@ function PathDraft() {
   const navigate = Route.useNavigate();
   const [path, setPath] = useState<PathHead>(draft);
   const [milestones, setMilestones] = useState<Milestone[]>(draft.milestones);
-  const [matchesLatest, setMatchesLatest] = useState(draft.matchesLatest);
-  const [versions, setVersions] = useState(draft.versions);
   const [open, setOpen] = useState(draft.open);
   const [access, setAccess] = useState(draft.access);
   const [pendingRequests, setPendingRequests] = useState(draft.pendingRequests);
-  const [accessNotes, setAccessNotes] = useState(draft.accessNotes);
-  const [latestAccessNotes, setLatestAccessNotes] = useState(
-    draft.latestAccessNotes,
-  );
   const [isChangingAccess, setIsChangingAccess] = useState(false);
   const [notice, setNotice] = useState<Sentences | null>(null);
-  const [isManagingVersions, setIsManagingVersions] = useState(false);
   const [openPending, setOpenPending] = useState<
     "none" | "opening" | "closing"
   >("none");
-  const [isSaving, setIsSaving] = useState(false);
-  const [saveError, setSaveError] = useState("");
-  const [pathDialog, setPathDialog] = useState<PathDialogOpening | null>(null);
+  const [openError, setOpenError] = useState("");
+  const [isManagingMilestones, setIsManagingMilestones] = useState(false);
   const [isEditingMilestone, setIsEditingMilestone] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
-  const [isDiscarding, setIsDiscarding] = useState(false);
+  const bar = useSaveBar({
+    draft,
+    guide,
+    open,
+    onDiscarded: (restored) => {
+      showUpdatedDraft(restored);
+      pick(undefined);
+    },
+  });
 
   const base = `/api/paths/${path.id}`;
 
@@ -328,8 +191,7 @@ function PathDraft() {
       }
     })();
   }
-  const latestVersion = versions.at(0);
-  const anyPublished = versions.some((v) => v.published);
+  const anyPublished = bar.versions.some((v) => v.published);
   // The first Milestone until one is picked, and when the URL names one
   // this Draft doesn't have.
   const picked = milestones.find((m) => m.id === pickedId) ?? milestones[0];
@@ -341,47 +203,16 @@ function PathDraft() {
     });
   }
 
-  /** After a Draft write lands: it no longer matches its latest version. */
-  function touch() {
-    setMatchesLatest(false);
-  }
-
   function showUpdatedDraft(updated: Draft) {
     setPath(updated);
     setMilestones(updated.milestones);
-    setMatchesLatest(updated.matchesLatest);
-    setVersions(updated.versions);
     setOpen(updated.open);
-    setAccessNotes(updated.accessNotes);
-    setLatestAccessNotes(updated.latestAccessNotes);
-    setPathDialog(null);
     // The breadcrumbs come from the loader; rerun it for the new name.
     void router.invalidate();
   }
 
-  async function saveVersion() {
-    setSaveError("");
-    setIsSaving(true);
-    try {
-      const saved = await withMinimumDuration(() =>
-        send<{ version: VersionSummary }>(`${base}/versions`, "POST"),
-      );
-      if (!saved.ok) {
-        setSaveError(saved.conflict ?? SAVE_FAILED);
-        return;
-      }
-      setVersions((prev) => [saved.body.version, ...prev]);
-      setLatestAccessNotes(accessNotes);
-      setMatchesLatest(true);
-    } catch {
-      setSaveError(CONNECTION_FAILED);
-    } finally {
-      setIsSaving(false);
-    }
-  }
-
   async function setPathOpen(next: boolean) {
-    setSaveError("");
+    setOpenError("");
     setNotice(null);
     setOpenPending(next ? "opening" : "closing");
     try {
@@ -389,7 +220,7 @@ function PathDraft() {
         send<{ denied?: number }>(`${base}/open`, next ? "PUT" : "DELETE"),
       );
       if (!sent.ok) {
-        setSaveError(sent.conflict ?? PUBLISH_FAILED);
+        setOpenError(sent.conflict ?? PUBLISH_FAILED);
         return;
       }
       setOpen(next);
@@ -401,69 +232,49 @@ function PathDraft() {
         ]);
       }
     } catch {
-      setSaveError(CONNECTION_FAILED);
+      setOpenError(CONNECTION_FAILED);
     } finally {
       setOpenPending("none");
     }
   }
 
-  function showVersion(version: VersionSummary) {
-    setVersions((prev) =>
-      prev.map((v) => (v.number === version.number ? version : v)),
-    );
-  }
-
   const manageMilestones = (
     <p>
-      <Button variant="secondary" onClick={() => setPathDialog("milestones")}>
+      <Button variant="secondary" onClick={() => setIsManagingMilestones(true)}>
         Manage Milestones
       </Button>
     </p>
   );
 
+  const shareableUrl = `${window.location.origin}/app/paths/${path.id}`;
+
   return (
     <>
       <div className="heading-row">
         <h1>{path.name}</h1>
-        <Button variant="secondary" onClick={() => setPathDialog("top")}>
-          Edit Path
-        </Button>
+        <Link
+          href={`/app/paths/${path.id}/edit/settings`}
+          className="button button--secondary"
+        >
+          Settings
+        </Link>
       </div>
       {guide && (
         <p className="text-sm">
-          Path Status:{" "}
-          <Link href={`/app/paths/${path.id}`}>{open ? "Open" : "Closed"}</Link>
+          Path Status: {open ? "Open" : "Closed"}
+          <span aria-hidden="true"> · </span>
+          <Link href={`/app/paths/${path.id}/versions`} className="link-quiet">
+            Versions
+          </Link>
+        </p>
+      )}
+      {guide && (
+        <p className="text-sm">
+          Shareable URL:{" "}
+          <Link href={`/app/paths/${path.id}`}>{shareableUrl}</Link>
         </p>
       )}
       {notice && <NoticeOf sentences={notice} />}
-      <p className="text-sm">
-        <b>{versionLabel(latestVersion, matchesLatest, guide)}</b>
-        {guide && (
-          <>
-            <span aria-hidden="true"> · </span>
-            {/* A quiet link to look at, but it opens a Dialog rather than
-                going anywhere, so it's a button to assistive tech. */}
-            <a
-              href="#"
-              role="button"
-              aria-haspopup="dialog"
-              className="link-quiet"
-              onClick={(e) => {
-                e.preventDefault();
-                setIsManagingVersions(true);
-              }}
-              onKeyDown={(e) => {
-                if (e.key === " ") {
-                  e.preventDefault();
-                  setIsManagingVersions(true);
-                }
-              }}
-            >
-              Manage Versions
-            </a>
-          </>
-        )}
-      </p>
       {guide && (
         <p className="text-sm">
           Access: {access === "everyone" ? "Everyone" : "By Request"}
@@ -493,21 +304,6 @@ function PathDraft() {
           <h2 className="text-h4">About This Path</h2>
           <p>{path.description}</p>
         </>
-      )}
-      {guide && access === "request" && (
-        <EditorNotes
-          notes={accessNotes}
-          latest={
-            latestVersion && latestAccessNotes !== null
-              ? { number: latestVersion.number, notes: latestAccessNotes }
-              : null
-          }
-          notesUrl={`${base}/access-notes`}
-          onSaved={(updated) => {
-            setAccessNotes(updated.accessNotes);
-            setMatchesLatest(updated.matchesLatest);
-          }}
-        />
       )}
 
       {picked ? (
@@ -553,7 +349,7 @@ function PathDraft() {
                   ),
                 )
               }
-              onWriteLanded={touch}
+              onWriteLanded={bar.touch}
             />
           </section>
         </div>
@@ -565,11 +361,11 @@ function PathDraft() {
         </>
       )}
 
-      <div className="button-group button-group--end">
-        {/* An open Path can't be deleted: Close This Path takes Delete
-            Path's place until it's closed. */}
-        {open ? (
-          guide && (
+      {/* An open Path can't be deleted: Close This Path takes Delete
+          Path's place until it's closed. */}
+      {(guide || !open) && (
+        <div className="button-group button-group--end">
+          {open ? (
             <Button
               variant="secondary"
               disabled={openPending !== "none"}
@@ -579,46 +375,44 @@ function PathDraft() {
               <Button.State name="ready">Close This Path</Button.State>
               <Button.State name="pending">Closing…</Button.State>
             </Button>
-          )
-        ) : (
-          <Button variant="secondary" onClick={() => setIsDeleting(true)}>
-            Delete Path
-          </Button>
-        )}
-        {guide && !open && anyPublished && (
-          <Button
-            variant="secondary"
-            disabled={openPending !== "none"}
-            state={openPending === "opening" ? "pending" : "ready"}
-            onClick={() => void setPathOpen(true)}
-          >
-            <Button.State name="ready">Open This Path</Button.State>
-            <Button.State name="pending">Opening…</Button.State>
-          </Button>
-        )}
-        {latestVersion && (
-          <Button variant="secondary" onClick={() => setIsDiscarding(true)}>
-            Discard Changes
-          </Button>
-        )}
-        <Button
-          disabled={isSaving}
-          state={isSaving ? "pending" : "ready"}
-          onClick={() => void saveVersion()}
-        >
-          <Button.State name="ready">Save as New Version</Button.State>
-          <Button.State name="pending">Saving…</Button.State>
-        </Button>
-      </div>
-      {saveError && <p role="alert">{saveError}</p>}
+          ) : (
+            <Button variant="secondary" onClick={() => setIsDeleting(true)}>
+              Delete Path
+            </Button>
+          )}
+          {guide && !open && anyPublished && (
+            <Button
+              variant="secondary"
+              disabled={openPending !== "none"}
+              state={openPending === "opening" ? "pending" : "ready"}
+              onClick={() => void setPathOpen(true)}
+            >
+              <Button.State name="ready">Open This Path</Button.State>
+              <Button.State name="pending">Opening…</Button.State>
+            </Button>
+          )}
+        </div>
+      )}
+      {openError && <p role="alert">{openError}</p>}
 
-      <EditPathDialog
-        opening={pathDialog}
+      <SaveBar
+        status={bar.status}
+        pending={bar.pending}
+        error={bar.error}
+        onAction={bar.act}
+      />
+
+      <ManageMilestonesDialog
+        open={isManagingMilestones}
         path={path}
         milestones={milestones}
         pathUrl={base}
-        onClose={() => setPathDialog(null)}
-        onUpdated={showUpdatedDraft}
+        onClose={() => setIsManagingMilestones(false)}
+        onUpdated={(updated) => {
+          showUpdatedDraft(updated);
+          bar.touch();
+          setIsManagingMilestones(false);
+        }}
       />
 
       <ChangeAccessDialog
@@ -641,49 +435,6 @@ function PathDraft() {
         }}
       />
 
-      <ManageVersionsDialog
-        open={guide && isManagingVersions}
-        versions={versions}
-        pathIsOpen={open}
-        pathUrl={base}
-        versionUrl={(n) =>
-          `${window.location.origin}/app/paths/${path.id}?version=${n}`
-        }
-        notice={notice}
-        onClose={() => setIsManagingVersions(false)}
-        onPublished={(version) => {
-          showVersion(version);
-          setNotice(
-            open
-              ? null
-              : [
-                  `Version ${version.number} is published.`,
-                  "This Path is still closed: Open This Path when you're ready.",
-                ],
-          );
-        }}
-        onUnpublished={(version, closed, denied) => {
-          showVersion(version);
-          if (closed) setOpen(false);
-          setPendingRequests((n) => (closed ? 0 : Math.max(0, n - denied)));
-          const sentences = [
-            ...(closed
-              ? [
-                  `Version ${version.number} was the only published version, so this Path is now closed.`,
-                ]
-              : []),
-            ...(denied > 0
-              ? [
-                  closed
-                    ? `${requestCount(denied)} ${were(denied)} Denied.`
-                    : `${requestCount(denied)} for it ${were(denied)} Denied.`,
-                ]
-              : []),
-          ];
-          setNotice(sentences.length > 0 ? sentences : null);
-        }}
-      />
-
       <DeletePathDialog
         open={isDeleting}
         path={path}
@@ -694,22 +445,6 @@ function PathDraft() {
         }
       />
 
-      {latestVersion && (
-        <DiscardChangesDialog
-          open={isDiscarding}
-          path={path}
-          version={latestVersion}
-          withNotes={guide && access === "request"}
-          pathUrl={base}
-          onClose={() => setIsDiscarding(false)}
-          onDiscarded={(restored) => {
-            showUpdatedDraft(restored);
-            pick(undefined);
-            setIsDiscarding(false);
-          }}
-        />
-      )}
-
       <EditMilestoneDialog
         milestone={isEditingMilestone ? picked : undefined}
         milestonesUrl={`${base}/milestones`}
@@ -718,13 +453,13 @@ function PathDraft() {
           setMilestones((prev) =>
             prev.map((m) => (m.id === updated.id ? { ...m, ...updated } : m)),
           );
-          touch();
+          bar.touch();
           setIsEditingMilestone(false);
         }}
         onDeleted={(id) => {
           setMilestones((prev) => prev.filter((m) => m.id !== id));
           pick(undefined);
-          touch();
+          bar.touch();
           setIsEditingMilestone(false);
         }}
       />
@@ -769,15 +504,10 @@ function RouteStop({
 }
 
 /**
- * Where the Edit Path Dialog opens: at its top ("Edit Path"), or with its
- * Milestones in view ("Manage Milestones").
- */
-type PathDialogOpening = "top" | "milestones";
-
-/**
- * One of the Edit Path Dialog's Milestones until Update Path: an existing
- * one, sent back as its id, or one added in the Dialog, sent as its
- * fields. `key` names the row for the sortable list either way.
+ * One of the Manage Milestones Dialog's Milestones until Update
+ * Milestones: an existing one, sent back as its id, or one added in the
+ * Dialog, sent as its fields. `key` names the row for the sortable list
+ * either way.
  */
 interface StagedMilestone {
   key: string;
@@ -785,15 +515,15 @@ interface StagedMilestone {
   entry: { id: string } | MilestoneFields;
 }
 
-function EditPathDialog({
-  opening,
+function ManageMilestonesDialog({
+  open,
   path,
   milestones,
   pathUrl,
   onClose,
   onUpdated,
 }: {
-  opening: PathDialogOpening | null;
+  open: boolean;
   path: PathHead;
   milestones: Milestone[];
   pathUrl: string;
@@ -801,24 +531,18 @@ function EditPathDialog({
   onUpdated: (draft: Draft) => void;
 }) {
   const [isUpdating, setIsUpdating] = useState(false);
-  const milestonesHeading = useRef<HTMLHeadingElement>(null);
   return (
     <Dialog
-      open={opening !== null}
-      onOpenChange={(open) => {
-        if (!open && !isUpdating) onClose();
+      open={open}
+      onOpenChange={(next) => {
+        if (!next && !isUpdating) onClose();
       }}
-      title="Edit Path"
-      // Onto the Milestones' heading, so focusing the first field doesn't
-      // scroll the Dialog back to its top.
-      initialFocus={opening === "milestones" ? milestonesHeading : undefined}
+      title="Manage Milestones"
     >
-      <EditPathForm
+      <ManageMilestonesForm
         path={path}
         milestones={milestones}
         pathUrl={pathUrl}
-        milestonesHeading={milestonesHeading}
-        scrollToMilestones={opening === "milestones"}
         isUpdating={isUpdating}
         setIsUpdating={setIsUpdating}
         onCancel={onClose}
@@ -829,16 +553,14 @@ function EditPathDialog({
 }
 
 /**
- * The Edit Path Dialog's contents, mounted afresh each time it opens.
- * Milestones added or moved here wait for Update Path, which sends them
- * with the name and description in one request, so Cancel really cancels.
+ * The Manage Milestones Dialog's contents, mounted afresh each time it
+ * opens. Milestones added or moved here wait for Update Milestones, which
+ * sends them in one request, so Cancel really cancels.
  */
-function EditPathForm({
+function ManageMilestonesForm({
   path,
   milestones,
   pathUrl,
-  milestonesHeading,
-  scrollToMilestones,
   isUpdating,
   setIsUpdating,
   onCancel,
@@ -847,15 +569,11 @@ function EditPathForm({
   path: PathHead;
   milestones: Milestone[];
   pathUrl: string;
-  milestonesHeading: RefObject<HTMLHeadingElement | null>;
-  scrollToMilestones: boolean;
   isUpdating: boolean;
   setIsUpdating: (isUpdating: boolean) => void;
   onCancel: () => void;
   onUpdated: (draft: Draft) => void;
 }) {
-  const [name, setName] = useState(path.name);
-  const [description, setDescription] = useState(path.description);
   const [staged, setStaged] = useState<StagedMilestone[]>(() =>
     milestones.map((m) => ({ key: m.id, name: m.name, entry: { id: m.id } })),
   );
@@ -867,25 +585,14 @@ function EditPathForm({
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
   );
 
-  // As the Dialog opens from "Manage Milestones": bring the Milestones up
-  // to the top if they start out of view.
-  useEffect(() => {
-    const heading = milestonesHeading.current;
-    if (!scrollToMilestones || !heading) return;
-    const { top, bottom } = heading.getBoundingClientRect();
-    if (top < 0 || bottom > window.innerHeight) {
-      heading.scrollIntoView({ block: "start" });
-    }
-  }, [scrollToMilestones, milestonesHeading]);
-
   async function update() {
     setError("");
     setIsUpdating(true);
     try {
       const updated = await withMinimumDuration(() =>
         send<{ draft: Draft }>(pathUrl, "PATCH", {
-          name,
-          description,
+          name: path.name,
+          description: path.description,
           milestones: staged.map((m) => m.entry),
         }),
       );
@@ -924,26 +631,6 @@ function EditPathForm({
           void update();
         }}
       >
-        <TextInput
-          id="path-name"
-          label="Path name"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          maxLength={PATH_NAME_MAX_LENGTH}
-          disabled={isUpdating}
-          required
-        />
-        <TextArea
-          id="path-description"
-          label="Description"
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-          maxLength={PATH_DESCRIPTION_MAX_LENGTH}
-          disabled={isUpdating}
-        />
-        <h3 id="path-milestones-heading" ref={milestonesHeading} tabIndex={-1}>
-          Milestones
-        </h3>
         {staged.length === 0 ? (
           <p>No Milestones yet.</p>
         ) : (
@@ -967,10 +654,7 @@ function EditPathForm({
               strategy={verticalListSortingStrategy}
               disabled={isUpdating}
             >
-              <ol
-                className="list list--cards"
-                aria-labelledby="path-milestones-heading"
-              >
+              <ol className="list list--cards" aria-label="Milestones">
                 {staged.map((milestone, index) => (
                   <SortableRow
                     key={milestone.key}
@@ -1008,7 +692,7 @@ function EditPathForm({
             disabled={isUpdating}
             state={isUpdating ? "pending" : "ready"}
           >
-            <Button.State name="ready">Update Path</Button.State>
+            <Button.State name="ready">Update Milestones</Button.State>
             <Button.State name="pending">Updating…</Button.State>
           </Button>
         </div>
@@ -1242,11 +926,6 @@ function ChangeAccessForm({
   );
 }
 
-/**
- * Opened from the Edit Path Dialog, on top of it. The new Milestone joins
- * that Dialog's list and is sent with Update Path, so adding sends
- * nothing.
- */
 function DeletePathDialog({
   open,
   path,
@@ -1352,482 +1031,11 @@ function NoticeOf({ sentences }: { sentences: Sentences }) {
   );
 }
 
-/** What a Manage Versions row has in flight. */
-type RowPending = {
-  number: number;
-  action: "publishing" | "unpublishing";
-} | null;
-
 /**
- * A Guide's saved versions, newest first, each with Publish, or Copy Link
- * and Unpublish, Unpublish confirming in place. A plain User can't
- * publish, so they never get this Dialog.
+ * Opened from the Manage Milestones Dialog, on top of it. The new
+ * Milestone joins that Dialog's list and is sent with Update Milestones,
+ * so adding sends nothing.
  */
-function ManageVersionsDialog({
-  open,
-  versions,
-  pathIsOpen,
-  pathUrl,
-  versionUrl,
-  notice,
-  onClose,
-  onPublished,
-  onUnpublished,
-}: {
-  open: boolean;
-  versions: VersionSummary[];
-  pathIsOpen: boolean;
-  pathUrl: string;
-  /** A version's own address, absolute, for Copy Link. */
-  versionUrl: (number: number) => string;
-  notice: Sentences | null;
-  onClose: () => void;
-  onPublished: (version: VersionSummary) => void;
-  onUnpublished: (
-    version: VersionSummary,
-    closed: boolean,
-    denied: number,
-  ) => void;
-}) {
-  const [pending, setPending] = useState<RowPending>(null);
-  const [confirming, setConfirming] = useState<number | null>(null);
-  const [copied, setCopied] = useState<number | null>(null);
-  const [error, setError] = useState("");
-  const published = versions.filter((v) => v.published);
-
-  function reset() {
-    setConfirming(null);
-    setCopied(null);
-    setError("");
-  }
-
-  async function setPublished(number: number, next: boolean) {
-    reset();
-    setPending({ number, action: next ? "publishing" : "unpublishing" });
-    try {
-      const sent = await withMinimumDuration(() =>
-        send<{ version: VersionSummary; closed?: boolean; denied?: number }>(
-          `${pathUrl}/versions/${number}/published`,
-          next ? "PUT" : "DELETE",
-        ),
-      );
-      if (!sent.ok) {
-        setError(PUBLISH_FAILED);
-        return;
-      }
-      if (next) {
-        onPublished(sent.body.version);
-      } else {
-        onUnpublished(
-          sent.body.version,
-          sent.body.closed === true,
-          sent.body.denied ?? 0,
-        );
-      }
-    } catch {
-      setError(CONNECTION_FAILED);
-    } finally {
-      setPending(null);
-    }
-  }
-
-  async function copy(number: number) {
-    reset();
-    try {
-      await navigator.clipboard.writeText(versionUrl(number));
-    } catch {
-      setError(COPY_FAILED);
-      return;
-    }
-    setCopied(number);
-    await new Promise((resolve) => setTimeout(resolve, COPIED_HOLD_MS));
-    setCopied((current) => (current === number ? null : current));
-  }
-
-  function unpublishWarning(number: number): string {
-    const closes =
-      pathIsOpen && published.length === 1 && published[0].number === number;
-    return `Users who already Added Version ${number} keep it.${
-      closes
-        ? " It's the only published version, so unpublishing it closes this Path."
-        : ""
-    }`;
-  }
-
-  return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => {
-        if (!next && pending === null) {
-          reset();
-          onClose();
-        }
-      }}
-      title="Manage Versions"
-    >
-      {versions.length === 0 ? (
-        <p>No saved versions yet.</p>
-      ) : (
-        <ul className="list">
-          {versions.map((version) => {
-            const { number } = version;
-            const isConfirming = confirming === number;
-            const isBusy = pending !== null;
-            return (
-              <li key={version.id} className="list-row">
-                <span className="list-row-name">
-                  Version {number}
-                  {isConfirming && (
-                    <>
-                      <br />
-                      <span className="text-sm">
-                        <i>{unpublishWarning(number)}</i>
-                      </span>
-                    </>
-                  )}
-                </span>
-                <div className="list-row-action button-group">
-                  {version.published ? (
-                    <>
-                      {/* Cancel takes Copy Link's place and Unpublish
-                            stays put, so focus stays on Unpublish as it
-                            turns into the confirming one. */}
-                      {isConfirming ? (
-                        <Button
-                          variant="secondary"
-                          disabled={isBusy}
-                          onClick={() => setConfirming(null)}
-                        >
-                          Cancel
-                        </Button>
-                      ) : (
-                        <Button
-                          variant="secondary"
-                          disabled={isBusy}
-                          state={copied === number ? "copied" : "ready"}
-                          onClick={() => void copy(number)}
-                        >
-                          <Button.State name="ready">Copy Link</Button.State>
-                          <Button.State name="copied">Copied Link</Button.State>
-                        </Button>
-                      )}
-                      <Button
-                        variant={isConfirming ? "primary" : "secondary"}
-                        disabled={isBusy}
-                        state={pending?.number === number ? "pending" : "ready"}
-                        onClick={() => {
-                          if (isConfirming) {
-                            void setPublished(number, false);
-                          } else {
-                            reset();
-                            setConfirming(number);
-                          }
-                        }}
-                      >
-                        <Button.State name="ready">Unpublish</Button.State>
-                        <Button.State name="pending">
-                          Unpublishing…
-                        </Button.State>
-                      </Button>
-                    </>
-                  ) : (
-                    <Button
-                      variant="secondary"
-                      disabled={isBusy}
-                      state={pending?.number === number ? "pending" : "ready"}
-                      onClick={() => void setPublished(number, true)}
-                    >
-                      <Button.State name="ready">Publish</Button.State>
-                      <Button.State name="pending">Publishing…</Button.State>
-                    </Button>
-                  )}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-      {notice && <NoticeOf sentences={notice} />}
-      {error && <p role="alert">{error}</p>}
-      <div className="button-group button-group--end">
-        <Button
-          disabled={pending !== null}
-          onClick={() => {
-            reset();
-            onClose();
-          }}
-        >
-          Done
-        </Button>
-      </div>
-    </Dialog>
-  );
-}
-
-/**
- * The Guide's own words as plain text (#246): a blank line starts a
- * paragraph, and a single line break stays one. Never read as HTML. The
- * Trailhead keeps a copy.
- */
-function NotesText({ text }: { text: string }) {
-  return text.split(/\n\s*\n/).map((paragraph, i) => {
-    const lines = paragraph.split("\n");
-    return (
-      <p key={i}>
-        {lines.map((line, j) => (
-          <span key={j}>
-            {line}
-            {j < lines.length - 1 && <br />}
-          </span>
-        ))}
-      </p>
-    );
-  });
-}
-
-/**
- * The Draft's Notes About Getting Access on a By Request Path (#246,
- * docs/design-decisions.md): read as the Trailhead shows them, under a
- * heading with Edit Notes, and edited in place. Saving
- * changes the Draft only: Users keep seeing the latest version's notes,
- * which a Notice says once the two differ, until Save as New Version.
- */
-function EditorNotes({
-  notes,
-  latest,
-  notesUrl,
-  onSaved,
-}: {
-  notes: string;
-  /** The latest version's number and notes, or null with nothing saved. */
-  latest: { number: number; notes: string } | null;
-  notesUrl: string;
-  onSaved: (draft: Draft) => void;
-}) {
-  const [isEditing, setIsEditing] = useState(false);
-  const [text, setText] = useState("");
-  const [pending, setPending] = useState<"none" | "saving" | "clearing">(
-    "none",
-  );
-  const [error, setError] = useState("");
-  const changed = latest !== null && notes !== latest.notes;
-
-  async function save(value: string, kind: "saving" | "clearing") {
-    setError("");
-    setPending(kind);
-    try {
-      const sent = await withMinimumDuration(() =>
-        send<{ draft: Draft }>(notesUrl, "PUT", { accessNotes: value }),
-      );
-      if (!sent.ok) {
-        setError(sent.conflict ?? NOTES_FAILED);
-        return;
-      }
-      onSaved(sent.body.draft);
-      setIsEditing(false);
-    } catch {
-      setError(CONNECTION_FAILED);
-    } finally {
-      setPending("none");
-    }
-  }
-
-  // The same row in both states, with Edit Notes hidden while editing but
-  // still holding its space, so the heading doesn't shift.
-  const heading = (
-    <div
-      className={
-        isEditing ? "heading-row heading-row--action-hidden" : "heading-row"
-      }
-    >
-      <h2 id="access-notes-heading" className="text-h4">
-        Notes About Getting Access
-      </h2>
-      <Button
-        variant="secondary"
-        onClick={() => {
-          setText(notes);
-          setIsEditing(true);
-        }}
-      >
-        Edit Notes
-      </Button>
-    </div>
-  );
-
-  if (isEditing) {
-    return (
-      <>
-        {heading}
-        <TextArea
-          id="access-notes"
-          labelledBy="access-notes-heading"
-          autoFocus
-          rows={8}
-          maxLength={ACCESS_NOTES_MAX_LENGTH}
-          value={text}
-          disabled={pending !== "none"}
-          onChange={(e) => setText(e.target.value)}
-        />
-        <div className="button-group button-group--end">
-          {notes && (
-            <Button
-              variant="secondary"
-              disabled={pending !== "none"}
-              state={pending === "clearing" ? "pending" : "ready"}
-              onClick={() => void save("", "clearing")}
-            >
-              <Button.State name="ready">Clear Notes</Button.State>
-              <Button.State name="pending">Clearing…</Button.State>
-            </Button>
-          )}
-          <Button
-            variant="secondary"
-            disabled={pending !== "none"}
-            onClick={() => {
-              setError("");
-              setIsEditing(false);
-            }}
-          >
-            Cancel
-          </Button>
-          <Button
-            disabled={pending !== "none"}
-            state={pending === "saving" ? "pending" : "ready"}
-            onClick={() => void save(text, "saving")}
-          >
-            <Button.State name="ready">Save Notes</Button.State>
-            <Button.State name="pending">Saving…</Button.State>
-          </Button>
-        </div>
-        {error && <p role="alert">{error}</p>}
-      </>
-    );
-  }
-
-  return (
-    <>
-      {heading}
-      {changed && (
-        <Notice>
-          <p>You&apos;ve changed these notes since Version {latest.number}.</p>
-          <p>
-            Users keep seeing Version {latest.number}&apos;s notes until you
-            Save as New Version.
-          </p>
-        </Notice>
-      )}
-      {notes ? <NotesText text={notes} /> : <p>n/a</p>}
-    </>
-  );
-}
-
-function DiscardChangesDialog({
-  open,
-  path,
-  version,
-  withNotes,
-  pathUrl,
-  onClose,
-  onDiscarded,
-}: {
-  open: boolean;
-  path: PathHead;
-  version: VersionSummary;
-  /** Whether to name the Notes About Getting Access among what goes back. */
-  withNotes: boolean;
-  pathUrl: string;
-  onClose: () => void;
-  onDiscarded: (draft: Draft) => void;
-}) {
-  const [isPending, setIsPending] = useState(false);
-  return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => {
-        if (!next && !isPending) onClose();
-      }}
-      title={`Discard your changes since Version ${version.number}?`}
-    >
-      <DiscardChangesForm
-        path={path}
-        version={version}
-        withNotes={withNotes}
-        pathUrl={pathUrl}
-        isPending={isPending}
-        setIsPending={setIsPending}
-        onCancel={onClose}
-        onDiscarded={onDiscarded}
-      />
-    </Dialog>
-  );
-}
-
-function DiscardChangesForm({
-  path,
-  version,
-  withNotes,
-  pathUrl,
-  isPending,
-  setIsPending,
-  onCancel,
-  onDiscarded,
-}: {
-  path: PathHead;
-  version: VersionSummary;
-  withNotes: boolean;
-  pathUrl: string;
-  isPending: boolean;
-  setIsPending: (isPending: boolean) => void;
-  onCancel: () => void;
-  onDiscarded: (draft: Draft) => void;
-}) {
-  const [error, setError] = useState("");
-
-  async function discard() {
-    setError("");
-    setIsPending(true);
-    try {
-      const discarded = await withMinimumDuration(() =>
-        send<{ draft: Draft }>(`${pathUrl}/discard-changes`, "POST"),
-      );
-      if (discarded.ok) {
-        setIsPending(false);
-        onDiscarded(discarded.body.draft);
-        return;
-      }
-      setError(discarded.conflict ?? DISCARD_FAILED);
-    } catch {
-      setError(CONNECTION_FAILED);
-    }
-    setIsPending(false);
-  }
-
-  return (
-    <>
-      <p>
-        This will put "{path.name}" back the way Version {version.number} saved
-        it: its name, description, {withNotes && "Notes About Getting Access, "}
-        Milestones and Tasks. This cannot be undone!
-      </p>
-      {error && <p role="alert">{error}</p>}
-      <div className="button-group button-group--end">
-        <Button variant="secondary" disabled={isPending} onClick={onCancel}>
-          Cancel
-        </Button>
-        <Button
-          disabled={isPending}
-          state={isPending ? "discarding" : "ready"}
-          onClick={() => void discard()}
-        >
-          <Button.State name="ready">Discard Changes</Button.State>
-          <Button.State name="discarding">Discarding…</Button.State>
-        </Button>
-      </div>
-    </>
-  );
-}
-
 function AddMilestoneDialog({
   open,
   onClose,

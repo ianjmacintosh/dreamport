@@ -19,10 +19,10 @@ async function addPath(page: Page, name: string) {
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
 }
 
-/** Stage a Milestone from inside the open Edit Path Dialog. */
+/** Stage a Milestone from inside the open Manage Milestones Dialog. */
 async function stageMilestone(page: Page, name: string) {
   await page
-    .getByRole("dialog", { name: "Edit Path" })
+    .getByRole("dialog", { name: "Manage Milestones" })
     .getByRole("button", { name: "Add Milestone" })
     .click();
   const dialog = page.getByRole("dialog", { name: "Add Milestone" });
@@ -37,7 +37,31 @@ function isPathUpdate(url: string, method: string) {
   return /\/api\/paths\/[^/]+$/.test(url) && method === "PATCH";
 }
 
-test("make a Path, manage its Milestones in Edit Path, edit one, give it a Task, and save a version", async ({
+function saveBar(page: Page) {
+  return page.getByRole("region", { name: "Saving" });
+}
+
+/** Rename the Path on its Settings screen, then go back to Edit. */
+async function renameInSettings(page: Page, name: string) {
+  await page.getByRole("link", { name: "Settings" }).click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Settings" }),
+  ).toBeVisible();
+  const written = page.waitForResponse(
+    (res) =>
+      isPathUpdate(res.url(), res.request().method()) && res.status() === 200,
+  );
+  await page.getByLabel("Path name").fill(name);
+  await page.getByLabel("Description").focus();
+  await written;
+  await page
+    .getByRole("navigation", { name: "Breadcrumb" })
+    .getByRole("link", { name: "Edit" })
+    .click();
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+}
+
+test("make a Path, manage its Milestones, rename it in Settings, edit a Milestone, give it a Task, and save a version", async ({
   page,
 }) => {
   // The e2e database outlives a run, so this run's Path gets its own name.
@@ -45,29 +69,29 @@ test("make a Path, manage its Milestones in Edit Path, edit one, give it a Task,
   await signIn(page, TEST_EMAILS.e2eTrailblazer);
   await addPath(page, pathName);
   await expect(page.getByText("No Milestones yet.")).toBeVisible();
-  const save = page.getByRole("button", { name: "Save as New Version" });
-  const versionLabel = page.getByText(/^(Version \d+|Draft)$/);
+  const save = saveBar(page).getByRole("button", { name: "Save", exact: true });
+  const barStatus = saveBar(page).getByRole("status");
+  await expect(barStatus).toHaveText("Nothing is saved yet.");
   await save.click();
-  await expect(page.getByRole("alert")).toHaveText(
+  await expect(saveBar(page).getByRole("alert")).toHaveText(
     "Add a Milestone before saving a version.",
   );
-  await expect(versionLabel).toHaveText("Draft");
+  await expect(barStatus).toHaveText("Nothing is saved yet.");
 
-  // Adds and moves wait for Update Path, so Cancel sends nothing.
+  // Adds and moves wait for Update Milestones, so Cancel sends nothing.
   const sent: string[] = [];
   page.on("request", (req) => {
     if (isPathUpdate(req.url(), req.method())) sent.push(req.url());
   });
   await page.getByRole("button", { name: "Manage Milestones" }).click();
-  const editPath = page.getByRole("dialog", { name: "Edit Path" });
+  const editPath = page.getByRole("dialog", { name: "Manage Milestones" });
   await stageMilestone(page, "Discarded");
   await editPath.getByRole("button", { name: "Cancel" }).click();
   await expect(editPath).toBeHidden();
   await expect(page.getByText("No Milestones yet.")).toBeVisible();
   expect(sent).toEqual([]);
 
-  await page.getByRole("button", { name: "Edit Path" }).click();
-  await editPath.getByLabel("Path name").fill(`${pathName}, renamed`);
+  await page.getByRole("button", { name: "Manage Milestones" }).click();
   await stageMilestone(page, "First");
   await stageMilestone(page, "Second");
   const staged = editPath
@@ -89,15 +113,12 @@ test("make a Path, manage its Milestones in Edit Path, edit one, give it a Task,
   const updated = page.waitForResponse((res) =>
     isPathUpdate(res.url(), res.request().method()),
   );
-  await editPath.getByRole("button", { name: "Update Path" }).click();
+  await editPath.getByRole("button", { name: "Update Milestones" }).click();
   expect((await updated).status()).toBe(200);
   await expect(editPath).toBeHidden();
   expect(sent).toHaveLength(1);
 
-  const renamed = `${pathName}, renamed`;
-  await expect(
-    page.getByRole("heading", { level: 1, name: renamed }),
-  ).toBeVisible();
+  await renameInSettings(page, `${pathName}, renamed`);
   const route = page.getByRole("list", { name: "Milestones" });
   const stops = route.getByRole("listitem");
   await expect(stops).toHaveText([/^1Second\s*No Tasks$/, /^2First/]);
@@ -161,13 +182,14 @@ test("make a Path, manage its Milestones in Edit Path, edit one, give it a Task,
     page.getByRole("heading", { level: 3, name: "First, edited" }),
   ).toBeVisible();
 
+  await expect(barStatus).toHaveText("Nothing is saved yet.");
   await save.click();
-  await expect(versionLabel).toHaveText("Version 1");
+  await expect(barStatus).toHaveText("Version 1 is saved.");
   await page.reload();
-  await expect(versionLabel).toHaveText("Version 1");
+  await expect(barStatus).toHaveText("Version 1 is saved.");
 });
 
-test("Update Path past 150 Milestones and Tasks shows the cap and changes nothing", async ({
+test("Update Milestones past 150 Milestones and Tasks shows the cap and changes nothing", async ({
   page,
   baseURL,
 }) => {
@@ -175,7 +197,7 @@ test("Update Path past 150 Milestones and Tasks shows the cap and changes nothin
   await signIn(page, TEST_EMAILS.e2eTrailblazer);
   await addPath(page, pathName);
 
-  // Fill the Draft to the cap in one request, as Update Path would.
+  // Fill the Draft to the cap in one request, as Update Milestones would.
   const pathUrl = new URL(page.url()).pathname
     .replace("/app/", "/api/")
     .replace(/\/edit$/, "");
@@ -194,9 +216,9 @@ test("Update Path past 150 Milestones and Tasks shows the cap and changes nothin
   await page.reload();
 
   await page.getByRole("button", { name: "Manage Milestones" }).click();
-  const editPath = page.getByRole("dialog", { name: "Edit Path" });
+  const editPath = page.getByRole("dialog", { name: "Manage Milestones" });
   await stageMilestone(page, "One too many");
-  await editPath.getByRole("button", { name: "Update Path" }).click();
+  await editPath.getByRole("button", { name: "Update Milestones" }).click();
   await expect(editPath.getByRole("alert")).toHaveText(
     "A Path can have up to 150 Milestones and Tasks combined. Remove one to make room.",
   );
@@ -213,11 +235,12 @@ test("Discard Changes puts the Draft back as its latest version saved it", async
   const pathName = `Discard Draft ${Date.now()}`;
   await signIn(page, TEST_EMAILS.e2eTrailblazer);
   await addPath(page, pathName);
-  const openDiscard = page.getByRole("button", { name: "Discard Changes" });
-  const editPath = page.getByRole("dialog", { name: "Edit Path" });
+  const bar = saveBar(page);
+  const openDiscard = bar.getByRole("button", { name: "Discard Changes" });
+  const editPath = page.getByRole("dialog", { name: "Manage Milestones" });
   await page.getByRole("button", { name: "Manage Milestones" }).click();
   await stageMilestone(page, "First");
-  await editPath.getByRole("button", { name: "Update Path" }).click();
+  await editPath.getByRole("button", { name: "Update Milestones" }).click();
   await expect(editPath).toBeHidden();
   await expect(openDiscard).toHaveCount(0);
 
@@ -226,14 +249,17 @@ test("Discard Changes puts the Draft back as its latest version saved it", async
   await taskTitle.fill("Kept Task");
   await addTask.click();
   await expect(taskTitle).toHaveValue("");
-  await page.getByRole("button", { name: "Save as New Version" }).click();
-  await expect(page.getByText("Version 1", { exact: true })).toBeVisible();
-  await expect(openDiscard).toBeVisible();
+  await bar.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(bar.getByRole("status")).toHaveText("Version 1 is saved.");
+  await expect(openDiscard).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Edit Path" }).click();
-  await editPath.getByLabel("Path name").fill(`${pathName}, renamed`);
+  await renameInSettings(page, `${pathName}, renamed`);
+  await expect(bar.getByRole("status")).toHaveText(
+    "You have unsaved changes since Version 1.",
+  );
+  await page.getByRole("button", { name: "Manage Milestones" }).click();
   await stageMilestone(page, "Second");
-  await editPath.getByRole("button", { name: "Update Path" }).click();
+  await editPath.getByRole("button", { name: "Update Milestones" }).click();
   await expect(editPath).toBeHidden();
   await taskTitle.fill("Discarded Task");
   await addTask.click();
@@ -259,19 +285,23 @@ test("Discard Changes puts the Draft back as its latest version saved it", async
   page.on("request", (req) => {
     if (req.url().endsWith("/discard-changes")) sent.push(req.url());
   });
-  const discard = page.getByRole("dialog", {
-    name: "Discard your changes since Version 1?",
-  });
+  // Discard Changes asks in the bar itself, never in a Dialog.
+  const asking = "Really discard all unsaved changes?";
   await openDiscard.click();
-  await discard.getByRole("button", { name: "Cancel" }).click();
-  await expect(discard).toBeHidden();
+  await expect(bar.getByRole("status")).toHaveText(asking);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await bar.getByRole("button", { name: "Cancel" }).click();
+  await expect(bar.getByRole("status")).toHaveText(
+    "You have unsaved changes since Version 1.",
+  );
   await edited();
   expect(sent).toEqual([]);
 
   await openDiscard.click();
-  await discard.getByRole("button", { name: "Discard Changes" }).click();
-  await expect(discard).toBeHidden();
+  await expect(bar.getByRole("status")).toHaveText(asking);
+  await openDiscard.click();
   await restored();
+  await expect(bar.getByRole("status")).toHaveText("Version 1 is saved.");
   expect(sent).toHaveLength(1);
 
   await page.reload();

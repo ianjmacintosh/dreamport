@@ -63,9 +63,11 @@ _Avoid_: methodology, plan, program; "path screen" or "path page" (name
 the page: the Journey page, Trailhead, Pathfinder or Trailblazer)
 
 **Draft**:
-The editable working state of a Path in Trailblazer, kept up to date as
-the User who made it edits: there is no save step, so edits to a Draft are never
-called "saved". Nothing can be followed from a Draft: a Journey starts
+The editable working state of a Path in Trailblazer: its next version,
+kept up to date as the User who made it edits its Milestones and Tasks,
+and its name, description and Notes About Getting Access on Settings.
+Edits to a Draft are never called "saved": saving is what makes a Path
+version from it. Nothing can be followed from a Draft: a Journey starts
 only on a Path version.
 _Avoid_: working copy, unsaved version
 
@@ -79,12 +81,14 @@ _Avoid_: revert, reset, undo
 
 **Path version**:
 A snapshot of a Path made from its Draft when the User who made it uses
-**Save as New Version**: the name, description, Notes About Getting
-Access, Milestones and Tasks exactly as they stood. It never changes afterwards, and it needs a name, a description and
+**Save**, or a Guide uses **Save & Publish**, which saves it already
+published: the name, description, Notes About Getting Access, Milestones
+and Tasks exactly as they stood. It never changes afterwards, and it needs a name, a description and
 at least one Milestone. A Journey stays on the version it started on; a newer version is
 a new release, never a free update to existing Journeys (for now). Every
 version is seen on the Path's Trailhead.
-_Avoid_: revision, edition, update; final, frozen, locked, released
+_Avoid_: revision, edition, update; final, frozen, locked, released;
+"Save as New Version" (the old button's name)
 
 **Trailhead**:
 A Path's own page: its name, its version (and price), its pitch, and its
@@ -108,8 +112,9 @@ _Avoid_: intro, introduction, summary, landing page, version page
 **Publish**:
 Make a saved Path version available for other Users to Add, free or for a
 Purchase, once the Path is open. Only a Guide can. Publishing is per
-version: saving a version is not publishing it, so a Guide can save
-unfinished versions while the Path stays open. The Path's Trailhead offers
+version: Save alone doesn't publish, so a Guide can save unfinished
+versions while the Path stays open, and Save & Publish does both at once.
+Several versions can be published at the same time. The Path's Trailhead offers
 its newest published version, and each published version has a Trailhead
 of its own. Publishing never opens a closed Path.
 _Avoid_: release, launch, go live, share (as a noun for this)
@@ -119,8 +124,9 @@ Stop offering one published Path version to Users who haven't Added it.
 Users who already Added it keep their copies, and their Journeys on them
 carry on. Pending Requests for it are Denied, and the Guide is told how
 many. If it was the newest, the Path's Trailhead falls back to the next
-newest published version; if it was the only one, the Path closes. The
-mirror of Publish.
+newest published version. Unpublishing the only one leaves the Path open
+with nothing to offer; it never closes the Path (#260). The mirror of
+Publish.
 _Avoid_: retract, withdraw, take down, hide
 
 **Open**:
@@ -171,8 +177,9 @@ something else)
 **Notes About Getting Access**:
 Free text a Guide writes for Users who want to Request a By Request Path,
 such as a price and how to pay, or how to reach them. Part of the Draft,
-like its name and description, so a version's notes are fixed when it's
-saved: new notes reach Users only with a new version. Users read the
+like its name and description, and written on its Settings, so a
+version's notes are fixed when it's saved: new notes reach Users with
+the next version the Guide publishes, in one step with Save & Publish. Users read the
 version's notes on the Trailhead, above Request. A payment they ask for
 is between the Guide and the User (see **Access**).
 
