@@ -46,14 +46,15 @@ export interface Milestone extends MilestoneFields {
   tasks: Task[];
 }
 
-export type Access = "everyone" | "request";
+/** Whether Users Add a version straight away or Request it (#248). */
+export type Access = "open" | "request";
 
 export interface Draft extends PathHead {
   milestones: Milestone[];
   updatedAt: string;
   /** Exactly what the latest version saved: nothing edited since. */
   matchesLatest: boolean;
-  open: boolean;
+  /** The Draft's Access, saved with the next version (#248). */
   access: Access;
   /** Requests waiting on the Guide, across every version. */
   pendingRequests: number;
@@ -170,14 +171,12 @@ export function withVersion(
 export function useSaveBar({
   draft,
   guide,
-  open,
   unsent = false,
   flush = async () => null,
   onDiscarded,
 }: {
   draft: Draft;
   guide: boolean;
-  open: boolean;
   unsent?: boolean;
   flush?: () => Promise<string | null>;
   onDiscarded: (draft: Draft) => void;
@@ -272,7 +271,6 @@ export function useSaveBar({
       {
         latest: latest ?? null,
         changed: !matchesLatest || unsent,
-        open,
         canPublish: guide,
       },
       lastAction,

@@ -100,14 +100,7 @@ function Versions() {
       }
       setVersions((prev) => withVersion(prev, sent.body.version));
       if (next) {
-        setNotice(
-          draft.open
-            ? null
-            : [
-                `Version ${number} is published.`,
-                "This Path is still closed: Open This Path when you're ready.",
-              ],
-        );
+        setNotice(null);
         return;
       }
       const denied = sent.body.denied ?? 0;

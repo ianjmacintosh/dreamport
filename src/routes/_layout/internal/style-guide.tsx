@@ -250,7 +250,7 @@ function SaveBarDemo() {
   const [changed, setChanged] = useState(true);
   const [lastAction, setLastAction] = useState<LastAction>(null);
   const status = saveBarStatus(
-    { latest, changed, open: true, canPublish: true },
+    { latest, changed, canPublish: true },
     lastAction,
   );
   async function act(action: SaveBarAction) {
@@ -902,20 +902,17 @@ function StyleGuide() {
 
       <Section id="notice" label="Notice">
         <Notice>
-          <p>Version 2 is published.</p>
-          <p>
-            This Path is still closed: Open This Path when you&apos;re ready.
-          </p>
+          <p>Version 2 is unpublished.</p>
+          <p>2 Requests for it were Denied.</p>
         </Notice>
         <Snippet
-          code={`<Notice>\n  <p>Version 2 is published.</p>\n  <p>This Path is still closed: Open This Path when you're ready.</p>\n</Notice>`}
+          code={`<Notice>\n  <p>Version 2 is unpublished.</p>\n  <p>2 Requests for it were Denied.</p>\n</Notice>`}
         />
         <p className="sg-note">
           <code>&lt;Notice&gt;</code> tells the User something they should know
-          that isn&apos;t an error: a Path still closed after publishing a
-          version, or closed by unpublishing its last published one (#191). Each
-          sentence is its own <code>&lt;p&gt;</code>. It is a{" "}
-          <code>role=&quot;status&quot;</code>, so it&apos;s announced as it
+          that isn&apos;t an error: the Requests Denied by unpublishing a
+          version (#215). Each sentence is its own <code>&lt;p&gt;</code>. It is
+          a <code>role=&quot;status&quot;</code>, so it&apos;s announced as it
           appears; render it only once there&apos;s something to say. A
           Path&apos;s Trailhead uses it for a Path that&apos;s no longer
           available, and for why Start on Path didn&apos;t start (#205). Not for

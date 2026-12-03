@@ -7,10 +7,10 @@ interface NoticeProps {
 }
 
 /**
- * Something the User should know that isn't an error (#191, #205): a
- * Path still closed after publishing, or closed by unpublishing its last
- * published version. A small warning icon, a left accent bar, no box, the
- * text in italics. A `role="status"`, so it's announced as it appears.
+ * Something the User should know that isn't an error (#191, #205): the
+ * Requests Denied by unpublishing a version, say. A small warning icon, a
+ * left accent bar, no box, the text in italics. A `role="status"`, so it's
+ * announced as it appears.
  */
 export function Notice({ children }: NoticeProps) {
   return (

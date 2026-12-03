@@ -66,7 +66,7 @@ test("sign in, open a Product, choose Dream Sequence in Pathfinder, start it fro
     "Dream Sequence",
   ]);
   await expect(
-    page.getByText("Version 1 · Access: Everyone · Price: Free"),
+    page.getByText("Version 1 · Access: Open · Price: Free"),
   ).toBeVisible();
   await expect(
     page.getByRole("heading", { level: 1, name: "Dream Sequence" }),
@@ -252,7 +252,7 @@ test("make a Path in Trailblazer with a Milestone and a Task, save a version, an
     name: "A newer version is available.",
   });
   await expect(
-    page.getByText("Version 2 · Access: Everyone · Price: Free"),
+    page.getByText("Version 2 · Access: Open · Price: Free"),
   ).toBeVisible();
   await expect(earlier).toHaveCount(0);
   await page
@@ -265,7 +265,7 @@ test("make a Path in Trailblazer with a Milestone and a Task, save a version, an
   await expect(page).toHaveURL(/\/app\/paths\/[^/?]+\?version=1$/);
   await expect(versions).toHaveCount(0);
   await expect(
-    page.getByText("Version 1 · Access: Everyone · Price: Free"),
+    page.getByText("Version 1 · Access: Open · Price: Free"),
   ).toBeVisible();
   await earlier.click();
   await expect(page).toHaveURL(/\/app\/paths\/[^/?]+$/);

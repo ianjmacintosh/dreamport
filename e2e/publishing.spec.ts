@@ -45,7 +45,6 @@ test("a Guide publishes from the Save Bar, then Saves & Publishes a second versi
   await signIn(page, TEST_EMAILS.guide);
   await savedPath(page, `Guided Launch ${Date.now()}`);
   const main = page.getByRole("main");
-  const pathStatus = main.getByText(/^Path Status:/);
   const pathId = new URL(page.url()).pathname.split("/")[3];
   const shareable = main.getByText(/^Shareable URL:/).getByRole("link");
   const trailheadUrl = new URL(`/app/paths/${pathId}`, page.url()).href;
@@ -54,20 +53,13 @@ test("a Guide publishes from the Save Bar, then Saves & Publishes a second versi
   await expect(barStatus(page)).toHaveText(
     "Version 1 is saved but not published: no one new can get it yet.",
   );
-  await expect(pathStatus).toContainText("Path Status: Closed");
-  await expect(pathStatus.getByRole("link", { name: "Closed" })).toHaveCount(0);
-  await expect(
-    main.getByRole("button", { name: "Open This Path" }),
-  ).toBeHidden();
 
   await bar(page).getByRole("button", { name: "Publish Version 1" }).click();
   await expect(barStatus(page)).toHaveText(
-    "Version 1 is published, but this Path is closed: no one new can get it until you open it.",
+    "Version 1 is published: new Users can get it.",
   );
   await expect(bar(page).getByRole("button")).toHaveCount(0);
-  await main.getByRole("button", { name: "Open This Path" }).click();
-  await expect(pathStatus).toContainText("Path Status: Open");
-  await expect(main.getByRole("button", { name: "Delete Path" })).toBeHidden();
+  await expect(main.getByRole("button", { name: "Delete Path" })).toBeVisible();
 
   await page.getByRole("button", { name: "Edit Milestone" }).click();
   const edit = page.getByRole("dialog", { name: "Edit Milestone" });
@@ -137,9 +129,6 @@ test("a Guide publishes from the Save Bar, then Saves & Publishes a second versi
   await two.getByRole("link", { name: "Version 2" }).click();
   await expect(page).toHaveURL(new RegExp(`/app/paths/${pathId}\\?version=2$`));
   await expect(main.getByText(/^Version 2 · Access:/)).toBeVisible();
-
-  await page.goto(`/app/paths/${pathId}/edit`);
-  await expect(pathStatus).toContainText("Path Status: Open");
 });
 
 test("a plain User's editor says where the version stands, and nothing about publishing", async ({
@@ -149,6 +138,12 @@ test("a plain User's editor says where the version stands, and nothing about pub
   await savedPath(page, `Plain Launch ${Date.now()}`);
   const main = page.getByRole("main");
   await expect(barStatus(page)).toHaveText("Version 1 is saved.");
-  await expect(main.getByText(/Path Status|publish/i)).toHaveCount(0);
+  await expect(main.getByText(/publish/i)).toHaveCount(0);
   await expect(main.getByRole("link", { name: "Versions" })).toHaveCount(0);
+
+  await main.getByRole("link", { name: "Settings" }).click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Settings" }),
+  ).toBeVisible();
+  await expect(page.getByRole("radiogroup", { name: "Access" })).toHaveCount(0);
 });

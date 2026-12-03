@@ -4,7 +4,8 @@ Pathfinder (`/app/paths`) lists every Path the User can follow: "Your
 Original Paths" (the ones they made, then Make New Path) and "Your Added
 Paths" (Dream Sequence, then each Path they've Added, one card per Path).
 Every card links to the Path's Trailhead (`/app/paths/<pathId>`). Another
-User's open Path offers **Add This Path** there; Adding copies the version
+User's published Open version offers **Add This Path** there (a By Request
+one offers **Request**, #248); Adding copies the version
 shown to the User, and the Trailhead then shows their copy with the Product
 picker and Start on Path (#192).
 
@@ -13,12 +14,12 @@ picker and Start on Path (#192).
 - `pathfinder-sections`: the two h2 sections; "No Paths yet." with no
   Original Paths; the Added section's line "The paths listed below were
   made by other people…".
-- `add-path`: Add This Path on another User's open, published version.
+- `add-path`: Add This Path on another User's published Open version.
   After it, the same address shows Start on Path, and survives a reload.
 - `added-journey`: a Journey on the copy starts, ticks Tasks, Advances and
   Returns like any other.
-- `added-delete-refused`: the Guide's Delete Path (on a closed Path)
-  answers "Someone has Added this Path, so it can't be deleted." in the
+- `added-delete-refused`: the Guide's Delete Path (always offered on the
+  Edit screen) answers "Someone has Added this Path, so it can't be deleted." in the
   Dialog.
 - `old-pathfinder-redirect`: `/app/products/<id>/pathfinder` lands on
   `/app/paths`.
@@ -43,16 +44,16 @@ Each sign-in is one OTP send: switch Users with `button 'Account'` then
   `Description`), `button 'Manage Milestones'` → `button 'Add Milestone'`
   (fill `Milestone name`, `Description`, `Done when`) → `button 'Update
   Milestones'`, `textbox 'Task title'` + `button 'Add Task'`, then the
-  Save Bar at the page's end: `button 'Save'`, `button 'Publish Version
-  1'`, then `button 'Open This Path'`. The bar's sentence is a `status`
-  ("Version 1 is published, but this Path is closed: …"). "Path Status:"
-  and "Open" are separate snapshot nodes; wait for `button "Close This
-  Path"`.
+  Save Bar at the page's end: `button 'Save'`, then `button 'Publish
+  Version 1'`. The bar's sentence is a `status`; wait for "Version 1 is
+  published: new Users can get it." A new Path's first version is Open.
 - **Path editor (#260).** `link 'Settings'` at the Edit h1's end opens
-  `/app/paths/<id>/edit/settings` (name, description, and
-  `textbox 'Notes About Getting Access'` while Access is By Request),
-  with the same Save Bar (`button 'Save & Publish'`). `link 'Versions'`
-  on the Path Status line opens `/app/paths/<id>/versions`: one row per
+  `/app/paths/<id>/edit/settings` (name, description, for a Guide the
+  `radiogroup 'Access'` with `radio 'Open …'` and `radio 'By Request …'`,
+  written to the Draft as soon as one is picked, and `textbox 'Notes
+  About Getting Access'` while By Request is picked), with the same Save
+  Bar (`button 'Save & Publish'`). A Guide's `link 'Versions'` under the
+  Edit h1 opens `/app/paths/<id>/versions`: one row per
   version, newest first; `button 'Unpublish'` asks in place, then a
   second `button 'Unpublish'` acts. Several rows share button names, and
   `act.sh` takes the first, the newest version's.
