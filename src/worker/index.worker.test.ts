@@ -3480,7 +3480,7 @@ describe("Access route (#248)", () => {
       200,
     );
     expect(await accessOf(guide.cookie, guide.path.id)).toBe("open");
-    for (const access of ["everyone", "paid"]) {
+    for (const access of ["anyone", "paid"]) {
       const refused = await setAccess(guide.cookie, guide.path.id, access);
       expect(refused.status).toBe(400);
       expect(await refused.json()).toEqual({

@@ -2549,7 +2549,7 @@ describe("a version's Access (#248)", () => {
   it("parses only Open or By Request from a request body", () => {
     expect(parseAccess({ access: "open" })).toBe("open");
     expect(parseAccess({ access: "request" })).toBe("request");
-    for (const body of [{ access: "everyone" }, { access: 1 }, {}, null]) {
+    for (const body of [{ access: "paid" }, { access: 1 }, {}, null]) {
       expect(parseAccess(body)).toBeNull();
     }
   });
