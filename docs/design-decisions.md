@@ -846,11 +846,12 @@ Add an entry only once a sign-off conversation resolves something repeatable
     publishing, "Version {n} is published: new Users can get it." No
     list of what changed.
   - **Versions** (… › Versions) lists every version, newest first:
-    "Version {n} · Published" or "· Not published", then its Access, the
-    date saved and who has it. Publish acts on one click; Unpublish
-    confirms in place ("New Users can't get Version {n} once it's
-    unpublished. Users who have it keep it.", Cancel, Unpublish). Several
-    versions can be published at once.
+    "Version {n} · Published" or "· Not published", then the date saved
+    and who has it. Publish acts on one click; Unpublish confirms in
+    place ("New Users can't get Version {n} once it's unpublished. Users
+    who have it keep it.", Cancel, Unpublish). Several versions can be
+    published at once. Access isn't listed: like the title and
+    description, it's one of the version's own settings (#248).
   - **Path Settings** (… › Path Settings): the Path's link to share,
     then **Close All Path Access**, an emergency switch that opens a
     `Dialog` saying what it does. While it's on, no one new can get any
