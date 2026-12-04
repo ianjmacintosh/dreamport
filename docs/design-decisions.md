@@ -842,7 +842,11 @@ Add an entry only once a sign-off conversation resolves something repeatable
     h1's end opens the version's own Settings (… › Edit › Settings): its
     title, description, Access (**Open** or **By Request**, radios) and,
     for By Request only, Notes About Getting Access. Settings changes go
-    into the same unsaved version as Milestone changes.
+    into the same unsaved version as Milestone changes. Under the h1, a
+    Guide's "Shareable URL:" links to the Trailhead while any version is
+    published, and reads "Shareable URL: none until you publish a
+    version." while none is, changing as soon as a version is published
+    or unpublished (#248).
   - **The Save Bar**, stuck to the window's bottom on both Edit screens:
     one sentence on where things stand, then the buttons. With changes,
     "You have unsaved changes since Version {n}." and **Discard Changes**,

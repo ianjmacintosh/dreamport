@@ -178,6 +178,7 @@ function PathDraft() {
 
   const shareableUrl = `${window.location.origin}/app/paths/${path.id}`;
   const latest = bar.versions.at(0);
+  const published = bar.versions.some((v) => v.published);
 
   return (
     <>
@@ -202,7 +203,11 @@ function PathDraft() {
       {guide && (
         <p className="text-sm">
           Shareable URL:{" "}
-          <Link href={`/app/paths/${path.id}`}>{shareableUrl}</Link>
+          {published ? (
+            <Link href={`/app/paths/${path.id}`}>{shareableUrl}</Link>
+          ) : (
+            "none until you publish a version."
+          )}
         </p>
       )}
       {path.description && (
