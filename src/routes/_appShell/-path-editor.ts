@@ -208,7 +208,7 @@ export function useSaveBar({
     setVersions((prev) => [{ ...version, holders: 0 }, ...prev]);
     setMatchesLatest(true);
     setLastAction({
-      kind: publish ? "published" : "saved",
+      kind: version.published ? "published" : "saved",
       number: version.number,
     });
   }

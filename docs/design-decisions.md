@@ -850,7 +850,9 @@ Add an entry only once a sign-off conversation resolves something repeatable
     unpublished, **Publish Version {n}** alone. After Save, "Version {n}
     is saved but not published: no one new can get it yet."; after
     publishing, "Version {n} is published: new Users can get it." No
-    list of what changed.
+    list of what changed. Save & Publish on a Draft with no Milestones
+    does what Save does, and Publish Version {n} then says "Add a
+    Milestone before publishing." (#248).
   - **Versions** (… › Versions) lists every version, newest first:
     "Version {n} · Published" or "· Not published", then the date saved
     and who has it. Publish acts on one click; Unpublish confirms in

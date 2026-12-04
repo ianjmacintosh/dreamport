@@ -119,7 +119,8 @@ version's own Access. Only a Guide can. Publishing is per version: Save
 alone doesn't publish, so a Guide can save unfinished versions without
 offering them, and Save & Publish does both at once. A version needs at
 least one Milestone to be published, since Adding it starts a Journey on
-its first Milestone. Several versions can be published at the same time.
+its first Milestone, so Save & Publish on a Draft with none only saves.
+Several versions can be published at the same time.
 The Path's Trailhead offers its newest published version, and each
 published version has a Trailhead of its own.
 _Avoid_: release, launch, go live, share (as a noun for this)

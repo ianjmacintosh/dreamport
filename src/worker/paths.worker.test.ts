@@ -1591,15 +1591,18 @@ describe("publishing a Path's versions (#191)", () => {
     expect((await getDraft(env.DB, path)).matchesLatest).toBe(true);
   });
 
-  it("saves and publishes nothing when Save & Publish is refused for a Draft with no Milestones (#248)", async () => {
+  it("saves a version unpublished when Save & Publish has a Draft with no Milestones (#248)", async () => {
     await seedUser(PUBLISHER_ID, TEST_EMAILS.pathsModulePublisher);
     const path = await pathOf(PUBLISHER_ID, "Bakery Path", []);
 
-    expect(await saveVersion(env.DB, path, { publish: true })).toEqual({
-      ok: false,
-      reason: "no-milestone",
+    expect(await saveVersion(env.DB, path, { publish: true })).toMatchObject({
+      ok: true,
+      version: { number: 1, published: false },
     });
-    expect((await getDraft(env.DB, path)).versions).toEqual([]);
+    expect(await publishedNumbers(path)).toEqual([]);
+    expect((await getDraft(env.DB, path)).versions).toMatchObject([
+      { number: 1, published: false },
+    ]);
   });
 
   it("refuses to publish a version saved with no Milestones, and never shows it on a Trailhead (#248)", async () => {

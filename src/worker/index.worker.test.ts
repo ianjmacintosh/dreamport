@@ -2856,17 +2856,12 @@ describe("Trailblazer routes", () => {
     expect(draft.versions).toEqual([{ ...(version as object), holders: 0 }]);
   });
 
-  it("POST /api/paths/:pathId/versions saves a Draft with no Milestones, and 409s Save & Publish or Publish of one (#248)", async () => {
+  it("POST /api/paths/:pathId/versions saves a Draft with no Milestones unpublished, even with Save & Publish, and 409s Publish of it (#248)", async () => {
     const cookie = await signIn(TEST_EMAILS.guide);
     const path = await addPath(cookie);
     const versions = `/api/paths/${path.id}/versions`;
-    const noMilestone = { error: "Add a Milestone before publishing." };
 
-    const refused = await callApi("POST", versions, cookie, { publish: true });
-    expect(refused.status).toBe(409);
-    expect(await refused.json()).toEqual(noMilestone);
-
-    const saved = await callApi("POST", versions, cookie);
+    const saved = await callApi("POST", versions, cookie, { publish: true });
     expect(saved.status).toBe(201);
     expect(await saved.json()).toMatchObject({
       version: { number: 1, published: false },
@@ -2874,7 +2869,9 @@ describe("Trailblazer routes", () => {
 
     const publish = await callApi("PUT", `${versions}/1/published`, cookie);
     expect(publish.status).toBe(409);
-    expect(await publish.json()).toEqual(noMilestone);
+    expect(await publish.json()).toEqual({
+      error: "Add a Milestone before publishing.",
+    });
   });
 
   it("POST /api/paths/:pathId/discard-changes puts the Draft back as its latest version saved it, or 409s with none", async () => {

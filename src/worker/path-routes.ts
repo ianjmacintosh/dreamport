@@ -155,8 +155,6 @@ const GAP_NAMES: Record<DraftGap, string> = {
   description: "a description",
 };
 
-const NO_MILESTONE = "Add a Milestone before publishing.";
-
 /**
  * Save the Draft as the Path's next version. `{ "publish": true }`
  * publishes it as it's saved (Save & Publish, #260), a Guide's alone. 409
@@ -172,9 +170,6 @@ pathRoutes.post("/versions", async (c) => {
   }
   const saved = await saveVersion(c.env.DB, c.var.path, { publish });
   if (!saved.ok) {
-    if (saved.reason === "no-milestone") {
-      return c.json({ error: NO_MILESTONE }, 409);
-    }
     const missing = saved.missing.map((gap) => GAP_NAMES[gap]).join(" and ");
     return c.json({ error: `Add ${missing} before saving a version.` }, 409);
   }
@@ -191,7 +186,7 @@ pathRoutes.put("/versions/:number/published", async (c) => {
   const published =
     number === null ? null : await publishVersion(c.env.DB, c.var.path, number);
   if (published && !published.ok && published.reason === "no-milestone") {
-    return c.json({ error: NO_MILESTONE }, 409);
+    return c.json({ error: "Add a Milestone before publishing." }, 409);
   }
   if (!published?.ok) {
     return c.json({ error: "Not found" }, 404);

@@ -1136,15 +1136,15 @@ export type SaveVersionResult =
       readonly ok: false;
       readonly reason: "incomplete";
       readonly missing: readonly DraftGap[];
-    }
-  | { readonly ok: false; readonly reason: "no-milestone" };
+    };
 
 /**
  * Copy the Draft into a new saved version, numbered one past the Path's
  * latest, and with `publish` publish it in the same transaction (Save &
  * Publish, #260). Refused, saving nothing, unless the Draft has a name and
- * a description, and with `publish`, at least one Milestone (#248): Adding
- * a version starts its Journey on its first Milestone.
+ * a description. With `publish` but no Milestones it saves the version
+ * unpublished (#248), since Adding a version starts its Journey on its
+ * first Milestone, so the returned `published` says which happened.
  *
  * One batch is one transaction, so every statement reads the same Draft
  * and a failure leaves no half-saved version. The first statement carries
@@ -1170,10 +1170,10 @@ export async function saveVersion(
         `INSERT INTO "path_versions" ("id", "pathId", "number", "name", "description", "access", "accessNotes", "savedAt", "published")
          SELECT ?2, "id",
            (SELECT coalesce(max("number"), 0) + 1 FROM "path_versions" WHERE "pathId" = ?1),
-           "name", "description", "draftAccess", "accessNotes", ?3, ?4
+           "name", "description", "draftAccess", "accessNotes", ?3,
+           ?4 AND EXISTS (SELECT 1 FROM "draft_milestones" WHERE "pathId" = ?1)
          FROM "paths"
          WHERE "id" = ?1 AND "name" <> '' AND "description" <> ''
-           AND (?4 = 0 OR EXISTS (SELECT 1 FROM "draft_milestones" WHERE "pathId" = ?1))
          RETURNING "id", "number", "savedAt", "published"`,
       )
       .bind(path.id, versionId, new Date().toISOString(), publish ? 1 : 0),
@@ -1218,9 +1218,7 @@ export async function saveVersion(
   const missing: DraftGap[] = [];
   if (!draft?.name) missing.push("name");
   if (!draft?.description) missing.push("description");
-  return missing.length > 0
-    ? { ok: false, reason: "incomplete", missing }
-    : { ok: false, reason: "no-milestone" };
+  return { ok: false, reason: "incomplete", missing };
 }
 
 /**

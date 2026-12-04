@@ -155,7 +155,7 @@ test("a plain User's editor says where the version stands, and nothing about pub
   await expect(page.getByRole("radiogroup", { name: "Access" })).toHaveCount(0);
 });
 
-test("a Guide saves a version with no Milestones, and the Save Bar says to add one before publishing it", async ({
+test("Save & Publish with no Milestones only saves, and the Save Bar says to add one before publishing", async ({
   page,
 }) => {
   await signIn(page, TEST_EMAILS.guide);
@@ -170,10 +170,6 @@ test("a Guide saves a version with no Milestones, and the Save Bar says to add o
   const refusal = bar(page).getByRole("alert");
 
   await bar(page).getByRole("button", { name: "Save & Publish" }).click();
-  await expect(refusal).toHaveText("Add a Milestone before publishing.");
-  await expect(barStatus(page)).toHaveText("Nothing is saved yet.");
-
-  await bar(page).getByRole("button", { name: "Save", exact: true }).click();
   await expect(barStatus(page)).toHaveText(
     "Version 1 is saved but not published: no one new can get it yet.",
   );
