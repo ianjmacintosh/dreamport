@@ -27,6 +27,8 @@ export interface VersionSummary {
   published: boolean;
   /** How many Users hold a copy of it. */
   holders: number;
+  /** With none (#248), it can't be published and has no Trailhead. */
+  milestones: number;
 }
 
 export interface MilestoneFields {
@@ -149,10 +151,10 @@ const SAVE_FAILED = "We couldn't save a version. Try again in a moment.";
 const DISCARD_FAILED =
   "We couldn't discard your changes. Try again in a moment.";
 
-/** A version as a publish or unpublish answers it: everything but `holders`. */
-export type PublishedVersion = Omit<VersionSummary, "holders">;
+/** A version as a publish or unpublish answers it: no counts. */
+export type PublishedVersion = Omit<VersionSummary, "holders" | "milestones">;
 
-/** Swap in a version a publish or unpublish answered, keeping its holders. */
+/** Swap in a version a publish or unpublish answered, keeping its counts. */
 export function withVersion(
   versions: VersionSummary[],
   version: PublishedVersion,
@@ -195,7 +197,7 @@ export function useSaveBar({
       setError(unwritten);
       return;
     }
-    const saved = await send<{ version: PublishedVersion }>(
+    const saved = await send<{ version: VersionSummary }>(
       `${pathUrl}/versions`,
       "POST",
       publish ? { publish: true } : undefined,
@@ -205,7 +207,7 @@ export function useSaveBar({
       return;
     }
     const { version } = saved.body;
-    setVersions((prev) => [{ ...version, holders: 0 }, ...prev]);
+    setVersions((prev) => [version, ...prev]);
     setMatchesLatest(true);
     setLastAction({
       kind: version.published ? "published" : "saved",

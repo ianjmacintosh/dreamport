@@ -2847,13 +2847,15 @@ describe("Trailblazer routes", () => {
       number: 1,
       savedAt: expect.any(String),
       published: false,
+      holders: 0,
+      milestones: 1,
     });
 
     const read = await callApi("GET", `/api/paths/${path.id}`, cookie);
     const { draft } = (await read.json()) as {
       draft: { versions: unknown[] };
     };
-    expect(draft.versions).toEqual([{ ...(version as object), holders: 0 }]);
+    expect(draft.versions).toEqual([version]);
   });
 
   it("POST /api/paths/:pathId/versions saves a Draft with no Milestones unpublished, even with Save & Publish, and 409s Publish of it (#248)", async () => {
@@ -3194,7 +3196,12 @@ describe("Publish and Unpublish routes (#191)", () => {
       const published = await callApi("PUT", versionUrl(1), cookie);
       expect(published.status).toBe(200);
       expect(await published.json()).toEqual({
-        version: { ...version, published: true },
+        version: {
+          id: version.id,
+          number: 1,
+          savedAt: version.savedAt,
+          published: true,
+        },
       });
     }
     expect((await callApi("PUT", versionUrl(2), cookie)).status).toBe(200);

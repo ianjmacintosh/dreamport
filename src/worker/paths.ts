@@ -522,6 +522,11 @@ function versionSummary({
 export interface HeldVersion extends VersionSummary {
   /** How many Users hold a copy of this version. */
   readonly holders: number;
+  /**
+   * How many Milestones it saved. With none (#248) it can't be published
+   * and has no Trailhead, its Guide's included.
+   */
+  readonly milestones: number;
 }
 
 /** A Path's Draft: its name, description and Milestones, as last edited. */
@@ -1094,16 +1099,18 @@ export async function getDraft(
         `SELECT "v"."id", "v"."number", "v"."savedAt", "v"."published",
            (SELECT count(DISTINCT "copy"."userId") FROM "path_versions" AS "held"
              JOIN "paths" AS "copy" ON "copy"."id" = "held"."pathId"
-             WHERE "held"."copiedFrom" = "v"."id") AS "holders"
+             WHERE "held"."copiedFrom" = "v"."id") AS "holders",
+           (SELECT count(*) FROM "milestones" WHERE "versionId" = "v"."id") AS "milestones"
          FROM "path_versions" AS "v" WHERE "v"."pathId" = ? ORDER BY "v"."number" DESC`,
       )
       .bind(path.id)
-      .all<VersionRow & { holders: number }>(),
+      .all<VersionRow & { holders: number; milestones: number }>(),
     countRequests(db, path.id),
   ]);
   const versions = saved.map((row) => ({
     ...versionSummary(row),
     holders: row.holders,
+    milestones: row.milestones,
   }));
   const tasksOf = new Map<string, DraftTask[]>();
   for (const { milestoneId, ...task } of tasks) {
@@ -1131,7 +1138,7 @@ export async function getDraft(
 export type DraftGap = "name" | "description";
 
 export type SaveVersionResult =
-  | { readonly ok: true; readonly version: VersionSummary }
+  | { readonly ok: true; readonly version: HeldVersion }
   | {
       readonly ok: false;
       readonly reason: "incomplete";
@@ -1164,7 +1171,7 @@ export async function saveVersion(
   const pathsDraftTasks = `FROM "draft_tasks"
     JOIN "draft_milestones" ON "draft_milestones"."id" = "draft_tasks"."milestoneId"
     WHERE "draft_milestones"."pathId" = ?1 AND ${versionSaved}`;
-  const [saved] = await db.batch<VersionRow>([
+  const [saved] = await db.batch<VersionRow & { milestones: number }>([
     db
       .prepare(
         `INSERT INTO "path_versions" ("id", "pathId", "number", "name", "description", "access", "accessNotes", "savedAt", "published")
@@ -1174,7 +1181,8 @@ export async function saveVersion(
            ?4 AND EXISTS (SELECT 1 FROM "draft_milestones" WHERE "pathId" = ?1)
          FROM "paths"
          WHERE "id" = ?1 AND "name" <> '' AND "description" <> ''
-         RETURNING "id", "number", "savedAt", "published"`,
+         RETURNING "id", "number", "savedAt", "published",
+           (SELECT count(*) FROM "draft_milestones" WHERE "pathId" = ?1) AS "milestones"`,
       )
       .bind(path.id, versionId, new Date().toISOString(), publish ? 1 : 0),
     db
@@ -1208,7 +1216,14 @@ export async function saveVersion(
   ]);
   const [version] = saved.results;
   if (version) {
-    return { ok: true, version: versionSummary(version) };
+    return {
+      ok: true,
+      version: {
+        ...versionSummary(version),
+        holders: 0,
+        milestones: version.milestones,
+      },
+    };
   }
 
   const draft = await db

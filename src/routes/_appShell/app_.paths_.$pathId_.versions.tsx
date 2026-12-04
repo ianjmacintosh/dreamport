@@ -153,9 +153,13 @@ function Versions() {
               <li key={version.id} className="list-row">
                 <span className="list-row-name">
                   <b>
-                    <Link href={`/app/paths/${draft.id}?version=${number}`}>
-                      Version {number}
-                    </Link>
+                    {version.milestones === 0 ? (
+                      `Version ${number}`
+                    ) : (
+                      <Link href={`/app/paths/${draft.id}?version=${number}`}>
+                        Version {number}
+                      </Link>
+                    )}
                   </b>
                   <span aria-hidden="true"> · </span>
                   {version.published ? "Published" : "Not published"}

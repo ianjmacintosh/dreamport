@@ -859,7 +859,11 @@ Add an entry only once a sign-off conversation resolves something repeatable
     place ("New Users can't get Version {n} once it's unpublished. Users
     who have it keep it.", Cancel, Unpublish). Several versions can be
     published at once. Access isn't listed: like the title and
-    description, it's one of the version's own settings (#248).
+    description, it's one of the version's own settings (#248). Each
+    "Version {n}" links to that version's Trailhead, except a version
+    saved with no Milestones, which has no Trailhead: its "Version {n}"
+    is plain text, and its Publish says "Add a Milestone before
+    publishing." (#248).
   - **Path Settings** (… › Path Settings): the Path's link to share,
     then **Close All Path Access**, an emergency switch that opens a
     `Dialog` saying what it does. While it's on, no one new can get any

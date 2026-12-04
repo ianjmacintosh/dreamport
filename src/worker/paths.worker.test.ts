@@ -881,6 +881,8 @@ describe("saving a Path's Draft as a version", () => {
         number: 1,
         savedAt: expect.any(String),
         published: false,
+        holders: 0,
+        milestones: 2,
       },
     });
     if (!result.ok) return;
@@ -928,15 +930,15 @@ describe("saving a Path's Draft as a version", () => {
     expect((await getDraft(env.DB, path)).versions).toEqual([]);
   });
 
-  it("saves a Draft with no Milestones, leaving its Trailhead nothing to show (#248)", async () => {
+  it("saves a Draft with no Milestones as a version counting none, leaving its Trailhead nothing to show (#248)", async () => {
     const path = await makersPath();
 
     expect(await saveVersion(env.DB, path)).toMatchObject({
       ok: true,
-      version: { number: 1, published: false },
+      version: { number: 1, published: false, milestones: 0 },
     });
     expect((await getDraft(env.DB, path)).versions).toMatchObject([
-      { number: 1 },
+      { number: 1, milestones: 0 },
     ]);
     expect(await getTrailhead(env.DB, MAKER_ID, path.id, null)).toEqual({
       status: "unsaved",
@@ -970,6 +972,7 @@ describe("saving a Path's Draft as a version", () => {
         savedAt: second.savedAt,
         published: false,
         holders: 0,
+        milestones: 2,
       },
       {
         id: first.id,
@@ -977,6 +980,7 @@ describe("saving a Path's Draft as a version", () => {
         savedAt: first.savedAt,
         published: false,
         holders: 0,
+        milestones: 1,
       },
     ]);
   });
@@ -1149,6 +1153,7 @@ describe("discarding a Draft's changes (#179)", () => {
       savedAt: version.savedAt,
       published: false,
       holders: 0,
+      milestones: 2,
     });
     const orphans = await env.DB.prepare(
       `SELECT count(*) AS n FROM "draft_tasks"
@@ -1619,6 +1624,15 @@ describe("publishing a Path's versions (#191)", () => {
       reason: "no-milestone",
     });
     expect(await publishedNumbers(path)).toEqual([]);
+    expect(
+      (await getDraft(env.DB, path)).versions.map((v) => [
+        v.number,
+        v.milestones,
+      ]),
+    ).toEqual([
+      [2, 0],
+      [1, 1],
+    ]);
     expect(await getVersion(env.DB, MAKER_ID, empty.version.id)).toBeNull();
     expect(await getTrailhead(env.DB, MAKER_ID, path.id, null)).toMatchObject({
       version: { number: 1 },
