@@ -1617,9 +1617,14 @@ describe("a Path's Trailhead, for any viewer (#205)", () => {
     versions: readonly FollowableVersion[],
     published: boolean,
   ) =>
-    [...versions]
-      .reverse()
-      .map(({ id, number, savedAt }) => ({ id, number, savedAt, published }));
+    [...versions].reverse().map(({ id, number, savedAt }) => ({
+      id,
+      number,
+      savedAt,
+      published,
+      access: "open",
+      held: false,
+    }));
 
   it("shows its owner every saved version while none is published, the newest at the root", async () => {
     const { path, versions } = await publishersPath(2);
@@ -2132,6 +2137,34 @@ describe("Adding a published version as a read-only copy (#192)", () => {
     expect(one.version.number).toBe(1);
     expect(one.version.pathId).toBe(two.version.pathId);
     expect(two.versions.map((v) => v.number)).toEqual([2, 1]);
+  });
+
+  it("lists each version's own Access, and on another User's Path which ones the viewer holds (#248)", async () => {
+    const { path } = await offeredPath(1, [1]);
+    await setDraftAccess(env.DB, path, "request");
+    await saved(path, PUBLISHER_ID);
+    await publishVersion(env.DB, path, 2);
+    await addVersion(env.DB, ADDER_ID, path.id, 1);
+    const listed = async (userId: string) => {
+      const trailhead = await getTrailhead(env.DB, userId, path.id, null);
+      if (!trailhead || !("versions" in trailhead)) {
+        throw new Error(`no versions: ${JSON.stringify(trailhead)}`);
+      }
+      return trailhead.versions.map(({ number, access, held }) => ({
+        number,
+        access,
+        held,
+      }));
+    };
+
+    expect(await listed(ADDER_ID)).toEqual([
+      { number: 2, access: "request", held: false },
+      { number: 1, access: "open", held: true },
+    ]);
+    expect(await listed(PUBLISHER_ID)).toEqual([
+      { number: 2, access: "request", held: false },
+      { number: 1, access: "open", held: false },
+    ]);
   });
 
   it("counts each version's holders on its Guide's Draft (#260): Users, not Adds, and only that version's", async () => {

@@ -580,7 +580,26 @@ test("a Guide picks By Request on Settings, the Notes About Getting Access appea
   await expect(
     visitor.getByRole("button", { name: "Request", exact: true }),
   ).toBeEnabled();
+  await visitor.goto(`/app/paths/${path.id}?versions=true`);
+  await expect(
+    visitor
+      .getByRole("dialog", { name: `Versions of ${pathName}` })
+      .getByRole("listitem"),
+  ).toHaveText([
+    /^Version 2 \(latest\), saved .+ · By Request$/,
+    /^Version 1, saved .+ · Open$/,
+  ]);
   await visitorContext.close();
+
+  await holder.goto(`/app/paths/${path.id}?versions=true`);
+  await expect(
+    holder
+      .getByRole("dialog", { name: `Versions of ${pathName}` })
+      .getByRole("listitem"),
+  ).toHaveText([
+    /^Version 2 \(latest\), saved .+ · By Request$/,
+    /^Version 1, saved .+ · You have it$/,
+  ]);
 
   await holder.goto(`/app/paths/${path.id}?version=1`);
   await expect(

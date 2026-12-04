@@ -189,7 +189,7 @@ export type Trailhead =
       /** `version`'s own Access (#248). */
       readonly access: Access;
       readonly version: PathVersion;
-      readonly versions: readonly VersionSummary[];
+      readonly versions: readonly OfferedVersion[];
       /** Whether the viewer has a Request pending for `version` (#215). */
       readonly requested: boolean;
       /** `version`'s Notes About Getting Access (#247): empty unless By Request. */
@@ -202,13 +202,25 @@ export type Trailhead =
       readonly access: Access;
       readonly owner: PathOwner;
       readonly version: FollowableVersion;
-      readonly versions: readonly VersionSummary[];
+      readonly versions: readonly OfferedVersion[];
       /**
        * `version`'s Notes About Getting Access (#247) on the viewer's own
        * By Request version; empty otherwise, and always on a copy.
        */
       readonly accessNotes: string;
     };
+
+/** A version as the Trailhead lists it (#248). */
+export interface OfferedVersion extends VersionSummary {
+  /** The version's own Access; a copy keeps its source's. */
+  readonly access: Access;
+  /** On another User's Path, whether the viewer holds a copy of it. */
+  readonly held: boolean;
+}
+
+function offeredVersion(row: TrailheadRow, held: boolean): OfferedVersion {
+  return { ...versionSummary(row), access: row.access, held };
+}
 
 type TrailheadRow = Omit<
   PathVersion,
@@ -294,12 +306,13 @@ export async function getTrailhead(
   const shownNumber = number ?? versions[0];
   const copy = copies.find((v) => v.number === shownNumber);
   const offer = published.find((v) => v.number === shownNumber);
-  const summaries = versions.map((n) =>
-    versionSummary(
-      copies.find((v) => v.number === n) ??
-        (published.find((v) => v.number === n) as TrailheadRow),
-    ),
-  );
+  const summaries = versions.map((n) => {
+    const held = copies.find((v) => v.number === n);
+    return offeredVersion(
+      held ?? (published.find((v) => v.number === n) as TrailheadRow),
+      held !== undefined,
+    );
+  });
 
   if (copy) {
     return {
@@ -369,7 +382,7 @@ async function ownTrailhead(
       pathId,
       pathId,
     )) as FollowableVersion,
-    versions: shown.map(versionSummary),
+    versions: shown.map((v) => offeredVersion(v, false)),
     accessNotes: notesShown(picked),
   };
 }

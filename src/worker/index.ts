@@ -396,7 +396,7 @@ export function createApp(deps: AppDeps = {}) {
    * A Path's Trailhead (#205), at its root or `?version=n`, for any
    * signed-in User: what `getTrailhead` says they see, and for a Path they
    * can follow, their Products with each one's Journey in progress on it.
-   * Nothing here names the Path's owner or its other versions' Access.
+   * Nothing here names the Path's owner.
    * 404 for an unknown Path or a version it doesn't offer.
    * Ahead of `pathRoutes`, whose middleware 404s anyone but the owner.
    */
@@ -455,7 +455,12 @@ export function createApp(deps: AppDeps = {}) {
       ...(trailhead.status === "offered" && {
         requested: trailhead.requested,
       }),
-      versions: versions.map(({ number, savedAt }) => ({ number, savedAt })),
+      versions: versions.map(({ number, savedAt, access, held }) => ({
+        number,
+        savedAt,
+        access,
+        held,
+      })),
       newestNumber: versions[0].number,
       // A copy's Journeys are on the copy, under its own id.
       ...(trailhead.status === "followable" && {

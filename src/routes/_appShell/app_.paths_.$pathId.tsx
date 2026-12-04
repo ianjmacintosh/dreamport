@@ -68,8 +68,16 @@ interface Shown {
   pendingRequests?: number;
   /** Offered only: whether the User has a Request pending for this version (#215). */
   requested?: boolean;
-  /** Newest first. */
-  versions: { number: number; savedAt: string }[];
+  /**
+   * Newest first, each with its own Access, and `held` on another User's
+   * Path for a version the User has a copy of (#248).
+   */
+  versions: {
+    number: number;
+    savedAt: string;
+    access: "open" | "request";
+    held: boolean;
+  }[];
   newestNumber: number;
   /** Followable only: the User's Products, each with its Journey in progress on this Path. */
   products?: { id: string; name: string; journeyId: string | null }[];
@@ -595,7 +603,13 @@ function ShownVersion({ trailhead }: { trailhead: Shown }) {
           {versions.map((other) => {
             const label = `Version ${other.number}${
               other.number === newestNumber ? " (latest)" : ""
-            }, saved ${LONG_DATE.format(new Date(other.savedAt))}`;
+            }, saved ${LONG_DATE.format(new Date(other.savedAt))} · ${
+              other.held
+                ? "You have it"
+                : other.access === "open"
+                  ? "Open"
+                  : "By Request"
+            }`;
             return (
               <li key={other.number} className="list-row">
                 {other.number === version.number ? (

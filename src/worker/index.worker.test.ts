@@ -2481,6 +2481,8 @@ describe("Pathfinder and Trailhead routes", () => {
     const versions = [latest, version].map(({ number, savedAt }) => ({
       number,
       savedAt,
+      access: "open",
+      held: false,
     }));
     expect(await res.json()).toEqual({
       status: "followable",
@@ -2573,7 +2575,14 @@ describe("Pathfinder and Trailhead routes", () => {
         description: path.description,
         milestones: [{ id: expect.any(String), ...MILESTONE }],
       },
-      versions: [{ number: 1, savedAt: guide.version.savedAt }],
+      versions: [
+        {
+          number: 1,
+          savedAt: guide.version.savedAt,
+          access: "open",
+          held: false,
+        },
+      ],
       newestNumber: 1,
     });
     const guideRow = await env.DB.prepare(
