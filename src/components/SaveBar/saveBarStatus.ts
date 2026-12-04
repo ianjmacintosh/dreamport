@@ -7,8 +7,6 @@ export interface SaveBarDraft {
   latest: { number: number; published: boolean } | null;
   /** Whether the Draft has changed since `latest` was saved. */
   changed: boolean;
-  /** Whether the Path is open. */
-  open: boolean;
   /** Whether the User can publish: only a Guide can. */
   canPublish: boolean;
 }
@@ -18,8 +16,8 @@ export type SaveBarStatus =
   | { kind: "unsaved"; since: number | null; canPublish: boolean }
   /** Just saved, not published. */
   | { kind: "saved"; number: number }
-  /** Just published. `closed`: the Path is closed, so no one new can get it yet. */
-  | { kind: "published"; number: number; closed: boolean }
+  /** Just published. */
+  | { kind: "published"; number: number }
   /** Nothing to save, and the newest version isn't published. */
   | { kind: "unpublished"; number: number }
   /** Nothing to save, and the newest version is published. */
@@ -41,11 +39,7 @@ export function saveBarStatus(
   }
   if (!draft.canPublish) return { kind: "current", number: latest.number };
   if (lastAction?.kind === "published") {
-    return {
-      kind: "published",
-      number: lastAction.number,
-      closed: !draft.open,
-    };
+    return { kind: "published", number: lastAction.number };
   }
   if (lastAction?.kind === "saved") {
     return { kind: "saved", number: lastAction.number };
@@ -112,10 +106,8 @@ const VIEWS: Views = {
     sentence: `Version ${number} is saved but not published: no one new can get it yet.`,
     buttons: [publishButton(number)],
   }),
-  published: ({ number, closed }) => ({
-    sentence: closed
-      ? `Version ${number} is published, but this Path is closed: no one new can get it until you open it.`
-      : `Version ${number} is published: new Users can get it.`,
+  published: ({ number }) => ({
+    sentence: `Version ${number} is published: new Users can get it.`,
     buttons: [],
   }),
   unpublished: ({ number }) => ({

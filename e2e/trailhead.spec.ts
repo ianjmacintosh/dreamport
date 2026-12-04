@@ -11,10 +11,15 @@ import { signIn } from "./sign-in";
 
 /**
  * As the signed-in `page`, make a Path with one Milestone and save it
- * `versions` times, through the API: the Path editor's own flow is
- * `publishing.spec.ts`'s.
+ * `versions` times with `access`, through the API: the Path editor's own
+ * flow is `publishing.spec.ts`'s.
  */
-async function savedPathThroughApi(page: Page, name: string, versions = 1) {
+async function savedPathThroughApi(
+  page: Page,
+  name: string,
+  versions = 1,
+  access: "open" | "request" = "open",
+) {
   const origin = new URL(page.url()).origin;
   const api = (method: string, url: string, data?: unknown) =>
     page.request.fetch(url, { method, headers: { origin }, data });
@@ -38,6 +43,9 @@ async function savedPathThroughApi(page: Page, name: string, versions = 1) {
     ],
   });
   expect(updated.status()).toBe(200);
+  expect(
+    (await api("PUT", `/api/paths/${path.id}/access`, { access })).status(),
+  ).toBe(200);
   for (let i = 0; i < versions; i++) {
     expect((await api("POST", `/api/paths/${path.id}/versions`)).status()).toBe(
       201,
@@ -95,7 +103,7 @@ test("Start on Path with no Products warns only once pressed, and points at Prod
   await expect(page).toHaveURL(/\/app$/);
 });
 
-test("another User sees a Guide's open Path's published version with Add This Path, no Start or Edit Path, and then that it's no longer available once closed", async ({
+test("another User sees a Guide's published version with Add This Path, no Start or Edit Path, and that an unpublished one is no longer available", async ({
   browser,
   page,
 }) => {
@@ -107,15 +115,10 @@ test("another User sees a Guide's open Path's published version with Add This Pa
       await path.api("PUT", `/api/paths/${path.id}/versions/1/published`)
     ).status(),
   ).toBe(200);
-  expect((await path.api("PUT", `/api/paths/${path.id}/open`)).status()).toBe(
-    200,
-  );
 
-  // The Guide sees what everyone sees, plus Edit Path.
+  // The Guide sees what any User sees, plus Edit Path.
   await page.goto(`/app/paths/${path.id}`);
-  await expect(
-    page.getByText("Version 1 · Access: Everyone · Price: Free"),
-  ).toBeVisible();
+  await expect(page.getByText("Version 1 · Access: Open")).toBeVisible();
   await expect(page.getByRole("link", { name: "Edit Path" })).toBeVisible();
 
   const visitorContext = await browser.newContext();
@@ -126,8 +129,11 @@ test("another User sees a Guide's open Path's published version with Add This Pa
     visitor.getByRole("heading", { level: 1, name: pathName }),
   ).toBeVisible();
   await expect(
-    visitor.getByText("Version 1 · Access: Everyone · Price: Free"),
+    visitor.getByText("Version 1 · Access: Open", { exact: true }),
   ).toBeVisible();
+  await expect(
+    visitor.getByRole("main").getByRole("heading", { level: 2 }),
+  ).toHaveText(["Milestones", "Description"]);
   await expect(visitor.getByRole("list", { name: "Milestones" })).toContainText(
     "Launch",
   );
@@ -147,18 +153,12 @@ test("another User sees a Guide's open Path's published version with Add This Pa
     hasText: `This Path (${pathName}) is no longer available.`,
   });
   await expect(unavailable).toBeVisible();
-
-  expect(
-    (await path.api("DELETE", `/api/paths/${path.id}/open`)).status(),
-  ).toBe(200);
-  await visitor.goto(`/app/paths/${path.id}`);
-  await expect(unavailable).toBeVisible();
   await visitor.getByRole("link", { name: "Back to Pathfinder" }).click();
   await expect(visitor).toHaveURL(/\/app\/paths$/);
   await visitorContext.close();
 });
 
-test("another User Adds a Guide's Path from its link, follows their copy, and finds it on Pathfinder; the Guide can then only close it, not delete it", async ({
+test("another User Adds a Guide's Path from its link, follows their copy, and finds it on Pathfinder; the Guide can then unpublish it but not delete it", async ({
   browser,
   page,
 }) => {
@@ -193,7 +193,6 @@ test("another User Adds a Guide's Path from its link, follows their copy, and fi
   for (const [method, url] of [
     ["POST", `/api/paths/${path.id}/versions`],
     ["PUT", `/api/paths/${path.id}/versions/1/published`],
-    ["PUT", `/api/paths/${path.id}/open`],
   ]) {
     expect((await path.api(method, url)).ok()).toBe(true);
   }
@@ -242,9 +241,11 @@ test("another User Adds a Guide's Path from its link, follows their copy, and fi
       .getByRole("link", { name: pathName }),
   ).toHaveAttribute("href", `/app/paths/${path.id}`);
 
-  // Closed, their copy still shows them, with nothing about the Guide.
+  // Unpublished, their copy still shows them, with nothing about the Guide.
   expect(
-    (await path.api("DELETE", `/api/paths/${path.id}/open`)).status(),
+    (
+      await path.api("DELETE", `/api/paths/${path.id}/versions/1/published`)
+    ).status(),
   ).toBe(200);
   await adder.goto(`/app/paths/${path.id}`);
   await expect(
@@ -272,52 +273,14 @@ async function draftOf(path: Awaited<ReturnType<typeof savedPathThroughApi>>) {
     .draft;
 }
 
-test("a Guide changes a Path's Access in the editor, and another User's Trailhead then reads By Request with no Add", async ({
-  browser,
-  page,
-}) => {
-  const pathName = `Gated Launch ${Date.now()}`;
-  await signIn(page, TEST_EMAILS.guide);
-  const path = await savedPathThroughApi(page, pathName);
-  await path.api("PUT", `/api/paths/${path.id}/versions/1/published`);
-  await path.api("PUT", `/api/paths/${path.id}/open`);
-
-  await page.goto(`/app/paths/${path.id}/edit`);
-  await expect(page.getByText("Access: Everyone")).toBeVisible();
-  await page.getByRole("button", { name: "Change Access" }).click();
-  const dialog = page.getByRole("dialog", { name: "Change Access" });
-  await expect(dialog.getByRole("radio", { name: /^Everyone/ })).toBeChecked();
-  await dialog.getByRole("radio", { name: /^By Request/ }).check();
-  await dialog.getByRole("button", { name: "Save" }).click();
-  await expect(dialog).toHaveCount(0);
-  await expect(page.getByText("Access: By Request")).toBeVisible();
-
-  const visitorContext = await browser.newContext();
-  const visitor = await visitorContext.newPage();
-  await signIn(visitor, TEST_EMAILS.e2eTrailheadVisitor);
-  await visitor.goto(`/app/paths/${path.id}`);
-  await expect(
-    visitor.getByText("Version 1 · Access: By Request · Price: Free"),
-  ).toBeVisible();
-  await expect(
-    visitor.getByRole("button", { name: "Add This Path" }),
-  ).toHaveCount(0);
-  await visitorContext.close();
-});
-
-test("a User Requests a By Request Path after the email warning, sees Requested after a reload, and the Guide, whose editor was open from before, is warned of it and Approves it by switching to Everyone", async ({
+test("a User Requests a By Request version after the email warning, and sees Requested after a reload", async ({
   browser,
   page,
 }) => {
   const pathName = `Requested Launch ${Date.now()}`;
   await signIn(page, TEST_EMAILS.guide);
-  const path = await savedPathThroughApi(page, pathName);
+  const path = await savedPathThroughApi(page, pathName, 1, "request");
   await path.api("PUT", `/api/paths/${path.id}/versions/1/published`);
-  await path.api("PUT", `/api/paths/${path.id}/open`);
-  await path.api("PUT", `/api/paths/${path.id}/access`, { access: "request" });
-  // Loaded before the Request, so its pending count starts at 0.
-  await page.goto(`/app/paths/${path.id}/edit`);
-  await expect(page.getByText("Access: By Request")).toBeVisible();
 
   const visitorContext = await browser.newContext();
   const visitor = await visitorContext.newPage();
@@ -345,26 +308,6 @@ test("a User Requests a By Request Path after the email warning, sees Requested 
   ).toBeVisible();
   await visitor.reload();
   await expect(requested).toBeDisabled();
-
-  await page.getByRole("button", { name: "Change Access" }).click();
-  const dialog = page.getByRole("dialog", { name: "Change Access" });
-  await dialog.getByRole("radio", { name: /^Everyone/ }).check();
-  await expect(dialog.getByRole("button", { name: "Save" })).toBeDisabled();
-  await dialog.getByLabel("Approve the 1 pending Request").check();
-  await dialog.getByRole("button", { name: "Save" }).click();
-  await expect(
-    page.getByText(
-      "1 Request was Approved: that User has the version they asked for.",
-    ),
-  ).toBeVisible();
-
-  await visitor.reload();
-  await expect(visitor.getByRole("button", { name: "Requested" })).toHaveCount(
-    0,
-  );
-  await expect(
-    visitor.getByRole("button", { name: "Start on Path" }),
-  ).toBeVisible();
   await visitorContext.close();
 });
 
@@ -375,7 +318,7 @@ test("a Guide Denies one Request and Approves another from the Requests list, an
   const pathName = `Decided Launch ${Date.now()}`;
   const productName = `A decided app ${Date.now()}`;
   await signIn(page, TEST_EMAILS.guide);
-  const path = await savedPathThroughApi(page, pathName, 0);
+  const path = await savedPathThroughApi(page, pathName, 0, "request");
   const milestones = (await draftOf(path)).milestones;
   expect(
     (
@@ -397,8 +340,6 @@ test("a Guide Denies one Request and Approves another from the Requests list, an
   for (const [method, url, data] of [
     ["POST", `/api/paths/${path.id}/versions`],
     ["PUT", `/api/paths/${path.id}/versions/1/published`],
-    ["PUT", `/api/paths/${path.id}/open`],
-    ["PUT", `/api/paths/${path.id}/access`, { access: "request" }],
   ] as const) {
     expect((await path.api(method, url, data)).ok()).toBe(true);
   }
@@ -485,14 +426,10 @@ test("a Guide's failed Approve keeps its row with the reason under its buttons, 
 }) => {
   const pathName = `Failing Launch ${Date.now()}`;
   await signIn(page, TEST_EMAILS.guide);
-  const path = await savedPathThroughApi(page, pathName);
-  for (const [method, url, data] of [
-    ["PUT", `/api/paths/${path.id}/versions/1/published`],
-    ["PUT", `/api/paths/${path.id}/open`],
-    ["PUT", `/api/paths/${path.id}/access`, { access: "request" }],
-  ] as const) {
-    expect((await path.api(method, url, data)).ok()).toBe(true);
-  }
+  const path = await savedPathThroughApi(page, pathName, 1, "request");
+  expect(
+    (await path.api("PUT", `/api/paths/${path.id}/versions/1/published`)).ok(),
+  ).toBe(true);
   for (const email of [
     TEST_EMAILS.e2eRequestFailed,
     TEST_EMAILS.e2eRequestWaiting,
@@ -553,7 +490,7 @@ test("a Guide's failed Approve keeps its row with the reason under its buttons, 
   await expect(list).toContainText("No one is waiting.");
 });
 
-test("a Guide rewrites a published Path's Notes About Getting Access on Settings and uses Save & Publish, with no Notice or Dialog; a new User reads the new notes as text, and a User holding Version 1 keeps it", async ({
+test("a Guide picks By Request on Settings, the Notes About Getting Access appear, and Save & Publish makes Version 2 By Request with no Notice or Dialog; a new User reads the notes as text and can Request it, and a User holding the Open Version 1 keeps it", async ({
   browser,
   page,
 }) => {
@@ -563,12 +500,11 @@ test("a Guide rewrites a published Path's Notes About Getting Access on Settings
   for (const [method, url, data] of [
     ["PUT", `/api/paths/${path.id}/access-notes`, { accessNotes: "Ask me." }],
     ["POST", `/api/paths/${path.id}/versions`, { publish: true }],
-    ["PUT", `/api/paths/${path.id}/open`],
   ] as const) {
     expect((await path.api(method, url, data)).ok()).toBe(true);
   }
 
-  // The holder Adds Version 1 while anyone can, before it goes By Request.
+  // Version 1 is Open, so the holder Adds it straight away.
   const holderContext = await browser.newContext();
   const holder = await holderContext.newPage();
   await signIn(holder, TEST_EMAILS.e2eVersionHolder);
@@ -577,20 +513,17 @@ test("a Guide rewrites a published Path's Notes About Getting Access on Settings
   await expect(
     holder.getByRole("button", { name: "Start on Path" }),
   ).toBeVisible();
-  expect(
-    (
-      await path.api("PUT", `/api/paths/${path.id}/access`, {
-        access: "request",
-      })
-    ).ok(),
-  ).toBe(true);
 
   await page.goto(`/app/paths/${path.id}/edit`);
   await page.getByRole("link", { name: "Settings" }).click();
   await expect(
     page.getByRole("navigation", { name: "Breadcrumb" }),
   ).toContainText("Edit");
+  const access = page.getByRole("radiogroup", { name: "Access" });
   const notes = page.getByLabel("Notes About Getting Access");
+  await expect(access.getByRole("radio", { name: /^Open/ })).toBeChecked();
+  await expect(notes).toHaveCount(0);
+  await access.getByRole("radio", { name: /^By Request/ }).check();
   await expect(notes).toHaveValue("Ask me.");
   await notes.fill(
     "Send $40 by PayPal.\nPut your email in the note.\n\n<b>Then</b> Request.",
@@ -619,7 +552,7 @@ test("a Guide rewrites a published Path's Notes About Getting Access on Settings
   await signIn(visitor, TEST_EMAILS.e2eTrailheadVisitor);
   await visitor.goto(`/app/paths/${path.id}`);
   await expect(
-    visitor.getByText("Version 2 · Access: By Request · Price: Free"),
+    visitor.getByText("Version 2 · Access: By Request"),
   ).toBeVisible();
   const column = visitor.locator(".journey-split > section");
   await expect(
@@ -648,12 +581,29 @@ test("a Guide rewrites a published Path's Notes About Getting Access on Settings
   await expect(
     visitor.getByRole("button", { name: "Request", exact: true }),
   ).toBeEnabled();
+  await visitor.goto(`/app/paths/${path.id}?versions=true`);
+  await expect(
+    visitor
+      .getByRole("dialog", { name: `Versions of ${pathName}` })
+      .getByRole("listitem"),
+  ).toHaveText([
+    /^Version 2 \(latest\), saved .+ · By Request$/,
+    /^Version 1, saved .+ · Open$/,
+  ]);
   await visitorContext.close();
 
-  await holder.goto(`/app/paths/${path.id}?version=1`);
+  await holder.goto(`/app/paths/${path.id}?versions=true`);
   await expect(
-    holder.getByText("Version 1 · Access: By Request · Price: Free"),
-  ).toBeVisible();
+    holder
+      .getByRole("dialog", { name: `Versions of ${pathName}` })
+      .getByRole("listitem"),
+  ).toHaveText([
+    /^Version 2 \(latest\), saved .+ · By Request$/,
+    /^Version 1, saved .+ · You have it$/,
+  ]);
+
+  await holder.goto(`/app/paths/${path.id}?version=1`);
+  await expect(holder.getByText("Version 1 · Access: Open")).toBeVisible();
   await expect(
     holder.getByRole("button", { name: "Start on Path" }),
   ).toBeVisible();

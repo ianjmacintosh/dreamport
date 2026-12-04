@@ -6,7 +6,6 @@ import { guidesOnly, isGuide } from "./guides";
 import {
   addTask,
   approveRequest,
-  closePath,
   deleteMilestone,
   deletePath,
   deleteTask,
@@ -16,7 +15,6 @@ import {
   getPath,
   listRequests,
   MILESTONES_AND_TASKS_PER_PATH,
-  openPath,
   type OwnedPath,
   parseAccess,
   parseAccessNotes,
@@ -26,8 +24,8 @@ import {
   publishVersion,
   reorderTasks,
   saveVersion,
-  setAccess,
   setAccessNotes,
+  setDraftAccess,
   type DraftGap,
   unpublishVersion,
   updateMilestone,
@@ -73,9 +71,8 @@ pathRoutes.use(async (c, next) => {
   await next();
 });
 
-// Publish, Unpublish, Open, Close, Access, its notes and Requests are a Guide's alone (#191).
+// Publish, Unpublish, Access, its notes and Requests are a Guide's alone (#191).
 pathRoutes.use("/versions/:number/published", guidesOnly);
-pathRoutes.use("/open", guidesOnly);
 pathRoutes.use("/access", guidesOnly);
 pathRoutes.use("/access-notes", guidesOnly);
 pathRoutes.use("/requests/*", guidesOnly);
@@ -91,7 +88,7 @@ export function versionNumber(raw: string): number | null {
 
 /**
  * The Path's Draft: its name, description and Milestones in order, when it
- * was last edited, whether the Path is open, and its saved versions.
+ * was last edited, its Access and notes, and its saved versions.
  */
 pathRoutes.get("/", async (c) => {
   return c.json({ draft: await getDraft(c.env.DB, c.var.path) });
@@ -99,15 +96,13 @@ pathRoutes.get("/", async (c) => {
 
 /**
  * Delete the Path, its Draft, every saved version and every Journey on any
- * of them, for good. 409 while the Path is open, or once anyone has Added
- * it (#192).
+ * of them, for good, published or not. 409 once anyone has Added it
+ * (#192).
  */
 pathRoutes.delete("/", async (c) => {
   const deleted = await deletePath(c.env.DB, c.var.path);
   if (!deleted.ok) {
     switch (deleted.reason) {
-      case "open":
-        return c.json({ error: "Close this Path before deleting it." }, 409);
       case "added":
         return c.json(
           { error: "Someone has Added this Path, so it can't be deleted." },
@@ -158,7 +153,6 @@ pathRoutes.patch("/", async (c) => {
 const GAP_NAMES: Record<DraftGap, string> = {
   name: "a name",
   description: "a description",
-  milestone: "a Milestone",
 };
 
 /**
@@ -183,11 +177,17 @@ pathRoutes.post("/versions", async (c) => {
   return c.json({ version: saved.version }, 201);
 });
 
-/** Publish saved version `:number`. 404 for a number the Path hasn't saved. */
+/**
+ * Publish saved version `:number`. 404 for a number the Path hasn't saved,
+ * 409 for a version with no Milestones.
+ */
 pathRoutes.put("/versions/:number/published", async (c) => {
   const number = versionNumber(c.req.param("number"));
   const published =
     number === null ? null : await publishVersion(c.env.DB, c.var.path, number);
+  if (published && !published.ok && published.reason === "no-milestone") {
+    return c.json({ error: "Add a Milestone before publishing." }, 409);
+  }
   if (!published?.ok) {
     return c.json({ error: "Not found" }, 404);
   }
@@ -218,38 +218,21 @@ pathRoutes.delete("/versions/:number/published", async (c) => {
   );
 });
 
-/** Open the Path to new Adds. 409 while no version is published. */
-pathRoutes.put("/open", async (c) => {
-  const opened = await openPath(c.env.DB, c.var.path);
-  if (!opened.ok) {
-    return c.json(
-      { error: "Publish a version before opening this Path." },
-      409,
-    );
-  }
-
-  return c.json({}, 200);
-});
-
-pathRoutes.delete("/open", async (c) => {
-  const denied = await closePath(c.env.DB, c.var.path);
-  return c.json({ denied }, 200);
-});
-
 /**
- * Set the Path's Access (#214): `{ access: "everyone" | "request" }`. Only
- * later Adds are affected, except that Everyone Approves every pending
- * Request (#215). Answers the Access as it now stands and how many Requests
- * were Approved.
+ * Set the Draft's Access (#248): `{ access: "open" | "request" }`. Saved
+ * versions keep theirs; the next save takes this. Answers the Draft as it
+ * now stands.
  */
 pathRoutes.put("/access", async (c) => {
   const access = parseAccess(await c.req.json().catch(() => null));
   if (!access) {
-    return c.json({ error: 'access must be "everyone" or "request".' }, 400);
+    return c.json({ error: 'access must be "open" or "request".' }, 400);
   }
 
-  const approved = await setAccess(c.env.DB, c.var.path, access);
-  return c.json({ access, approved }, 200);
+  return c.json(
+    { draft: await setDraftAccess(c.env.DB, c.var.path, access) },
+    200,
+  );
 });
 
 /**

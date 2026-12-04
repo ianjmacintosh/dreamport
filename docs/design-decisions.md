@@ -607,6 +607,10 @@ Add an entry only once a sign-off conversation resolves something repeatable
   picker in a Dialog, a numbered checklist) down to round 1's first, then
   older versions as a Dialog or a popover, and the version line as small
   italics, body-size italics or small dotted text).
+  - The Milestones and the description each have a heading, "Milestones"
+    and "Description", as `<h2 className="text-h4">` like "Notes About
+    Getting Access" (#248). Dream Sequence's pitch sits under
+    "Description" too.
 
 - Pathfinder is the page at `/app/paths`, no longer under a Product: one
   page listing every Available Path, reached from `AppNav` and from a
@@ -666,7 +670,9 @@ Add an entry only once a sign-off conversation resolves something repeatable
     (were Free and Permission required), so "Free" is left to Price, a
     separate future field. The Trailhead's version line reads "Version 2 ·
     Access: By Request · Price: Free" (Price is text for now: every Path is
-    Free until Paid exists).
+    Free until Paid exists). Price is gone from the version line until
+    payments are integrated (#243): "Free" misleads while a By Request
+    version's Guide may ask for payment off-platform (#248).
   - A change with no consequence saves on one click. Picking Everyone while
     Requests are pending shows a `Notice` in the Dialog straight away:
     "This Path has {n} pending Requests. Making it Everyone Approves them all:
@@ -836,7 +842,11 @@ Add an entry only once a sign-off conversation resolves something repeatable
     h1's end opens the version's own Settings (… › Edit › Settings): its
     title, description, Access (**Open** or **By Request**, radios) and,
     for By Request only, Notes About Getting Access. Settings changes go
-    into the same unsaved version as Milestone changes.
+    into the same unsaved version as Milestone changes. Under the h1, a
+    Guide's "Shareable URL:" links to the Trailhead while any version is
+    published, and reads "Shareable URL: none until you publish a
+    version." while none is, changing as soon as a version is published
+    or unpublished (#248).
   - **The Save Bar**, stuck to the window's bottom on both Edit screens:
     one sentence on where things stand, then the buttons. With changes,
     "You have unsaved changes since Version {n}." and **Discard Changes**,
@@ -844,19 +854,28 @@ Add an entry only once a sign-off conversation resolves something repeatable
     unpublished, **Publish Version {n}** alone. After Save, "Version {n}
     is saved but not published: no one new can get it yet."; after
     publishing, "Version {n} is published: new Users can get it." No
-    list of what changed.
+    list of what changed. Save & Publish on a Draft with no Milestones
+    does what Save does, and Publish Version {n} then says "Add a
+    Milestone before publishing." (#248).
   - **Versions** (… › Versions) lists every version, newest first:
-    "Version {n} · Published" or "· Not published", then its Access, the
-    date saved and who has it. Publish acts on one click; Unpublish
-    confirms in place ("New Users can't get Version {n} once it's
-    unpublished. Users who have it keep it.", Cancel, Unpublish). Several
-    versions can be published at once.
+    "Version {n} · Published" or "· Not published", then the date saved
+    and who has it. Publish acts on one click; Unpublish confirms in
+    place ("New Users can't get Version {n} once it's unpublished. Users
+    who have it keep it.", Cancel, Unpublish). Several versions can be
+    published at once. Access isn't listed: like the title and
+    description, it's one of the version's own settings (#248). Each
+    "Version {n}" links to that version's Trailhead, except a version
+    saved with no Milestones, which has no Trailhead: its "Version {n}"
+    is plain text, and its Publish says "Add a Milestone before
+    publishing." (#248).
   - **Path Settings** (… › Path Settings): the Path's link to share,
     then **Close All Path Access**, an emergency switch that opens a
     `Dialog` saying what it does. While it's on, no one new can get any
     version, published or not, and a `Notice` says so on every screen.
     Users who already have a version keep it, always, and pending
     Requests stay pending. **Reopen Path Access** puts things back.
+  - Close All Path Access is deferred: a Guide unpublishes every version
+    instead (#248).
   - A free and a paid take on the same material are two Paths, not two
     versions of one.
   - Picked as variant 1, "Save Bar", from round 3 of a prototype on

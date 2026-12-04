@@ -24,22 +24,16 @@ import type { BreadcrumbsProps } from "../../components/Breadcrumbs";
 import Button from "../../components/Button";
 import Dialog from "../../components/Dialog";
 import Link from "../../components/Link";
-import Notice from "../../components/Notice";
-import Checkbox from "../../components/Checkbox";
-import Radio from "../../components/Radio";
 import SaveBar from "../../components/SaveBar";
 import TextArea from "../../components/TextArea";
 import TextInput from "../../components/TextInput";
 import {
-  type Access,
   CONNECTION_FAILED,
   type Draft,
-  fetchWithTimeout,
   loadDraft,
   type Milestone,
   type MilestoneFields,
   type PathHead,
-  PUBLISH_FAILED,
   send,
   type Task,
   useSaveBar,
@@ -125,12 +119,6 @@ function taskCount(n: number): string {
   return n === 0 ? "No Tasks" : n === 1 ? "1 Task" : `${n} Tasks`;
 }
 
-/** A Notice's text, one paragraph per sentence. */
-type Sentences = readonly string[];
-
-const requestCount = (n: number) => (n === 1 ? "1 Request" : `${n} Requests`);
-const were = (n: number) => (n === 1 ? "was" : "were");
-
 /**
  * The Path editor's Edit screen (docs/design-decisions.md, #169, #191,
  * #259): the next version's Milestones and Tasks, with Settings at the
@@ -138,7 +126,7 @@ const were = (n: number) => (n === 1 ? "was" : "were");
  * bottom. The Milestones' order changes in the Manage Milestones Dialog; a
  * Milestone's own fields in the Edit Milestone Dialog; its Tasks right
  * there in the panel. A Guide publishes and unpublishes versions on the
- * Versions screen, and opens and closes the Path at the page's end.
+ * Versions screen.
  */
 function PathDraft() {
   const { draft } = Route.useLoaderData();
@@ -148,22 +136,12 @@ function PathDraft() {
   const navigate = Route.useNavigate();
   const [path, setPath] = useState<PathHead>(draft);
   const [milestones, setMilestones] = useState<Milestone[]>(draft.milestones);
-  const [open, setOpen] = useState(draft.open);
-  const [access, setAccess] = useState(draft.access);
-  const [pendingRequests, setPendingRequests] = useState(draft.pendingRequests);
-  const [isChangingAccess, setIsChangingAccess] = useState(false);
-  const [notice, setNotice] = useState<Sentences | null>(null);
-  const [openPending, setOpenPending] = useState<
-    "none" | "opening" | "closing"
-  >("none");
-  const [openError, setOpenError] = useState("");
   const [isManagingMilestones, setIsManagingMilestones] = useState(false);
   const [isEditingMilestone, setIsEditingMilestone] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const bar = useSaveBar({
     draft,
     guide,
-    open,
     onDiscarded: (restored) => {
       showUpdatedDraft(restored);
       pick(undefined);
@@ -172,26 +150,6 @@ function PathDraft() {
 
   const base = `/api/paths/${path.id}`;
 
-  /**
-   * Open Change Access with the pending count fetched fresh, so the warning
-   * that Everyone Approves them counts Requests made since the page loaded.
-   * If the fetch fails, the count the page loaded with stands.
-   */
-  function openChangeAccess() {
-    setIsChangingAccess(true);
-    void (async () => {
-      try {
-        const res = await fetchWithTimeout(`${base}/requests`, {});
-        if (res.ok) {
-          const { requests } = (await res.json()) as { requests: unknown[] };
-          setPendingRequests(requests.length);
-        }
-      } catch {
-        // Keep the count the page loaded with.
-      }
-    })();
-  }
-  const anyPublished = bar.versions.some((v) => v.published);
   // The first Milestone until one is picked, and when the URL names one
   // this Draft doesn't have.
   const picked = milestones.find((m) => m.id === pickedId) ?? milestones[0];
@@ -206,36 +164,8 @@ function PathDraft() {
   function showUpdatedDraft(updated: Draft) {
     setPath(updated);
     setMilestones(updated.milestones);
-    setOpen(updated.open);
     // The breadcrumbs come from the loader; rerun it for the new name.
     void router.invalidate();
-  }
-
-  async function setPathOpen(next: boolean) {
-    setOpenError("");
-    setNotice(null);
-    setOpenPending(next ? "opening" : "closing");
-    try {
-      const sent = await withMinimumDuration(() =>
-        send<{ denied?: number }>(`${base}/open`, next ? "PUT" : "DELETE"),
-      );
-      if (!sent.ok) {
-        setOpenError(sent.conflict ?? PUBLISH_FAILED);
-        return;
-      }
-      setOpen(next);
-      const denied = sent.body.denied ?? 0;
-      if (denied > 0) {
-        setPendingRequests(0);
-        setNotice([
-          `${requestCount(denied)} ${were(denied)} Denied: this Path is closed.`,
-        ]);
-      }
-    } catch {
-      setOpenError(CONNECTION_FAILED);
-    } finally {
-      setOpenPending("none");
-    }
   }
 
   const manageMilestones = (
@@ -247,6 +177,8 @@ function PathDraft() {
   );
 
   const shareableUrl = `${window.location.origin}/app/paths/${path.id}`;
+  const latest = bar.versions.at(0);
+  const published = bar.versions.some((v) => v.published);
 
   return (
     <>
@@ -259,44 +191,23 @@ function PathDraft() {
           Settings
         </Link>
       </div>
-      {guide && (
+      {guide && latest && (
         <p className="text-sm">
-          Path Status: {open ? "Open" : "Closed"}
-          <span aria-hidden="true"> · </span>
+          Latest version: {latest.number} (
           <Link href={`/app/paths/${path.id}/versions`} className="link-quiet">
-            Versions
+            see all versions
           </Link>
+          )
         </p>
       )}
       {guide && (
         <p className="text-sm">
           Shareable URL:{" "}
-          <Link href={`/app/paths/${path.id}`}>{shareableUrl}</Link>
-        </p>
-      )}
-      {notice && <NoticeOf sentences={notice} />}
-      {guide && (
-        <p className="text-sm">
-          Access: {access === "everyone" ? "Everyone" : "By Request"}
-          <span aria-hidden="true"> · </span>
-          <a
-            href="#"
-            role="button"
-            aria-haspopup="dialog"
-            className="link-quiet"
-            onClick={(e) => {
-              e.preventDefault();
-              openChangeAccess();
-            }}
-            onKeyDown={(e) => {
-              if (e.key === " ") {
-                e.preventDefault();
-                openChangeAccess();
-              }
-            }}
-          >
-            Change Access
-          </a>
+          {published ? (
+            <Link href={`/app/paths/${path.id}`}>{shareableUrl}</Link>
+          ) : (
+            "none until you publish a version."
+          )}
         </p>
       )}
       {path.description && (
@@ -361,39 +272,11 @@ function PathDraft() {
         </>
       )}
 
-      {/* An open Path can't be deleted: Close This Path takes Delete
-          Path's place until it's closed. */}
-      {(guide || !open) && (
-        <div className="button-group button-group--end">
-          {open ? (
-            <Button
-              variant="secondary"
-              disabled={openPending !== "none"}
-              state={openPending === "closing" ? "pending" : "ready"}
-              onClick={() => void setPathOpen(false)}
-            >
-              <Button.State name="ready">Close This Path</Button.State>
-              <Button.State name="pending">Closing…</Button.State>
-            </Button>
-          ) : (
-            <Button variant="secondary" onClick={() => setIsDeleting(true)}>
-              Delete Path
-            </Button>
-          )}
-          {guide && !open && anyPublished && (
-            <Button
-              variant="secondary"
-              disabled={openPending !== "none"}
-              state={openPending === "opening" ? "pending" : "ready"}
-              onClick={() => void setPathOpen(true)}
-            >
-              <Button.State name="ready">Open This Path</Button.State>
-              <Button.State name="pending">Opening…</Button.State>
-            </Button>
-          )}
-        </div>
-      )}
-      {openError && <p role="alert">{openError}</p>}
+      <div className="button-group button-group--end">
+        <Button variant="secondary" onClick={() => setIsDeleting(true)}>
+          Delete Path
+        </Button>
+      </div>
 
       <SaveBar
         status={bar.status}
@@ -412,26 +295,6 @@ function PathDraft() {
           showUpdatedDraft(updated);
           bar.touch();
           setIsManagingMilestones(false);
-        }}
-      />
-
-      <ChangeAccessDialog
-        open={guide && isChangingAccess}
-        access={access}
-        pathUrl={base}
-        pendingRequests={pendingRequests}
-        onClose={() => setIsChangingAccess(false)}
-        onChanged={(next, approved) => {
-          setAccess(next);
-          setIsChangingAccess(false);
-          if (approved > 0) {
-            setPendingRequests(0);
-            setNotice([
-              `${requestCount(approved)} ${were(approved)} Approved: ${
-                approved === 1 ? "that User has" : "those Users have"
-              } the version they asked for.`,
-            ]);
-          }
         }}
       />
 
@@ -766,166 +629,6 @@ function MilestoneInputs({
   );
 }
 
-const ACCESS_CHOICES: { value: Access; name: string; hint: string }[] = [
-  {
-    value: "everyone",
-    name: "Everyone",
-    hint: "Any User can Add this Path straight away.",
-  },
-  {
-    value: "request",
-    name: "By Request",
-    hint: "A User Requests this Path, and you Approve or Deny each Request.",
-  },
-];
-
-/**
- * Change Access (#214): Everyone or By Request. Affects only Users who
- * Add the Path from now on.
- */
-function ChangeAccessDialog({
-  open,
-  access,
-  pathUrl,
-  pendingRequests,
-  onClose,
-  onChanged,
-}: {
-  open: boolean;
-  access: Access;
-  pathUrl: string;
-  pendingRequests: number;
-  onClose: () => void;
-  onChanged: (access: Access, approved: number) => void;
-}) {
-  const [isPending, setIsPending] = useState(false);
-  return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => {
-        if (!next && !isPending) onClose();
-      }}
-      title="Change Access"
-    >
-      <ChangeAccessForm
-        access={access}
-        pathUrl={pathUrl}
-        pendingRequests={pendingRequests}
-        isPending={isPending}
-        setIsPending={setIsPending}
-        onCancel={onClose}
-        onChanged={onChanged}
-      />
-    </Dialog>
-  );
-}
-
-function ChangeAccessForm({
-  access,
-  pathUrl,
-  pendingRequests,
-  isPending,
-  setIsPending,
-  onCancel,
-  onChanged,
-}: {
-  access: Access;
-  pathUrl: string;
-  pendingRequests: number;
-  isPending: boolean;
-  setIsPending: (isPending: boolean) => void;
-  onCancel: () => void;
-  onChanged: (access: Access, approved: number) => void;
-}) {
-  const [picked, setPicked] = useState(access);
-  const [approving, setApproving] = useState(false);
-  const [error, setError] = useState("");
-  // Everyone Approves every pending Request, so the Guide ticks to confirm.
-  const approves = picked === "everyone" && pendingRequests > 0;
-
-  async function save() {
-    setError("");
-    setIsPending(true);
-    try {
-      const sent = await withMinimumDuration(() =>
-        send<{ approved?: number }>(`${pathUrl}/access`, "PUT", {
-          access: picked,
-        }),
-      );
-      if (sent.ok) {
-        onChanged(picked, sent.body.approved ?? 0);
-        return;
-      }
-      setError(sent.conflict ?? PUBLISH_FAILED);
-    } catch {
-      setError(CONNECTION_FAILED);
-    }
-    setIsPending(false);
-  }
-
-  return (
-    <>
-      <p>
-        Access affects only Users who Add this Path from now on. Users who
-        already Added it keep it.
-      </p>
-      <div className="radio-group" role="radiogroup" aria-label="Access">
-        {ACCESS_CHOICES.map((choice) => (
-          <label key={choice.value}>
-            <Radio
-              name="access"
-              value={choice.value}
-              checked={picked === choice.value}
-              disabled={isPending}
-              onChange={() => setPicked(choice.value)}
-            />
-            <b>{choice.name}</b>
-            {choice.value === access && <i> (current)</i>}
-            <span className="text-sm">
-              <br />
-              {choice.hint}
-            </span>
-          </label>
-        ))}
-      </div>
-      {approves && (
-        <>
-          <NoticeOf
-            sentences={[
-              `This Path has ${requestCount(pendingRequests)} pending. Making it Everyone Approves ${
-                pendingRequests === 1 ? "it" : "them all"
-              }: each of those Users gets the version they asked for.`,
-            ]}
-          />
-          <label>
-            <Checkbox
-              checked={approving}
-              disabled={isPending}
-              onChange={(e) => setApproving(e.target.checked)}
-            />
-            Approve the {pendingRequests} pending{" "}
-            {pendingRequests === 1 ? "Request" : "Requests"}
-          </label>
-        </>
-      )}
-      {error && <p role="alert">{error}</p>}
-      <div className="button-group button-group--end">
-        <Button variant="secondary" disabled={isPending} onClick={onCancel}>
-          Cancel
-        </Button>
-        <Button
-          disabled={isPending || (approves && !approving)}
-          state={isPending ? "pending" : "ready"}
-          onClick={() => void save()}
-        >
-          <Button.State name="ready">Save</Button.State>
-          <Button.State name="pending">Saving…</Button.State>
-        </Button>
-      </div>
-    </>
-  );
-}
-
 function DeletePathDialog({
   open,
   path,
@@ -1018,16 +721,6 @@ function DeletePathForm({
         </Button>
       </div>
     </>
-  );
-}
-
-function NoticeOf({ sentences }: { sentences: Sentences }) {
-  return (
-    <Notice>
-      {sentences.map((sentence) => (
-        <p key={sentence}>{sentence}</p>
-      ))}
-    </Notice>
   );
 }
 

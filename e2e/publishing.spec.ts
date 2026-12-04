@@ -22,6 +22,7 @@ async function savedPath(page: Page, name: string) {
   await make.getByRole("button", { name: "Make New Path" }).click();
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
   await expect(barStatus(page)).toHaveText("Nothing is saved yet.");
+  await expect(page.getByText(/^Latest version:/)).toHaveCount(0);
 
   await page.getByRole("button", { name: "Manage Milestones" }).click();
   const manage = page.getByRole("dialog", { name: "Manage Milestones" });
@@ -45,29 +46,29 @@ test("a Guide publishes from the Save Bar, then Saves & Publishes a second versi
   await signIn(page, TEST_EMAILS.guide);
   await savedPath(page, `Guided Launch ${Date.now()}`);
   const main = page.getByRole("main");
-  const pathStatus = main.getByText(/^Path Status:/);
   const pathId = new URL(page.url()).pathname.split("/")[3];
-  const shareable = main.getByText(/^Shareable URL:/).getByRole("link");
-  const trailheadUrl = new URL(`/app/paths/${pathId}`, page.url()).href;
-  await expect(shareable).toHaveText(trailheadUrl);
-  await expect(shareable).toHaveAttribute("href", `/app/paths/${pathId}`);
+  const shareableLine = main.getByText(/^Shareable URL:/);
+  const shareable = shareableLine.getByRole("link");
+  const unshared = "Shareable URL: none until you publish a version.";
   await expect(barStatus(page)).toHaveText(
     "Version 1 is saved but not published: no one new can get it yet.",
   );
-  await expect(pathStatus).toContainText("Path Status: Closed");
-  await expect(pathStatus.getByRole("link", { name: "Closed" })).toHaveCount(0);
-  await expect(
-    main.getByRole("button", { name: "Open This Path" }),
-  ).toBeHidden();
+  await expect(shareableLine).toHaveText(unshared);
+  await expect(shareable).toHaveCount(0);
+  await expect(main.getByText(/^Latest version:/)).toHaveText(
+    "Latest version: 1 (see all versions)",
+  );
 
   await bar(page).getByRole("button", { name: "Publish Version 1" }).click();
   await expect(barStatus(page)).toHaveText(
-    "Version 1 is published, but this Path is closed: no one new can get it until you open it.",
+    "Version 1 is published: new Users can get it.",
   );
+  await expect(shareable).toHaveText(
+    new URL(`/app/paths/${pathId}`, page.url()).href,
+  );
+  await expect(shareable).toHaveAttribute("href", `/app/paths/${pathId}`);
   await expect(bar(page).getByRole("button")).toHaveCount(0);
-  await main.getByRole("button", { name: "Open This Path" }).click();
-  await expect(pathStatus).toContainText("Path Status: Open");
-  await expect(main.getByRole("button", { name: "Delete Path" })).toBeHidden();
+  await expect(main.getByRole("button", { name: "Delete Path" })).toBeVisible();
 
   await page.getByRole("button", { name: "Edit Milestone" }).click();
   const edit = page.getByRole("dialog", { name: "Edit Milestone" });
@@ -81,7 +82,10 @@ test("a Guide publishes from the Save Bar, then Saves & Publishes a second versi
     "Version 2 is published: new Users can get it.",
   );
 
-  await main.getByRole("link", { name: "Versions" }).click();
+  await expect(main.getByText(/^Latest version:/)).toHaveText(
+    "Latest version: 2 (see all versions)",
+  );
+  await main.getByRole("link", { name: "see all versions" }).click();
   await expect(
     page.getByRole("heading", { level: 1, name: "Versions" }),
   ).toBeVisible();
@@ -126,6 +130,13 @@ test("a Guide publishes from the Save Bar, then Saves & Publishes a second versi
   await expect(two).toContainText("Version 2 · Not published");
   await expect(main.getByText(/closed/)).toHaveCount(0);
 
+  await page
+    .getByRole("navigation", { name: "Breadcrumb" })
+    .getByRole("link", { name: "Edit", exact: true })
+    .click();
+  await expect(shareableLine).toHaveText(unshared);
+  await main.getByRole("link", { name: "see all versions" }).click();
+
   await one.getByRole("button", { name: "Publish" }).click();
   await expect(one).toContainText("Version 1 · Published");
   await expect(main.getByText(/closed/)).toHaveCount(0);
@@ -137,9 +148,6 @@ test("a Guide publishes from the Save Bar, then Saves & Publishes a second versi
   await two.getByRole("link", { name: "Version 2" }).click();
   await expect(page).toHaveURL(new RegExp(`/app/paths/${pathId}\\?version=2$`));
   await expect(main.getByText(/^Version 2 · Access:/)).toBeVisible();
-
-  await page.goto(`/app/paths/${pathId}/edit`);
-  await expect(pathStatus).toContainText("Path Status: Open");
 });
 
 test("a plain User's editor says where the version stands, and nothing about publishing", async ({
@@ -149,6 +157,50 @@ test("a plain User's editor says where the version stands, and nothing about pub
   await savedPath(page, `Plain Launch ${Date.now()}`);
   const main = page.getByRole("main");
   await expect(barStatus(page)).toHaveText("Version 1 is saved.");
-  await expect(main.getByText(/Path Status|publish/i)).toHaveCount(0);
-  await expect(main.getByRole("link", { name: "Versions" })).toHaveCount(0);
+  await expect(main.getByText(/publish/i)).toHaveCount(0);
+  await expect(main.getByText(/^Latest version:/)).toHaveCount(0);
+
+  await main.getByRole("link", { name: "Settings" }).click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Settings" }),
+  ).toBeVisible();
+  await expect(page.getByRole("radiogroup", { name: "Access" })).toHaveCount(0);
+});
+
+test("Save & Publish with no Milestones only saves, Publish says to add one, and Versions lists it with no link", async ({
+  page,
+}) => {
+  await signIn(page, TEST_EMAILS.guide);
+  await page.getByRole("link", { name: "Pathfinder", exact: true }).click();
+  await page.getByRole("button", { name: "Make New Path" }).click();
+  const make = page.getByRole("dialog", { name: "Make New Path" });
+  const name = `Empty Launch ${Date.now()}`;
+  await make.getByLabel("Path name").fill(name);
+  await make.getByLabel("Description").fill("Milestones to come.");
+  await make.getByRole("button", { name: "Make New Path" }).click();
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+  const refusal = bar(page).getByRole("alert");
+
+  await bar(page).getByRole("button", { name: "Save & Publish" }).click();
+  await expect(barStatus(page)).toHaveText(
+    "Version 1 is saved but not published: no one new can get it yet.",
+  );
+  await expect(page.getByText(/^Shareable URL:/)).toHaveText(
+    "Shareable URL: none until you publish a version.",
+  );
+  await bar(page).getByRole("button", { name: "Publish Version 1" }).click();
+  await expect(refusal).toHaveText("Add a Milestone before publishing.");
+  await expect(barStatus(page)).toHaveText(
+    "Version 1 is saved but not published: no one new can get it yet.",
+  );
+
+  const main = page.getByRole("main");
+  await main.getByRole("link", { name: "see all versions" }).click();
+  const row = main.getByRole("listitem");
+  await expect(row).toContainText("Version 1 · Not published");
+  await expect(row.getByRole("link")).toHaveCount(0);
+  await row.getByRole("button", { name: "Publish" }).click();
+  await expect(main.getByRole("alert")).toHaveText(
+    "Add a Milestone before publishing.",
+  );
 });

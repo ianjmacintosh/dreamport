@@ -2,10 +2,17 @@ import { useRef, useState } from "react";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 
 import type { BreadcrumbsProps } from "../../components/Breadcrumbs";
+import Radio from "../../components/Radio";
 import SaveBar from "../../components/SaveBar";
 import TextArea from "../../components/TextArea";
 import TextInput from "../../components/TextInput";
-import { loadDraft, send, useSaveBar, type Draft } from "./-path-editor";
+import {
+  type Access,
+  loadDraft,
+  send,
+  useSaveBar,
+  type Draft,
+} from "./-path-editor";
 
 /** Mirror `src/worker/paths.ts`; the server enforces the real limits. */
 const PATH_NAME_MAX_LENGTH = 200;
@@ -14,6 +21,19 @@ const ACCESS_NOTES_MAX_LENGTH = 4000;
 
 const UPDATE_FAILED = "We couldn't update that. Try again in a moment.";
 const NO_NAME = "Add a name before saving a version.";
+
+const ACCESS_CHOICES: { value: Access; name: string; hint: string }[] = [
+  {
+    value: "open",
+    name: "Open",
+    hint: "Any User can Add this version straight away.",
+  },
+  {
+    value: "request",
+    name: "By Request",
+    hint: "A User Requests this version, and you Approve or Deny each Request.",
+  },
+];
 
 // `edit_` so this page is a sibling of the Edit screen, which renders no
 // `<Outlet />`, not its child.
@@ -44,20 +64,24 @@ export const Route = createFileRoute(
 interface Fields {
   name: string;
   description: string;
+  access: Access;
   accessNotes: string;
 }
 
 const fieldsOf = (draft: Draft): Fields => ({
   name: draft.name,
   description: draft.description,
+  access: draft.access,
   accessNotes: draft.accessNotes,
 });
 
 /**
- * The next version's own settings (#259, #260): its name, description
- * and, on a By Request Path, Notes About Getting Access. They go into the
- * same Draft as the Milestones, so the Save Bar here is the Edit screen's:
- * a field is written to the Draft when it loses focus, and before a save.
+ * The next version's own settings (#259, #260, #248): its name,
+ * description and, for a Guide, its Access and, while By Request, its
+ * Notes About Getting Access. They go into the same Draft as the
+ * Milestones, so the Save Bar here is the Edit screen's: a text field is
+ * written to the Draft when it loses focus, a picked Access at once, and
+ * both before a save.
  */
 function PathSettings() {
   const { draft } = Route.useLoaderData();
@@ -70,17 +94,17 @@ function PathSettings() {
   // would otherwise race.
   const writing = useRef<Promise<string | null>>(Promise.resolve(null));
   const milestoneIds = useRef(draft.milestones.map((m) => ({ id: m.id })));
-  const withNotes = guide && draft.access === "request";
+  const withNotes = guide && fields.access === "request";
   const pathUrl = `/api/paths/${draft.id}`;
   const unsent =
     fields.name !== written.name ||
     fields.description !== written.description ||
+    (guide && fields.access !== written.access) ||
     (withNotes && fields.accessNotes !== written.accessNotes);
 
   const bar = useSaveBar({
     draft,
     guide,
-    open: draft.open,
     unsent,
     flush,
     onDiscarded: (restored) => {
@@ -103,7 +127,18 @@ function PathSettings() {
       if (!sent.ok) return sent.conflict ?? UPDATE_FAILED;
       landed = sent.body.draft;
     }
-    if (withNotes && next.accessNotes !== last.accessNotes) {
+    if (guide && next.access !== last.access) {
+      const sent = await send<{ draft: Draft }>(`${pathUrl}/access`, "PUT", {
+        access: next.access,
+      });
+      if (!sent.ok) return sent.conflict ?? UPDATE_FAILED;
+      landed = sent.body.draft;
+    }
+    if (
+      guide &&
+      next.access === "request" &&
+      next.accessNotes !== last.accessNotes
+    ) {
       const sent = await send<{ draft: Draft }>(
         `${pathUrl}/access-notes`,
         "PUT",
@@ -124,19 +159,28 @@ function PathSettings() {
     return null;
   }
 
-  function flush(): Promise<string | null> {
-    const next = fields;
+  function flush(next = fields): Promise<string | null> {
     writing.current = writing.current.then(() => write(next, written));
     return writing.current;
   }
 
-  /** On blur: write, unless the name is empty, which waits for a save to say so. */
-  function writeOnBlur() {
-    if (!unsent || !fields.name.trim()) return;
+  /** Write `next`, unless the name is empty, which waits for a save to say so. */
+  function writeNow(next: Fields) {
+    if (!next.name.trim()) return;
     setError("");
-    void flush()
+    void flush(next)
       .then((why) => setError(why ?? ""))
       .catch(() => setError(UPDATE_FAILED));
+  }
+
+  function writeOnBlur() {
+    if (unsent) writeNow(fields);
+  }
+
+  function pickAccess(access: Access) {
+    const next = { ...fields, access };
+    setFields(next);
+    writeNow(next);
   }
 
   return (
@@ -159,6 +203,34 @@ function PathSettings() {
         onBlur={writeOnBlur}
         maxLength={PATH_DESCRIPTION_MAX_LENGTH}
       />
+      {guide && (
+        <>
+          <h2 id="access-heading" className="text-h4">
+            Access
+          </h2>
+          <div
+            className="radio-group"
+            role="radiogroup"
+            aria-labelledby="access-heading"
+          >
+            {ACCESS_CHOICES.map((choice) => (
+              <label key={choice.value}>
+                <Radio
+                  name="access"
+                  value={choice.value}
+                  checked={fields.access === choice.value}
+                  onChange={() => pickAccess(choice.value)}
+                />
+                <b>{choice.name}</b>
+                <span className="text-sm">
+                  <br />
+                  {choice.hint}
+                </span>
+              </label>
+            ))}
+          </div>
+        </>
+      )}
       {withNotes && (
         <>
           <h2 id="access-notes-heading" className="text-h4">

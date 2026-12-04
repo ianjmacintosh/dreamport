@@ -27,6 +27,8 @@ export interface VersionSummary {
   published: boolean;
   /** How many Users hold a copy of it. */
   holders: number;
+  /** With none (#248), it can't be published and has no Trailhead. */
+  milestones: number;
 }
 
 export interface MilestoneFields {
@@ -46,14 +48,15 @@ export interface Milestone extends MilestoneFields {
   tasks: Task[];
 }
 
-export type Access = "everyone" | "request";
+/** Whether Users Add a version straight away or Request it (#248). */
+export type Access = "open" | "request";
 
 export interface Draft extends PathHead {
   milestones: Milestone[];
   updatedAt: string;
   /** Exactly what the latest version saved: nothing edited since. */
   matchesLatest: boolean;
-  open: boolean;
+  /** The Draft's Access, saved with the next version (#248). */
   access: Access;
   /** Requests waiting on the Guide, across every version. */
   pendingRequests: number;
@@ -148,10 +151,10 @@ const SAVE_FAILED = "We couldn't save a version. Try again in a moment.";
 const DISCARD_FAILED =
   "We couldn't discard your changes. Try again in a moment.";
 
-/** A version as a publish or unpublish answers it: everything but `holders`. */
-export type PublishedVersion = Omit<VersionSummary, "holders">;
+/** A version as a publish or unpublish answers it: no counts. */
+export type PublishedVersion = Omit<VersionSummary, "holders" | "milestones">;
 
-/** Swap in a version a publish or unpublish answered, keeping its holders. */
+/** Swap in a version a publish or unpublish answered, keeping its counts. */
 export function withVersion(
   versions: VersionSummary[],
   version: PublishedVersion,
@@ -170,14 +173,12 @@ export function withVersion(
 export function useSaveBar({
   draft,
   guide,
-  open,
   unsent = false,
   flush = async () => null,
   onDiscarded,
 }: {
   draft: Draft;
   guide: boolean;
-  open: boolean;
   unsent?: boolean;
   flush?: () => Promise<string | null>;
   onDiscarded: (draft: Draft) => void;
@@ -196,7 +197,7 @@ export function useSaveBar({
       setError(unwritten);
       return;
     }
-    const saved = await send<{ version: PublishedVersion }>(
+    const saved = await send<{ version: VersionSummary }>(
       `${pathUrl}/versions`,
       "POST",
       publish ? { publish: true } : undefined,
@@ -206,10 +207,10 @@ export function useSaveBar({
       return;
     }
     const { version } = saved.body;
-    setVersions((prev) => [{ ...version, holders: 0 }, ...prev]);
+    setVersions((prev) => [version, ...prev]);
     setMatchesLatest(true);
     setLastAction({
-      kind: publish ? "published" : "saved",
+      kind: version.published ? "published" : "saved",
       number: version.number,
     });
   }
@@ -220,7 +221,7 @@ export function useSaveBar({
       "PUT",
     );
     if (!sent.ok) {
-      setError(PUBLISH_FAILED);
+      setError(sent.conflict ?? PUBLISH_FAILED);
       return;
     }
     setVersions((prev) => withVersion(prev, sent.body.version));
@@ -272,7 +273,6 @@ export function useSaveBar({
       {
         latest: latest ?? null,
         changed: !matchesLatest || unsent,
-        open,
         canPublish: guide,
       },
       lastAction,

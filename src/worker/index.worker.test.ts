@@ -1827,13 +1827,14 @@ async function savedPath(email: string) {
 }
 
 /**
- * The Guide's Path with a Milestone and a Task, saved as version 1,
- * published and open, for another User to Add (#192).
+ * The Guide's Path with a Milestone and a Task, saved as version 1 with
+ * `access` and published, for another User to Add (#192) or Request.
  */
-async function openGuidesPath() {
+async function publishedGuidesPath(access: "open" | "request" = "open") {
   const cookie = await signIn(TEST_EMAILS.guide);
   const path = await addPath(cookie);
   const milestoneId = await addMilestoneOn(cookie, path.id);
+  await callApi("PUT", `/api/paths/${path.id}/access`, cookie, { access });
   await addTaskOn(
     cookie,
     `/api/paths/${path.id}/milestones/${milestoneId}/tasks`,
@@ -1844,9 +1845,9 @@ async function openGuidesPath() {
   const { version } = (await saved.json()) as {
     version: { id: string; number: number; savedAt: string };
   };
-  await callApi("PUT", `/api/paths/${path.id}/versions/1/published`, cookie);
   expect(
-    (await callApi("PUT", `/api/paths/${path.id}/open`, cookie)).status,
+    (await callApi("PUT", `/api/paths/${path.id}/versions/1/published`, cookie))
+      .status,
   ).toBe(200);
   const user = await env.DB.prepare('SELECT "id" FROM "user" WHERE "email" = ?')
     .bind(TEST_EMAILS.guide)
@@ -2293,7 +2294,7 @@ describe("Journey routes", () => {
 
 describe("Pathfinder and Trailhead routes", () => {
   it("POST /api/paths/:pathId/versions/:number/add gives the User a copy to follow, once, saying nothing about the Guide", async () => {
-    const guide = await openGuidesPath();
+    const guide = await publishedGuidesPath();
     const { cookie, product } = await unstartedProduct(TEST_EMAILS.addRoute);
     const pathUrl = `/api/paths/${guide.path.id}`;
     const add = (number = 1, as = cookie) =>
@@ -2354,8 +2355,8 @@ describe("Pathfinder and Trailhead routes", () => {
     ).toMatchObject({ products: [{ id: product.id, journeyId }] });
   });
 
-  it("POST /api/paths/:pathId/versions/:number/add refuses an unpublished version or a closed Path with 409, and 404s what needs no Add", async () => {
-    const guide = await openGuidesPath();
+  it("POST /api/paths/:pathId/versions/:number/add refuses an unpublished version with 409, and 404s what needs no Add", async () => {
+    const guide = await publishedGuidesPath();
     const cookie = await signIn(TEST_EMAILS.addRoute);
     const add = (pathId: string, number: number, as = cookie) =>
       callApi("POST", `/api/paths/${pathId}/versions/${number}/add`, as);
@@ -2382,15 +2383,10 @@ describe("Pathfinder and Trailhead routes", () => {
     ] as const) {
       expect((await add(pathId, number, as)).status).toBe(404);
     }
-
-    await callApi("DELETE", `/api/paths/${guide.path.id}/open`, guide.cookie);
-    const closed = await add(guide.path.id, 1);
-    expect(closed.status).toBe(409);
-    expect(await closed.json()).toEqual(unavailable);
   });
 
   it("GET /api/paths lists the User's Original Paths, then Dream Sequence and one entry per Path they've Added", async () => {
-    const guide = await openGuidesPath();
+    const guide = await publishedGuidesPath();
     const cookie = await signIn(TEST_EMAILS.pathfinderRoute);
     const mine = await addPath(cookie, "Mine");
     const copy = (number: number) =>
@@ -2418,10 +2414,9 @@ describe("Pathfinder and Trailhead routes", () => {
   });
 
   it("refuses to delete a Path anyone has Added with 409, and never lets the copy into Trailblazer", async () => {
-    const guide = await openGuidesPath();
+    const guide = await publishedGuidesPath();
     const cookie = await signIn(TEST_EMAILS.addRoute);
     await callApi("POST", `/api/paths/${guide.path.id}/versions/1/add`, cookie);
-    await callApi("DELETE", `/api/paths/${guide.path.id}/open`, guide.cookie);
 
     const deleted = await callApi(
       "DELETE",
@@ -2486,10 +2481,12 @@ describe("Pathfinder and Trailhead routes", () => {
     const versions = [latest, version].map(({ number, savedAt }) => ({
       number,
       savedAt,
+      access: "open",
+      held: false,
     }));
     expect(await res.json()).toEqual({
       status: "followable",
-      access: "everyone",
+      access: "open",
       accessNotes: "",
       path: { id: path.id, name: path.name, dreamport: false, own: true },
       version: {
@@ -2517,7 +2514,7 @@ describe("Pathfinder and Trailhead routes", () => {
     );
     expect(await (await trailhead("dream-sequence")).json()).toMatchObject({
       status: "followable",
-      access: "everyone",
+      access: "open",
       path: {
         id: "dream-sequence",
         name: "Dream Sequence",
@@ -2545,7 +2542,7 @@ describe("Pathfinder and Trailhead routes", () => {
     });
   });
 
-  it("GET /api/paths/:pathId/trailhead offers another User a Guide's published versions of an open Path and nothing about the Guide, then says it's unavailable once closed", async () => {
+  it("GET /api/paths/:pathId/trailhead offers another User a Guide's published versions and nothing about the Guide, then nothing once none is published", async () => {
     const guide = await savedPath(TEST_EMAILS.guide);
     const { path } = guide;
     expect(
@@ -2557,7 +2554,6 @@ describe("Pathfinder and Trailhead routes", () => {
       `/api/paths/${path.id}/versions/1/published`,
       guide.cookie,
     );
-    await callApi("PUT", `/api/paths/${path.id}/open`, guide.cookie);
     const { cookie, product } = await unstartedProduct(
       TEST_EMAILS.trailheadStranger,
     );
@@ -2570,7 +2566,7 @@ describe("Pathfinder and Trailhead routes", () => {
     expect(JSON.parse(text)).toEqual({
       status: "offered",
       requested: false,
-      access: "everyone",
+      access: "open",
       accessNotes: "",
       path: { id: path.id, name: path.name, dreamport: false, own: false },
       version: {
@@ -2579,7 +2575,14 @@ describe("Pathfinder and Trailhead routes", () => {
         description: path.description,
         milestones: [{ id: expect.any(String), ...MILESTONE }],
       },
-      versions: [{ number: 1, savedAt: guide.version.savedAt }],
+      versions: [
+        {
+          number: 1,
+          savedAt: guide.version.savedAt,
+          access: "open",
+          held: false,
+        },
+      ],
       newestNumber: 1,
     });
     const guideRow = await env.DB.prepare(
@@ -2588,12 +2591,7 @@ describe("Pathfinder and Trailhead routes", () => {
       .bind(TEST_EMAILS.guide)
       .first<{ id: string }>();
     if (!guideRow) throw new Error("The Guide has no user row");
-    for (const secret of [
-      guideRow.id,
-      TEST_EMAILS.guide,
-      '"userId"',
-      '"open"',
-    ]) {
+    for (const secret of [guideRow.id, TEST_EMAILS.guide, '"userId"']) {
       expect(text).not.toContain(secret);
     }
 
@@ -2615,8 +2613,12 @@ describe("Pathfinder and Trailhead routes", () => {
     const refused = await startJourney(product.id, cookie, guide.version.id);
     expect(refused.status).toBe(404);
 
-    await callApi("DELETE", `/api/paths/${path.id}/open`, guide.cookie);
-    expect(await (await trailhead()).json()).toEqual(unavailable);
+    await callApi(
+      "DELETE",
+      `/api/paths/${path.id}/versions/1/published`,
+      guide.cookie,
+    );
+    expect((await trailhead()).status).toBe(404);
   });
 });
 
@@ -2723,9 +2725,8 @@ describe("Trailblazer routes", () => {
         milestones: [],
         updatedAt: path.createdAt,
         matchesLatest: false,
-        open: false,
         pendingRequests: 0,
-        access: "everyone",
+        access: "open",
         versions: [],
         accessNotes: "",
       },
@@ -2750,9 +2751,8 @@ describe("Trailblazer routes", () => {
         milestones: [],
         updatedAt: expect.any(String),
         matchesLatest: false,
-        open: false,
         pendingRequests: 0,
-        access: "everyone",
+        access: "open",
         versions: [],
         accessNotes: "",
       },
@@ -2830,7 +2830,7 @@ describe("Trailblazer routes", () => {
     );
     expect(refused.status).toBe(409);
     expect(await refused.json()).toEqual({
-      error: "Add a description and a Milestone before saving a version.",
+      error: "Add a description before saving a version.",
     });
 
     const path = await addPath(cookie);
@@ -2847,13 +2847,33 @@ describe("Trailblazer routes", () => {
       number: 1,
       savedAt: expect.any(String),
       published: false,
+      holders: 0,
+      milestones: 1,
     });
 
     const read = await callApi("GET", `/api/paths/${path.id}`, cookie);
     const { draft } = (await read.json()) as {
       draft: { versions: unknown[] };
     };
-    expect(draft.versions).toEqual([{ ...(version as object), holders: 0 }]);
+    expect(draft.versions).toEqual([version]);
+  });
+
+  it("POST /api/paths/:pathId/versions saves a Draft with no Milestones unpublished, even with Save & Publish, and 409s Publish of it (#248)", async () => {
+    const cookie = await signIn(TEST_EMAILS.guide);
+    const path = await addPath(cookie);
+    const versions = `/api/paths/${path.id}/versions`;
+
+    const saved = await callApi("POST", versions, cookie, { publish: true });
+    expect(saved.status).toBe(201);
+    expect(await saved.json()).toMatchObject({
+      version: { number: 1, published: false },
+    });
+
+    const publish = await callApi("PUT", `${versions}/1/published`, cookie);
+    expect(publish.status).toBe(409);
+    expect(await publish.json()).toEqual({
+      error: "Add a Milestone before publishing.",
+    });
   });
 
   it("POST /api/paths/:pathId/discard-changes puts the Draft back as its latest version saved it, or 409s with none", async () => {
@@ -3092,18 +3112,14 @@ describe("Trailblazer routes", () => {
   });
 });
 
-describe("Publish, Unpublish, Open and Close routes (#191)", () => {
-  /** The Draft's open flag and published version numbers, as the API reads them. */
+describe("Publish and Unpublish routes (#191)", () => {
+  /** The Draft's published version numbers, as the API reads them. */
   async function sharing(cookie: string, pathId: string) {
     const res = await callApi("GET", `/api/paths/${pathId}`, cookie);
     const { draft } = (await res.json()) as {
-      draft: {
-        open: boolean;
-        versions: { number: number; published: boolean }[];
-      };
+      draft: { versions: { number: number; published: boolean }[] };
     };
     return {
-      open: draft.open,
       published: draft.versions.filter((v) => v.published).map((v) => v.number),
     };
   }
@@ -3117,29 +3133,22 @@ describe("Publish, Unpublish, Open and Close routes (#191)", () => {
     };
 
     await refused("PUT", `/api/paths/${path.id}/versions/1/published`);
-    await refused("PUT", `/api/paths/${path.id}/open`);
     expect(await sharing(cookie, path.id)).toEqual({
-      open: false,
       published: [],
     });
 
-    await env.DB.batch([
-      env.DB.prepare(
-        'UPDATE "path_versions" SET "published" = 1 WHERE "pathId" = ?',
-      ).bind(path.id),
-      env.DB.prepare('UPDATE "paths" SET "open" = 1 WHERE "id" = ?').bind(
-        path.id,
-      ),
-    ]);
+    await env.DB.prepare(
+      'UPDATE "path_versions" SET "published" = 1 WHERE "pathId" = ?',
+    )
+      .bind(path.id)
+      .run();
     await refused("DELETE", `/api/paths/${path.id}/versions/1/published`);
-    await refused("DELETE", `/api/paths/${path.id}/open`);
     expect(await sharing(cookie, path.id)).toEqual({
-      open: true,
       published: [1],
     });
   });
 
-  it('saves a version published with { "publish": true } for a Guide, leaving the Path closed, and refuses a plain User, saving nothing (#260)', async () => {
+  it('saves a version published with { "publish": true } for a Guide, and refuses a plain User, saving nothing (#260)', async () => {
     const guide = await savedPath(TEST_EMAILS.guide);
     const published = await callApi(
       "POST",
@@ -3152,7 +3161,6 @@ describe("Publish, Unpublish, Open and Close routes (#191)", () => {
       version: { number: 2, published: true },
     });
     expect(await sharing(guide.cookie, guide.path.id)).toEqual({
-      open: false,
       published: [2],
     });
 
@@ -3176,81 +3184,43 @@ describe("Publish, Unpublish, Open and Close routes (#191)", () => {
     expect(draft.versions).toHaveLength(1);
   });
 
-  it("lets a Guide publish, open, unpublish and close, and unpublishing the last version leaves the Path open", async () => {
+  it("lets a Guide publish and unpublish, each twice changing nothing more", async () => {
     const { cookie, path, version } = await savedPath(TEST_EMAILS.guide);
     expect(
       (await callApi("POST", `/api/paths/${path.id}/versions`, cookie)).status,
     ).toBe(201);
     const versionUrl = (number: number) =>
       `/api/paths/${path.id}/versions/${number}/published`;
-    const openUrl = `/api/paths/${path.id}/open`;
-
-    const refused = await callApi("PUT", openUrl, cookie);
-    expect(refused.status).toBe(409);
-    expect(await refused.json()).toEqual({
-      error: "Publish a version before opening this Path.",
-    });
 
     for (let i = 0; i < 2; i++) {
       const published = await callApi("PUT", versionUrl(1), cookie);
       expect(published.status).toBe(200);
       expect(await published.json()).toEqual({
-        version: { ...version, published: true },
+        version: {
+          id: version.id,
+          number: 1,
+          savedAt: version.savedAt,
+          published: true,
+        },
       });
     }
-    expect(await sharing(cookie, path.id)).toEqual({
-      open: false,
-      published: [1],
-    });
-
-    expect((await callApi("PUT", openUrl, cookie)).status).toBe(200);
     expect((await callApi("PUT", versionUrl(2), cookie)).status).toBe(200);
-    expect(await sharing(cookie, path.id)).toEqual({
-      open: true,
-      published: [2, 1],
-    });
+    expect(await sharing(cookie, path.id)).toEqual({ published: [2, 1] });
 
-    const notLast = await callApi("DELETE", versionUrl(2), cookie);
-    expect(notLast.status).toBe(200);
-    expect(await notLast.json()).toMatchObject({
-      version: { number: 2, published: false },
-    });
-    const last = await callApi("DELETE", versionUrl(1), cookie);
-    expect(await last.json()).toMatchObject({
-      version: { number: 1, published: false },
-    });
-    expect(await sharing(cookie, path.id)).toEqual({
-      open: true,
-      published: [],
-    });
-
-    await callApi("PUT", versionUrl(1), cookie);
-    await callApi("PUT", openUrl, cookie);
     for (let i = 0; i < 2; i++) {
-      expect((await callApi("DELETE", openUrl, cookie)).status).toBe(200);
+      const unpublished = await callApi("DELETE", versionUrl(2), cookie);
+      expect(unpublished.status).toBe(200);
+      expect(await unpublished.json()).toMatchObject({
+        version: { number: 2, published: false },
+      });
     }
-    expect(await sharing(cookie, path.id)).toEqual({
-      open: false,
-      published: [1],
-    });
+    expect(await sharing(cookie, path.id)).toEqual({ published: [1] });
   });
 
-  it("409s deleting an open Path, deleting nothing, and deletes it once closed", async () => {
+  it("deletes a published Path nobody has Added (#248)", async () => {
     const { cookie, path } = await savedPath(TEST_EMAILS.guide);
     await callApi("PUT", `/api/paths/${path.id}/versions/1/published`, cookie);
-    await callApi("PUT", `/api/paths/${path.id}/open`, cookie);
 
-    const refused = await callApi("DELETE", `/api/paths/${path.id}`, cookie);
-    expect(refused.status).toBe(409);
-    expect(await refused.json()).toEqual({
-      error: "Close this Path before deleting it.",
-    });
-    expect(await sharing(cookie, path.id)).toEqual({
-      open: true,
-      published: [1],
-    });
-
-    await callApi("DELETE", `/api/paths/${path.id}/open`, cookie);
     expect(
       (await callApi("DELETE", `/api/paths/${path.id}`, cookie)).status,
     ).toBe(200);
@@ -3273,7 +3243,6 @@ describe("Publish, Unpublish, Open and Close routes (#191)", () => {
       }
     }
     expect(await sharing(cookie, path.id)).toEqual({
-      open: false,
       published: [],
     });
   });
@@ -3521,7 +3490,7 @@ describe("request gates, across every route (#154)", () => {
   });
 });
 
-describe("Access routes (#214)", () => {
+describe("Access route (#248)", () => {
   const accessOf = async (cookie: string, pathId: string) => {
     const { draft } = (await (
       await callApi("GET", `/api/paths/${pathId}`, cookie)
@@ -3531,30 +3500,35 @@ describe("Access routes (#214)", () => {
   const setAccess = (cookie: string, pathId: string, access: unknown) =>
     callApi("PUT", `/api/paths/${pathId}/access`, cookie, { access });
 
-  it("starts every Path open to Everyone, and lets its Guide set it to By Request and back", async () => {
-    const guide = await openGuidesPath();
-    expect(await accessOf(guide.cookie, guide.path.id)).toBe("everyone");
+  it("starts a Path's Draft Open, and lets its Guide set it to By Request and back, answering the Draft", async () => {
+    const guide = await savedPath(TEST_EMAILS.guide);
+    expect(await accessOf(guide.cookie, guide.path.id)).toBe("open");
 
     const set = await setAccess(guide.cookie, guide.path.id, "request");
     expect(set.status).toBe(200);
-    expect(await set.json()).toEqual({ access: "request", approved: 0 });
-    expect(await accessOf(guide.cookie, guide.path.id)).toBe("request");
+    expect(await set.json()).toMatchObject({
+      draft: { access: "request", matchesLatest: false },
+    });
 
-    expect(
-      (await setAccess(guide.cookie, guide.path.id, "everyone")).status,
-    ).toBe(200);
-    expect(await accessOf(guide.cookie, guide.path.id)).toBe("everyone");
-    expect((await setAccess(guide.cookie, guide.path.id, "paid")).status).toBe(
-      400,
+    expect((await setAccess(guide.cookie, guide.path.id, "open")).status).toBe(
+      200,
     );
+    expect(await accessOf(guide.cookie, guide.path.id)).toBe("open");
+    for (const access of ["anyone", "paid"]) {
+      const refused = await setAccess(guide.cookie, guide.path.id, access);
+      expect(refused.status).toBe(400);
+      expect(await refused.json()).toEqual({
+        error: 'access must be "open" or "request".',
+      });
+    }
   });
 
   it("refuses a plain User with 403 and 404s another User's Path and Dream Sequence", async () => {
-    const guide = await openGuidesPath();
+    const guide = await publishedGuidesPath();
     const plain = await savedPath(TEST_EMAILS.pathsRoutesPlainUser);
     const refused = await setAccess(plain.cookie, plain.path.id, "request");
     expect(refused.status).toBe(403);
-    expect(await accessOf(plain.cookie, plain.path.id)).toBe("everyone");
+    expect(await accessOf(plain.cookie, plain.path.id)).toBe("open");
 
     expect(
       (await setAccess(plain.cookie, guide.path.id, "request")).status,
@@ -3562,38 +3536,55 @@ describe("Access routes (#214)", () => {
     expect(
       (await setAccess(guide.cookie, "dream-sequence", "request")).status,
     ).toBe(404);
-    expect(await accessOf(guide.cookie, guide.path.id)).toBe("everyone");
+    expect(await accessOf(guide.cookie, guide.path.id)).toBe("open");
   });
 
-  it("refuses Add on a Permission-required Path, keeps held copies theirs, and the Trailhead says so", async () => {
-    const guide = await openGuidesPath();
+  it("refuses Add of a By Request version, keeps held copies of an Open one theirs, and the Trailhead says which is which", async () => {
+    const guide = await publishedGuidesPath();
     const holder = await signIn(TEST_EMAILS.addRoute);
     const other = await signIn(TEST_EMAILS.pathsRoutesPlainUser);
-    const add = (cookie: string) =>
-      callApi("POST", `/api/paths/${guide.path.id}/versions/1/add`, cookie);
-    const trailhead = async (cookie: string) =>
+    const add = (cookie: string, number: number) =>
+      callApi(
+        "POST",
+        `/api/paths/${guide.path.id}/versions/${number}/add`,
+        cookie,
+      );
+    const trailhead = async (cookie: string, number: number) =>
       (await (
-        await callApi("GET", `/api/paths/${guide.path.id}/trailhead`, cookie)
+        await callApi(
+          "GET",
+          `/api/paths/${guide.path.id}/trailhead?version=${number}`,
+          cookie,
+        )
       ).json()) as { status: string; access?: string };
 
-    expect((await add(holder)).status).toBe(201);
+    expect((await add(holder, 1)).status).toBe(201);
     await setAccess(guide.cookie, guide.path.id, "request");
+    await callApi(
+      "POST",
+      `/api/paths/${guide.path.id}/versions`,
+      guide.cookie,
+      {
+        publish: true,
+      },
+    );
 
-    const refused = await add(other);
+    const refused = await add(other, 2);
     expect(refused.status).toBe(409);
     expect(await refused.json()).toEqual({
-      error: "This Path is By Request. Request it instead.",
+      error: "This version is By Request. Request it instead.",
     });
-    expect(await trailhead(other)).toMatchObject({
+    expect(await trailhead(other, 2)).toMatchObject({
       status: "offered",
       access: "request",
     });
 
-    expect((await add(holder)).status).toBe(200);
-    expect(await trailhead(holder)).toMatchObject({ status: "followable" });
-
-    await setAccess(guide.cookie, guide.path.id, "everyone");
-    expect((await add(other)).status).toBe(201);
+    expect((await add(holder, 1)).status).toBe(200);
+    expect(await trailhead(holder, 1)).toMatchObject({
+      status: "followable",
+      access: "open",
+    });
+    expect((await add(other, 1)).status).toBe(201);
   });
 });
 
@@ -3604,7 +3595,7 @@ describe("Notes About Getting Access route (#246, #247)", () => {
     });
 
   it("lets a Guide set the Draft's notes, and another User reads them on the Trailhead once saved into a published version", async () => {
-    const guide = await openGuidesPath();
+    const guide = await publishedGuidesPath();
     const user = await signIn(TEST_EMAILS.addRoute);
     const trailhead = async () =>
       (await (
@@ -3641,7 +3632,7 @@ describe("Notes About Getting Access route (#246, #247)", () => {
   });
 
   it("refuses a plain User with 403, and notes that aren't text or are too long with 400", async () => {
-    const guide = await openGuidesPath();
+    const guide = await publishedGuidesPath();
     const plain = await savedPath(TEST_EMAILS.pathsRoutesPlainUser);
 
     expect((await writeNotes(plain.cookie, plain.path.id, "Pay")).status).toBe(
@@ -3661,13 +3652,7 @@ describe("Request route (#215)", () => {
     (await (
       await callApi("GET", `/api/paths/${pathId}/trailhead`, cookie)
     ).json()) as { status: string; requested?: boolean };
-  const byRequest = async () => {
-    const guide = await openGuidesPath();
-    await callApi("PUT", `/api/paths/${guide.path.id}/access`, guide.cookie, {
-      access: "request",
-    });
-    return guide;
-  };
+  const byRequest = () => publishedGuidesPath("request");
 
   it("makes a Request with 201, answers 200 to a repeat, and the Trailhead remembers it", async () => {
     const guide = await byRequest();
@@ -3685,7 +3670,7 @@ describe("Request route (#215)", () => {
     });
   });
 
-  it("refuses with 409 an Everyone Path and a closed Path, and 404s the Guide's own Path, an unknown version and Dream Sequence", async () => {
+  it("refuses with 409 an Open version and an unpublished one, and 404s the Guide's own Path, an unknown version and Dream Sequence", async () => {
     const guide = await byRequest();
     const user = await signIn(TEST_EMAILS.addRoute);
 
@@ -3695,50 +3680,28 @@ describe("Request route (#215)", () => {
     expect((await request(user, "dream-sequence", 1)).status).toBe(404);
 
     await callApi("PUT", `/api/paths/${guide.path.id}/access`, guide.cookie, {
-      access: "everyone",
+      access: "open",
     });
-    const everyone = await request(user, guide.path.id, 1);
-    expect(everyone.status).toBe(409);
-    expect(await everyone.json()).toEqual({
-      error: "This Path is Everyone. Add it instead.",
-    });
-
-    await callApi("PUT", `/api/paths/${guide.path.id}/access`, guide.cookie, {
-      access: "request",
-    });
-    await callApi("DELETE", `/api/paths/${guide.path.id}/open`, guide.cookie);
-    expect((await request(user, guide.path.id, 1)).status).toBe(409);
-  });
-
-  it("tells the Guide how many Requests Everyone Approved", async () => {
-    const guide = await byRequest();
-    const user = await signIn(TEST_EMAILS.addRoute);
-    const other = await signIn(TEST_EMAILS.pathsRoutesPlainUser);
-    await request(user, guide.path.id, 1);
-    await request(other, guide.path.id, 1);
-
-    const approved = await callApi(
-      "PUT",
-      `/api/paths/${guide.path.id}/access`,
+    await callApi(
+      "POST",
+      `/api/paths/${guide.path.id}/versions`,
       guide.cookie,
-      { access: "everyone" },
+      {
+        publish: true,
+      },
     );
-    expect(await approved.json()).toEqual({ access: "everyone", approved: 2 });
-    expect(await trailhead(user, guide.path.id)).toMatchObject({
-      status: "followable",
+    const open = await request(user, guide.path.id, 2);
+    expect(open.status).toBe(409);
+    expect(await open.json()).toEqual({
+      error: "This version is Open. Add it instead.",
     });
-  });
 
-  it("tells the Guide how many Requests Closing the Path Denied", async () => {
-    const guide = await byRequest();
-    const user = await signIn(TEST_EMAILS.requestRoute);
-    await request(user, guide.path.id, 1);
-    const closed = await callApi(
+    await callApi(
       "DELETE",
-      `/api/paths/${guide.path.id}/open`,
+      `/api/paths/${guide.path.id}/versions/1/published`,
       guide.cookie,
     );
-    expect(await closed.json()).toEqual({ denied: 1 });
+    expect((await request(user, guide.path.id, 1)).status).toBe(409);
   });
 
   it("tells the Guide how many Requests Unpublishing the last version Denied", async () => {
@@ -3776,13 +3739,7 @@ describe("Request list routes (#216)", () => {
     (await (
       await callApi("GET", `/api/paths/${pathId}/trailhead`, cookie)
     ).json()) as { status: string; pendingRequests?: number };
-  const byRequest = async () => {
-    const guide = await openGuidesPath();
-    await callApi("PUT", `/api/paths/${guide.path.id}/access`, guide.cookie, {
-      access: "request",
-    });
-    return guide;
-  };
+  const byRequest = () => publishedGuidesPath("request");
 
   it("lists a Guide's pending Requests with the requester's email address and the version, and nothing else", async () => {
     const guide = await byRequest();
@@ -3873,12 +3830,16 @@ describe("Request list routes (#216)", () => {
     );
   });
 
-  it("answers 404 for a Request a Close Denied while the list was open", async () => {
+  it("answers 404 for a Request an Unpublish Denied while the list was open", async () => {
     const guide = await byRequest();
     const user = await signIn(TEST_EMAILS.requestRoute);
     await request(user, guide.path.id);
     const [{ id }] = (await listOf(guide.cookie, guide.path.id)).requests;
-    await callApi("DELETE", `/api/paths/${guide.path.id}/open`, guide.cookie);
+    await callApi(
+      "DELETE",
+      `/api/paths/${guide.path.id}/versions/1/published`,
+      guide.cookie,
+    );
 
     expect(
       (await decide(guide.cookie, guide.path.id, id, "approve")).status,
@@ -3888,7 +3849,7 @@ describe("Request list routes (#216)", () => {
     );
   });
 
-  it("tells only the Guide, on their own Path, how many Requests are pending", async () => {
+  it("tells only the Guide, on a By Request version of their own Path, how many Requests are pending", async () => {
     const guide = await byRequest();
     const user = await signIn(TEST_EMAILS.requestRoute);
     expect(await trailhead(guide.cookie, guide.path.id)).toMatchObject({
@@ -3904,8 +3865,16 @@ describe("Request list routes (#216)", () => {
     );
 
     await callApi("PUT", `/api/paths/${guide.path.id}/access`, guide.cookie, {
-      access: "everyone",
+      access: "open",
     });
+    await callApi(
+      "POST",
+      `/api/paths/${guide.path.id}/versions`,
+      guide.cookie,
+      {
+        publish: true,
+      },
+    );
     expect(await trailhead(guide.cookie, guide.path.id)).not.toHaveProperty(
       "pendingRequests",
     );
@@ -3914,18 +3883,12 @@ describe("Request list routes (#216)", () => {
 
 /**
  * A Request is pending, Approved (its User holds the version) or gone
- * (Denied, settled by Close or Unpublish, or taken with its User's
+ * (Denied, settled by Unpublish, or taken with its User's
  * account). Each row makes one Request, moves it through `before`, then
  * checks that `move` answers `status` and leaves it in `state` (#213).
  */
 describe("a Request's states (#213)", () => {
-  type Move =
-    | "approve"
-    | "deny"
-    | "close"
-    | "unpublish"
-    | "everyone"
-    | "delete account";
+  type Move = "approve" | "deny" | "unpublish" | "delete account";
   type State = "pending" | "approved" | "gone";
   let made: string | undefined;
   afterEach(async () => {
@@ -3941,14 +3904,12 @@ describe("a Request's states (#213)", () => {
   it.each<[string, Move[], Move, number, State]>([
     ["Approve Adds the version", [], "approve", 200, "approved"],
     ["Deny leaves no trace", [], "deny", 200, "gone"],
-    ["Close Denies it", [], "close", 200, "gone"],
     ["Unpublish Denies it", [], "unpublish", 200, "gone"],
-    ["Everyone Approves it", [], "everyone", 200, "approved"],
     ["deleting the account takes it", [], "delete account", 302, "gone"],
     ["a second Approve is refused", ["approve"], "approve", 404, "approved"],
     ["Deny after Approve is refused", ["approve"], "deny", 404, "approved"],
     ["Approve after Deny is refused", ["deny"], "approve", 404, "gone"],
-    ["Deny after Close is refused", ["close"], "deny", 404, "gone"],
+    ["Deny after Unpublish is refused", ["unpublish"], "deny", 404, "gone"],
     [
       "Approve after the account is deleted is refused",
       ["delete account"],
@@ -3964,11 +3925,8 @@ describe("a Request's states (#213)", () => {
       "gone",
     ],
   ])("%s", async (_, before, move, status, state) => {
-    const guide = await openGuidesPath();
+    const guide = await publishedGuidesPath("request");
     made = guide.path.id;
-    await callApi("PUT", `/api/paths/${guide.path.id}/access`, guide.cookie, {
-      access: "request",
-    });
     const user = await signIn(TEST_EMAILS.requestStates);
     const base = `/api/paths/${guide.path.id}`;
     await callApi("POST", `${base}/versions/1/request`, user);
@@ -3986,11 +3944,8 @@ describe("a Request's states (#213)", () => {
       approve: () =>
         callApi("POST", `${base}/requests/${id}/approve`, guide.cookie),
       deny: () => callApi("POST", `${base}/requests/${id}/deny`, guide.cookie),
-      close: () => callApi("DELETE", `${base}/open`, guide.cookie),
       unpublish: () =>
         callApi("DELETE", `${base}/versions/1/published`, guide.cookie),
-      everyone: () =>
-        callApi("PUT", `${base}/access`, guide.cookie, { access: "everyone" }),
       "delete account": async () => {
         await requestAccountDeletion(user);
         return fetchWorker(deleteLinkPathFor(TEST_EMAILS.requestStates), {

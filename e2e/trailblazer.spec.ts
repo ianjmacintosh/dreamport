@@ -72,11 +72,6 @@ test("make a Path, manage its Milestones, rename it in Settings, edit a Mileston
   const save = saveBar(page).getByRole("button", { name: "Save", exact: true });
   const barStatus = saveBar(page).getByRole("status");
   await expect(barStatus).toHaveText("Nothing is saved yet.");
-  await save.click();
-  await expect(saveBar(page).getByRole("alert")).toHaveText(
-    "Add a Milestone before saving a version.",
-  );
-  await expect(barStatus).toHaveText("Nothing is saved yet.");
 
   // Adds and moves wait for Update Milestones, so Cancel sends nothing.
   const sent: string[] = [];

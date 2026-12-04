@@ -60,16 +60,24 @@ interface Shown {
     description: string;
     milestones: { id: string; name: string; outcome: string }[];
   };
-  /** `request` when a User has to Request the Path rather than Add it (#214). */
-  access: "everyone" | "request";
+  /** The shown version's Access: `request` when a User has to Request it rather than Add it (#248). */
+  access: "open" | "request";
   /** The Guide's Notes About Getting Access for this version (#247); empty for none. */
   accessNotes: string;
   /** A Guide's own Path only: how many Requests are waiting on it (#216). */
   pendingRequests?: number;
   /** Offered only: whether the User has a Request pending for this version (#215). */
   requested?: boolean;
-  /** Newest first. */
-  versions: { number: number; savedAt: string }[];
+  /**
+   * Newest first, each with its own Access, and `held` on another User's
+   * Path for a version the User has a copy of (#248).
+   */
+  versions: {
+    number: number;
+    savedAt: string;
+    access: "open" | "request";
+    held: boolean;
+  }[];
   newestNumber: number;
   /** Followable only: the User's Products, each with its Journey in progress on this Path. */
   products?: { id: string; name: string; journeyId: string | null }[];
@@ -161,15 +169,15 @@ export const Route = createFileRoute("/_appShell/app_/paths_/$pathId")({
 /**
  * A Path's Trailhead (#170, #205): one of its versions, the same page for
  * every User. The Path's name is the h1, with Edit Path beside it on the
- * User's own Path, then a line naming the version and its price, then
+ * User's own Path, then a line naming the version and its Access, then
  * `.journey-split`: the version's Milestones as a route on the left, and
  * on the right the pitch (Dream Sequence's own words, or the version's
- * description) and, on a By Request Path, the Guide's Notes About Getting
+ * description) and, for a By Request version, the Guide's Notes About Getting
  * Access for the version (#247), then, on a Path the User can follow, a
  * Product picker beside Start on Path. On another User's Path, that's Add This Path
  * (#192) until the User holds a copy of the version shown, which the page
- * then shows them. A closed Path or an unpublished version of another
- * User's, with no copy, says it's no longer available.
+ * then shows them. An unpublished version of another User's Path, with no
+ * copy, says it's no longer available.
  *
  * It opens on the newest version offered. "Looking for an older version?"
  * opens a Dialog listing the rest, and an older version says a newer one
@@ -350,9 +358,7 @@ function ShownVersion({ trailhead }: { trailhead: Shown }) {
       <p className="text-sm">
         Version {version.number}
         <span aria-hidden="true"> · </span>
-        Access: {trailhead.access === "everyone" ? "Everyone" : "By Request"}
-        <span aria-hidden="true"> · </span>
-        Price: Free
+        Access: {trailhead.access === "open" ? "Open" : "By Request"}
         {version.number < newestNumber && (
           <>
             <span aria-hidden="true"> · </span>
@@ -361,22 +367,30 @@ function ShownVersion({ trailhead }: { trailhead: Shown }) {
         )}
       </p>
       <div className="journey-split">
-        <ol aria-label="Milestones" className="journey-route">
-          {version.milestones.map((milestone, index) => (
-            <li
-              key={milestone.id}
-              className="journey-route-stop"
-              data-status="future"
-            >
-              <span className="journey-route-dot">
-                <span aria-hidden="true">{index + 1}</span>
-              </span>
-              <span className="journey-route-name">{milestone.name}</span>
-              <span className="journey-route-outcome">{milestone.outcome}</span>
-            </li>
-          ))}
-        </ol>
+        <div>
+          <h2 id="milestones-heading" className="text-h4">
+            Milestones
+          </h2>
+          <ol aria-labelledby="milestones-heading" className="journey-route">
+            {version.milestones.map((milestone, index) => (
+              <li
+                key={milestone.id}
+                className="journey-route-stop"
+                data-status="future"
+              >
+                <span className="journey-route-dot">
+                  <span aria-hidden="true">{index + 1}</span>
+                </span>
+                <span className="journey-route-name">{milestone.name}</span>
+                <span className="journey-route-outcome">
+                  {milestone.outcome}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </div>
         <section>
+          <h2 className="text-h4">Description</h2>
           {path.dreamport ? (
             <>
               <p>
@@ -595,7 +609,13 @@ function ShownVersion({ trailhead }: { trailhead: Shown }) {
           {versions.map((other) => {
             const label = `Version ${other.number}${
               other.number === newestNumber ? " (latest)" : ""
-            }, saved ${LONG_DATE.format(new Date(other.savedAt))}`;
+            }, saved ${LONG_DATE.format(new Date(other.savedAt))} · ${
+              other.held
+                ? "You have it"
+                : other.access === "open"
+                  ? "Open"
+                  : "By Request"
+            }`;
             return (
               <li key={other.number} className="list-row">
                 {other.number === version.number ? (

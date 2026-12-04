@@ -10,7 +10,6 @@ import {
 const GUIDES: SaveBarDraft = {
   latest: { number: 2, published: true },
   changed: false,
-  open: true,
   canPublish: true,
 };
 
@@ -54,17 +53,9 @@ describe("the Save Bar", () => {
     });
   });
 
-  test("just published on an open Path: new Users can get it, no buttons", () => {
+  test("just published: new Users can get it, no buttons", () => {
     expect(shown({}, { kind: "published", number: 2 })).toEqual({
       sentence: "Version 2 is published: new Users can get it.",
-      buttons: [],
-    });
-  });
-
-  test("just published on a closed Path: says no one new can get it until it's opened", () => {
-    expect(shown({ open: false }, { kind: "published", number: 2 })).toEqual({
-      sentence:
-        "Version 2 is published, but this Path is closed: no one new can get it until you open it.",
       buttons: [],
     });
   });
