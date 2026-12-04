@@ -131,6 +131,9 @@ test("another User sees a Guide's published version with Add This Path, no Start
   await expect(
     visitor.getByText("Version 1 · Access: Open", { exact: true }),
   ).toBeVisible();
+  await expect(
+    visitor.getByRole("main").getByRole("heading", { level: 2 }),
+  ).toHaveText(["Milestones", "Description"]);
   await expect(visitor.getByRole("list", { name: "Milestones" })).toContainText(
     "Launch",
   );

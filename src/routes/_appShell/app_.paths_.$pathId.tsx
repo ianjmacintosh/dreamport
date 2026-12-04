@@ -367,22 +367,30 @@ function ShownVersion({ trailhead }: { trailhead: Shown }) {
         )}
       </p>
       <div className="journey-split">
-        <ol aria-label="Milestones" className="journey-route">
-          {version.milestones.map((milestone, index) => (
-            <li
-              key={milestone.id}
-              className="journey-route-stop"
-              data-status="future"
-            >
-              <span className="journey-route-dot">
-                <span aria-hidden="true">{index + 1}</span>
-              </span>
-              <span className="journey-route-name">{milestone.name}</span>
-              <span className="journey-route-outcome">{milestone.outcome}</span>
-            </li>
-          ))}
-        </ol>
+        <div>
+          <h2 id="milestones-heading" className="text-h4">
+            Milestones
+          </h2>
+          <ol aria-labelledby="milestones-heading" className="journey-route">
+            {version.milestones.map((milestone, index) => (
+              <li
+                key={milestone.id}
+                className="journey-route-stop"
+                data-status="future"
+              >
+                <span className="journey-route-dot">
+                  <span aria-hidden="true">{index + 1}</span>
+                </span>
+                <span className="journey-route-name">{milestone.name}</span>
+                <span className="journey-route-outcome">
+                  {milestone.outcome}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </div>
         <section>
+          <h2 className="text-h4">Description</h2>
           {path.dreamport ? (
             <>
               <p>

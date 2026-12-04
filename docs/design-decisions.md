@@ -607,6 +607,10 @@ Add an entry only once a sign-off conversation resolves something repeatable
   picker in a Dialog, a numbered checklist) down to round 1's first, then
   older versions as a Dialog or a popover, and the version line as small
   italics, body-size italics or small dotted text).
+  - The Milestones and the description each have a heading, "Milestones"
+    and "Description", as `<h2 className="text-h4">` like "Notes About
+    Getting Access" (#248). Dream Sequence's pitch sits under
+    "Description" too.
 
 - Pathfinder is the page at `/app/paths`, no longer under a Product: one
   page listing every Available Path, reached from `AppNav` and from a
