@@ -52,8 +52,9 @@ Each sign-in is one OTP send: switch Users with `button 'Account'` then
   `radiogroup 'Access'` with `radio 'Open …'` and `radio 'By Request …'`,
   written to the Draft as soon as one is picked, and `textbox 'Notes
   About Getting Access'` while By Request is picked), with the same Save
-  Bar (`button 'Save & Publish'`). A Guide's `link 'Versions'` under the
-  Edit h1 opens `/app/paths/<id>/versions`: one row per
+  Bar (`button 'Save & Publish'`). Once a version is saved, a Guide sees
+  "Latest version: <n> (see all versions)" under the Edit h1, and its
+  `link 'see all versions'` opens `/app/paths/<id>/versions`: one row per
   version, newest first; `button 'Unpublish'` asks in place, then a
   second `button 'Unpublish'` acts. Several rows share button names, and
   `act.sh` takes the first, the newest version's.

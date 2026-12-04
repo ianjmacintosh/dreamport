@@ -22,6 +22,7 @@ async function savedPath(page: Page, name: string) {
   await make.getByRole("button", { name: "Make New Path" }).click();
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
   await expect(barStatus(page)).toHaveText("Nothing is saved yet.");
+  await expect(page.getByText(/^Latest version:/)).toHaveCount(0);
 
   await page.getByRole("button", { name: "Manage Milestones" }).click();
   const manage = page.getByRole("dialog", { name: "Manage Milestones" });
@@ -53,6 +54,9 @@ test("a Guide publishes from the Save Bar, then Saves & Publishes a second versi
   await expect(barStatus(page)).toHaveText(
     "Version 1 is saved but not published: no one new can get it yet.",
   );
+  await expect(main.getByText(/^Latest version:/)).toHaveText(
+    "Latest version: 1 (see all versions)",
+  );
 
   await bar(page).getByRole("button", { name: "Publish Version 1" }).click();
   await expect(barStatus(page)).toHaveText(
@@ -73,7 +77,10 @@ test("a Guide publishes from the Save Bar, then Saves & Publishes a second versi
     "Version 2 is published: new Users can get it.",
   );
 
-  await main.getByRole("link", { name: "Versions" }).click();
+  await expect(main.getByText(/^Latest version:/)).toHaveText(
+    "Latest version: 2 (see all versions)",
+  );
+  await main.getByRole("link", { name: "see all versions" }).click();
   await expect(
     page.getByRole("heading", { level: 1, name: "Versions" }),
   ).toBeVisible();
@@ -139,7 +146,7 @@ test("a plain User's editor says where the version stands, and nothing about pub
   const main = page.getByRole("main");
   await expect(barStatus(page)).toHaveText("Version 1 is saved.");
   await expect(main.getByText(/publish/i)).toHaveCount(0);
-  await expect(main.getByRole("link", { name: "Versions" })).toHaveCount(0);
+  await expect(main.getByText(/^Latest version:/)).toHaveCount(0);
 
   await main.getByRole("link", { name: "Settings" }).click();
   await expect(

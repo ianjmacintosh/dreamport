@@ -177,6 +177,7 @@ function PathDraft() {
   );
 
   const shareableUrl = `${window.location.origin}/app/paths/${path.id}`;
+  const latest = bar.versions.at(0);
 
   return (
     <>
@@ -189,11 +190,13 @@ function PathDraft() {
           Settings
         </Link>
       </div>
-      {guide && (
+      {guide && latest && (
         <p className="text-sm">
+          Latest version: {latest.number} (
           <Link href={`/app/paths/${path.id}/versions`} className="link-quiet">
-            Versions
+            see all versions
           </Link>
+          )
         </p>
       )}
       {guide && (
