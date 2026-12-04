@@ -154,3 +154,32 @@ test("a plain User's editor says where the version stands, and nothing about pub
   ).toBeVisible();
   await expect(page.getByRole("radiogroup", { name: "Access" })).toHaveCount(0);
 });
+
+test("a Guide saves a version with no Milestones, and the Save Bar says to add one before publishing it", async ({
+  page,
+}) => {
+  await signIn(page, TEST_EMAILS.guide);
+  await page.getByRole("link", { name: "Pathfinder", exact: true }).click();
+  await page.getByRole("button", { name: "Make New Path" }).click();
+  const make = page.getByRole("dialog", { name: "Make New Path" });
+  const name = `Empty Launch ${Date.now()}`;
+  await make.getByLabel("Path name").fill(name);
+  await make.getByLabel("Description").fill("Milestones to come.");
+  await make.getByRole("button", { name: "Make New Path" }).click();
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+  const refusal = bar(page).getByRole("alert");
+
+  await bar(page).getByRole("button", { name: "Save & Publish" }).click();
+  await expect(refusal).toHaveText("Add a Milestone before publishing.");
+  await expect(barStatus(page)).toHaveText("Nothing is saved yet.");
+
+  await bar(page).getByRole("button", { name: "Save", exact: true }).click();
+  await expect(barStatus(page)).toHaveText(
+    "Version 1 is saved but not published: no one new can get it yet.",
+  );
+  await bar(page).getByRole("button", { name: "Publish Version 1" }).click();
+  await expect(refusal).toHaveText("Add a Milestone before publishing.");
+  await expect(barStatus(page)).toHaveText(
+    "Version 1 is saved but not published: no one new can get it yet.",
+  );
+});

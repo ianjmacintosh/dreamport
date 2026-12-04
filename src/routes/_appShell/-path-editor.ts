@@ -219,7 +219,7 @@ export function useSaveBar({
       "PUT",
     );
     if (!sent.ok) {
-      setError(PUBLISH_FAILED);
+      setError(sent.conflict ?? PUBLISH_FAILED);
       return;
     }
     setVersions((prev) => withVersion(prev, sent.body.version));

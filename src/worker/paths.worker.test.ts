@@ -792,7 +792,7 @@ async function productOf(userId: string) {
 
 async function saved(path: OwnedPath, userId = MAKER_ID) {
   const result = await saveVersion(env.DB, path);
-  if (!result.ok) throw new Error(`not saved: ${result.missing.join(", ")}`);
+  if (!result.ok) throw new Error(`not saved: ${JSON.stringify(result)}`);
   const version = await getVersion(env.DB, userId, result.version.id);
   if (!version) throw new Error("the version just saved isn't there");
   return version;
@@ -916,25 +916,31 @@ describe("saving a Path's Draft as a version", () => {
     expect(await contentOf(version.id)).toEqual(before);
   });
 
-  it("is refused, naming what's missing and saving nothing, without a description or a Milestone", async () => {
+  it("is refused, naming what's missing and saving nothing, without a description", async () => {
     const path = await makersPath();
-    const refused = (missing: string[]) => ({
+    await rename(path, path.name, "");
+
+    expect(await saveVersion(env.DB, path)).toEqual({
       ok: false,
       reason: "incomplete",
-      missing,
+      missing: ["description"],
     });
-
-    expect(await saveVersion(env.DB, path)).toEqual(refused(["milestone"]));
-
-    await rename(path, path.name, "");
-    expect(await saveVersion(env.DB, path)).toEqual(
-      refused(["description", "milestone"]),
-    );
-
-    await milestoneOn(path, BAKE);
-    expect(await saveVersion(env.DB, path)).toEqual(refused(["description"]));
-
     expect((await getDraft(env.DB, path)).versions).toEqual([]);
+  });
+
+  it("saves a Draft with no Milestones, leaving its Trailhead nothing to show (#248)", async () => {
+    const path = await makersPath();
+
+    expect(await saveVersion(env.DB, path)).toMatchObject({
+      ok: true,
+      version: { number: 1, published: false },
+    });
+    expect((await getDraft(env.DB, path)).versions).toMatchObject([
+      { number: 1 },
+    ]);
+    expect(await getTrailhead(env.DB, MAKER_ID, path.id, null)).toEqual({
+      status: "unsaved",
+    });
   });
 
   it("numbers a second save 2, each version keeping its own content", async () => {
@@ -1585,16 +1591,42 @@ describe("publishing a Path's versions (#191)", () => {
     expect((await getDraft(env.DB, path)).matchesLatest).toBe(true);
   });
 
-  it("publishes nothing when Save & Publish is refused for an incomplete Draft", async () => {
+  it("saves and publishes nothing when Save & Publish is refused for a Draft with no Milestones (#248)", async () => {
     await seedUser(PUBLISHER_ID, TEST_EMAILS.pathsModulePublisher);
     const path = await pathOf(PUBLISHER_ID, "Bakery Path", []);
 
     expect(await saveVersion(env.DB, path, { publish: true })).toEqual({
       ok: false,
-      reason: "incomplete",
-      missing: ["milestone"],
+      reason: "no-milestone",
     });
     expect((await getDraft(env.DB, path)).versions).toEqual([]);
+  });
+
+  it("refuses to publish a version saved with no Milestones, and never shows it on a Trailhead (#248)", async () => {
+    await seedUser(STRANGER_ID, TEST_EMAILS.pathsModuleStranger);
+    const path = await makersPath();
+    const bake = await milestoneOn(path, BAKE);
+    const one = await saved(path);
+    await deleteMilestone(env.DB, path, bake.id);
+    const empty = await saveVersion(env.DB, path);
+    if (!empty.ok) throw new Error(`not saved: ${JSON.stringify(empty)}`);
+
+    expect(await publishVersion(env.DB, path, 2)).toEqual({
+      ok: false,
+      reason: "no-milestone",
+    });
+    expect(await publishedNumbers(path)).toEqual([]);
+    expect(await getVersion(env.DB, MAKER_ID, empty.version.id)).toBeNull();
+    expect(await getTrailhead(env.DB, MAKER_ID, path.id, null)).toMatchObject({
+      version: { number: 1 },
+      versions: [{ number: 1 }],
+    });
+    expect(await getTrailhead(env.DB, MAKER_ID, path.id, 2)).toBeNull();
+
+    await publishVersion(env.DB, path, 1);
+    expect(
+      await getTrailhead(env.DB, STRANGER_ID, path.id, null),
+    ).toMatchObject({ version: { id: one.id }, versions: [{ number: 1 }] });
   });
 
   it("shows the highest-numbered published version at the root, falling back when it's unpublished, or the newest saved with none published", async () => {

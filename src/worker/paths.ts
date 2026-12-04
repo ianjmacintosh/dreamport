@@ -56,7 +56,10 @@ export interface PathVersion {
   readonly name: string;
   readonly description: string;
   readonly savedAt: string;
-  /** In order. A version always has at least one. */
+  /**
+   * In order. A version saved with none (#248) has nothing to follow, so it
+   * never loads as a `PathVersion` or shows on a Trailhead.
+   */
   readonly milestones: readonly [Milestone, ...Milestone[]];
 }
 
@@ -153,6 +156,7 @@ export async function getTrailheadVersion(
        FROM "path_versions"
        JOIN "paths" ON "paths"."id" = "path_versions"."pathId"
        WHERE "path_versions"."pathId" = ? AND ("paths"."userId" IS NULL OR "paths"."userId" = ?)
+         AND EXISTS (SELECT 1 FROM "milestones" WHERE "versionId" = "path_versions"."id")
        ORDER BY "path_versions"."number" DESC`,
     )
     .bind(pathId, userId)
@@ -262,6 +266,7 @@ export async function getTrailhead(
            "path_versions"."accessNotes"
          FROM "paths"
          LEFT JOIN "path_versions" ON "path_versions"."pathId" = "paths"."id"
+           AND EXISTS (SELECT 1 FROM "milestones" WHERE "versionId" = "path_versions"."id")
          WHERE "paths"."id" = ?
          ORDER BY "path_versions"."number" DESC`,
       )
@@ -417,7 +422,8 @@ async function loadVersion(
            "path_versions"."name", "path_versions"."description", "path_versions"."savedAt"
          FROM "path_versions"
          JOIN "paths" ON "paths"."id" = "path_versions"."pathId"
-         WHERE "path_versions"."id" = ? AND ("paths"."userId" IS NULL OR "paths"."userId" = ?)`,
+         WHERE "path_versions"."id" = ? AND ("paths"."userId" IS NULL OR "paths"."userId" = ?)
+           AND EXISTS (SELECT 1 FROM "milestones" WHERE "versionId" = "path_versions"."id")`,
       )
       .bind(versionId, userId)
       .first<Omit<PathVersion, "milestones">>(),
@@ -1122,7 +1128,7 @@ export async function getDraft(
   };
 }
 
-export type DraftGap = "name" | "description" | "milestone";
+export type DraftGap = "name" | "description";
 
 export type SaveVersionResult =
   | { readonly ok: true; readonly version: VersionSummary }
@@ -1130,13 +1136,15 @@ export type SaveVersionResult =
       readonly ok: false;
       readonly reason: "incomplete";
       readonly missing: readonly DraftGap[];
-    };
+    }
+  | { readonly ok: false; readonly reason: "no-milestone" };
 
 /**
  * Copy the Draft into a new saved version, numbered one past the Path's
  * latest, and with `publish` publish it in the same transaction (Save &
- * Publish, #260). Refused, saving nothing, unless the Draft has a name, a
- * description and at least one Milestone.
+ * Publish, #260). Refused, saving nothing, unless the Draft has a name and
+ * a description, and with `publish`, at least one Milestone (#248): Adding
+ * a version starts its Journey on its first Milestone.
  *
  * One batch is one transaction, so every statement reads the same Draft
  * and a failure leaves no half-saved version. The first statement carries
@@ -1165,7 +1173,7 @@ export async function saveVersion(
            "name", "description", "draftAccess", "accessNotes", ?3, ?4
          FROM "paths"
          WHERE "id" = ?1 AND "name" <> '' AND "description" <> ''
-           AND EXISTS (SELECT 1 FROM "draft_milestones" WHERE "pathId" = ?1)
+           AND (?4 = 0 OR EXISTS (SELECT 1 FROM "draft_milestones" WHERE "pathId" = ?1))
          RETURNING "id", "number", "savedAt", "published"`,
       )
       .bind(path.id, versionId, new Date().toISOString(), publish ? 1 : 0),
@@ -1204,18 +1212,15 @@ export async function saveVersion(
   }
 
   const draft = await db
-    .prepare(
-      `SELECT "name", "description",
-         EXISTS (SELECT 1 FROM "draft_milestones" WHERE "pathId" = ?1) AS "hasMilestone"
-       FROM "paths" WHERE "id" = ?1`,
-    )
+    .prepare('SELECT "name", "description" FROM "paths" WHERE "id" = ?')
     .bind(path.id)
-    .first<{ name: string; description: string; hasMilestone: number }>();
+    .first<{ name: string; description: string }>();
   const missing: DraftGap[] = [];
   if (!draft?.name) missing.push("name");
   if (!draft?.description) missing.push("description");
-  if (!draft?.hasMilestone) missing.push("milestone");
-  return { ok: false, reason: "incomplete", missing };
+  return missing.length > 0
+    ? { ok: false, reason: "incomplete", missing }
+    : { ok: false, reason: "no-milestone" };
 }
 
 /**
@@ -1239,11 +1244,12 @@ function markMatched(
 
 export type PublishResult =
   | { readonly ok: true; readonly version: VersionSummary }
-  | { readonly ok: false; readonly reason: "not-found" };
+  | { readonly ok: false; readonly reason: "not-found" | "no-milestone" };
 
 /**
  * Offer saved version `number` to other Users, on its own Access.
- * Publishing a published version changes nothing.
+ * Publishing a published version changes nothing. Refused for a version
+ * saved with no Milestones (#248), which has nothing to start a Journey on.
  */
 export async function publishVersion(
   db: D1Database,
@@ -1252,14 +1258,23 @@ export async function publishVersion(
 ): Promise<PublishResult> {
   const version = await db
     .prepare(
-      `UPDATE "path_versions" SET "published" = 1 WHERE "pathId" = ? AND "number" = ?
+      `UPDATE "path_versions" SET "published" = 1
+       WHERE "pathId" = ?1 AND "number" = ?2
+         AND EXISTS (SELECT 1 FROM "milestones" WHERE "versionId" = "path_versions"."id")
        RETURNING "id", "number", "savedAt", "published"`,
     )
     .bind(path.id, number)
     .first<VersionRow>();
-  return version
-    ? { ok: true, version: versionSummary(version) }
-    : { ok: false, reason: "not-found" };
+  if (version) {
+    return { ok: true, version: versionSummary(version) };
+  }
+  const saved = await db
+    .prepare(
+      'SELECT 1 FROM "path_versions" WHERE "pathId" = ? AND "number" = ?',
+    )
+    .bind(path.id, number)
+    .first();
+  return { ok: false, reason: saved ? "no-milestone" : "not-found" };
 }
 
 export type UnpublishResult =

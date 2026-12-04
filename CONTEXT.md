@@ -85,10 +85,12 @@ _Avoid_: revert, reset, undo
 A snapshot of a Path made from its Draft when the User who made it uses
 **Save**, or a Guide uses **Save & Publish**, which saves it already
 published: the name, description, Access, Notes About Getting Access,
-Milestones and Tasks exactly as they stood. It never changes afterwards, and it needs a name, a description and
-at least one Milestone. A Journey stays on the version it started on; a newer version is
-a new release, never a free update to existing Journeys (for now). Every
-version is seen on the Path's Trailhead.
+Milestones and Tasks exactly as they stood. It never changes afterwards,
+and it needs a name and a description. One saved with no Milestones can't
+be published and has nothing to show on the Trailhead. A Journey stays on
+the version it started on; a newer version is a new release, never a free
+update to existing Journeys (for now). Every version with a Milestone is
+seen on the Path's Trailhead.
 _Avoid_: revision, edition, update; final, frozen, locked, released;
 "Save as New Version" (the old button's name)
 
@@ -115,9 +117,11 @@ _Avoid_: intro, introduction, summary, landing page, version page
 Make a saved Path version available for other Users to get, on that
 version's own Access. Only a Guide can. Publishing is per version: Save
 alone doesn't publish, so a Guide can save unfinished versions without
-offering them, and Save & Publish does both at once. Several versions can
-be published at the same time. The Path's Trailhead offers its newest
-published version, and each published version has a Trailhead of its own.
+offering them, and Save & Publish does both at once. A version needs at
+least one Milestone to be published, since Adding it starts a Journey on
+its first Milestone. Several versions can be published at the same time.
+The Path's Trailhead offers its newest published version, and each
+published version has a Trailhead of its own.
 _Avoid_: release, launch, go live, share (as a noun for this)
 
 **Unpublish**:

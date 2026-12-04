@@ -98,7 +98,7 @@ async function ownVersion(userId = USER_ID): Promise<FollowableVersion> {
     title: "Write it down",
   });
   const saved = await saveVersion(env.DB, created.path);
-  if (!saved.ok) throw new Error(`not saved: ${saved.missing.join(", ")}`);
+  if (!saved.ok) throw new Error(`not saved: ${JSON.stringify(saved)}`);
   return followable(userId, saved.version.id);
 }
 
@@ -296,7 +296,7 @@ describe("starting a Journey", () => {
     const path = await getPath(env.DB, USER_ID, first.pathId);
     if (!path) throw new Error("the Path just created isn't there");
     const saved = await saveVersion(env.DB, path);
-    if (!saved.ok) throw new Error(`not saved: ${saved.missing.join(", ")}`);
+    if (!saved.ok) throw new Error(`not saved: ${JSON.stringify(saved)}`);
     const second = await followable(USER_ID, saved.version.id);
     const journey = await startOn(product, first);
 
@@ -631,7 +631,7 @@ describe("following a Path again (#172)", () => {
     const path = await getPath(env.DB, USER_ID, first.pathId);
     if (!path) throw new Error("the Path just created isn't there");
     const saved = await saveVersion(env.DB, path);
-    if (!saved.ok) throw new Error(`not saved: ${saved.missing.join(", ")}`);
+    if (!saved.ok) throw new Error(`not saved: ${JSON.stringify(saved)}`);
     const latest = await followable(USER_ID, saved.version.id);
 
     expect(await restartJourney(env.DB, journey, latest)).toBeNull();
