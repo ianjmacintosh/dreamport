@@ -93,7 +93,7 @@ _Avoid_: revision, edition, update; final, frozen, locked, released;
 "Save as New Version" (the old button's name)
 
 **Trailhead**:
-A Path's own page: its name, its version (and price), its pitch, and its
+A Path's own page: its name, its version and Access, its pitch, and its
 Milestones with their outcomes, then **Start on Path**, which asks which of
 the User's Products the Journey is for and starts on the version shown. A
 Product already on the Path is pointed to its Journey instead; restarting

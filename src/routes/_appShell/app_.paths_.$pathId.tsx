@@ -169,7 +169,7 @@ export const Route = createFileRoute("/_appShell/app_/paths_/$pathId")({
 /**
  * A Path's Trailhead (#170, #205): one of its versions, the same page for
  * every User. The Path's name is the h1, with Edit Path beside it on the
- * User's own Path, then a line naming the version and its price, then
+ * User's own Path, then a line naming the version and its Access, then
  * `.journey-split`: the version's Milestones as a route on the left, and
  * on the right the pitch (Dream Sequence's own words, or the version's
  * description) and, for a By Request version, the Guide's Notes About Getting
@@ -359,8 +359,6 @@ function ShownVersion({ trailhead }: { trailhead: Shown }) {
         Version {version.number}
         <span aria-hidden="true"> · </span>
         Access: {trailhead.access === "open" ? "Open" : "By Request"}
-        <span aria-hidden="true"> · </span>
-        Price: Free
         {version.number < newestNumber && (
           <>
             <span aria-hidden="true"> · </span>

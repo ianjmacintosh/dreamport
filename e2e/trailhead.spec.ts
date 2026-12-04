@@ -118,9 +118,7 @@ test("another User sees a Guide's published version with Add This Path, no Start
 
   // The Guide sees what any User sees, plus Edit Path.
   await page.goto(`/app/paths/${path.id}`);
-  await expect(
-    page.getByText("Version 1 · Access: Open · Price: Free"),
-  ).toBeVisible();
+  await expect(page.getByText("Version 1 · Access: Open")).toBeVisible();
   await expect(page.getByRole("link", { name: "Edit Path" })).toBeVisible();
 
   const visitorContext = await browser.newContext();
@@ -131,7 +129,7 @@ test("another User sees a Guide's published version with Add This Path, no Start
     visitor.getByRole("heading", { level: 1, name: pathName }),
   ).toBeVisible();
   await expect(
-    visitor.getByText("Version 1 · Access: Open · Price: Free"),
+    visitor.getByText("Version 1 · Access: Open", { exact: true }),
   ).toBeVisible();
   await expect(visitor.getByRole("list", { name: "Milestones" })).toContainText(
     "Launch",
@@ -551,7 +549,7 @@ test("a Guide picks By Request on Settings, the Notes About Getting Access appea
   await signIn(visitor, TEST_EMAILS.e2eTrailheadVisitor);
   await visitor.goto(`/app/paths/${path.id}`);
   await expect(
-    visitor.getByText("Version 2 · Access: By Request · Price: Free"),
+    visitor.getByText("Version 2 · Access: By Request"),
   ).toBeVisible();
   const column = visitor.locator(".journey-split > section");
   await expect(
@@ -602,9 +600,7 @@ test("a Guide picks By Request on Settings, the Notes About Getting Access appea
   ]);
 
   await holder.goto(`/app/paths/${path.id}?version=1`);
-  await expect(
-    holder.getByText("Version 1 · Access: Open · Price: Free"),
-  ).toBeVisible();
+  await expect(holder.getByText("Version 1 · Access: Open")).toBeVisible();
   await expect(
     holder.getByRole("button", { name: "Start on Path" }),
   ).toBeVisible();

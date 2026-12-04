@@ -666,7 +666,9 @@ Add an entry only once a sign-off conversation resolves something repeatable
     (were Free and Permission required), so "Free" is left to Price, a
     separate future field. The Trailhead's version line reads "Version 2 ·
     Access: By Request · Price: Free" (Price is text for now: every Path is
-    Free until Paid exists).
+    Free until Paid exists). Price is gone from the version line until
+    payments are integrated (#243): "Free" misleads while a By Request
+    version's Guide may ask for payment off-platform (#248).
   - A change with no consequence saves on one click. Picking Everyone while
     Requests are pending shows a `Notice` in the Dialog straight away:
     "This Path has {n} pending Requests. Making it Everyone Approves them all:
