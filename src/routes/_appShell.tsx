@@ -4,12 +4,28 @@ import {
   redirect,
   useLocation,
   useMatches,
+  useNavigate,
 } from "@tanstack/react-router";
+import { useEffect } from "react";
 
 import AppNav from "../components/AppNav";
 import Breadcrumbs from "../components/Breadcrumbs";
 import Footer from "../components/Footer";
 import { useSignOut } from "../utils/use-sign-out";
+
+type Me = {
+  email: string;
+  /** Whether the User is a Guide (#190): Publish, Open and Close are theirs. */
+  guide: boolean;
+};
+
+/**
+ * What `/api/me` said when this shell was entered. A move between pages
+ * inside the shell reuses it instead of waiting on `/api/me` again, which
+ * held every page's own fetch behind a whole extra request (#255); the
+ * layout rechecks the session after the page shows instead.
+ */
+let me: Me | null = null;
 
 /**
  * The shell every signed-in page (`/app`, `/app/settings`, …) renders
@@ -32,7 +48,7 @@ import { useSignOut } from "../utils/use-sign-out";
  * in-app `Footer` when it finds a session, without the redirect (#121).
  */
 export const Route = createFileRoute("/_appShell")({
-  beforeLoad: async ({ location }) => {
+  beforeLoad: async ({ location, cause }) => {
     // `/app`'s own beforeLoad also needs its Products list. TanStack
     // Router's beforeLoad chain runs parent-then-child in sequence, not in
     // parallel — awaiting this layout's own `/api/me` call before `/app`'s
@@ -48,20 +64,21 @@ export const Route = createFileRoute("/_appShell")({
         ? fetch("/api/products").catch(() => null)
         : null;
 
+    if (cause === "stay" && me) {
+      return { ...me, productsPromise };
+    }
+
     const res = await fetch("/api/me").catch(() => null);
     if (!res || !res.ok) {
+      me = null;
       // Back here once signed in (#205); `/app` is where sign-in goes anyway.
       throw redirect({
         to: "/login",
         search: location.href === "/app" ? {} : { redirect: location.href },
       });
     }
-    const { email, guide } = (await res.json()) as {
-      email: string;
-      /** Whether the User is a Guide (#190): Publish, Open and Close are theirs. */
-      guide: boolean;
-    };
-    return { email, guide, productsPromise };
+    me = (await res.json()) as Me;
+    return { ...me, productsPromise };
   },
   component: AppShellLayout,
 });
@@ -69,6 +86,24 @@ export const Route = createFileRoute("/_appShell")({
 function AppShellLayout() {
   const { email } = Route.useRouteContext();
   const { pathname } = useLocation();
+  const navigate = useNavigate();
+  // The recheck `beforeLoad` skips on a move inside the shell. Only a 401
+  // signs the User out here: offline mid-visit keeps the page they're on.
+  useEffect(() => {
+    const redirect = window.location.pathname + window.location.search;
+    let current = true;
+    void fetch("/api/me")
+      .then((res) => {
+        if (current && res.status === 401) {
+          me = null;
+          void navigate({ to: "/login", search: { redirect } });
+        }
+      })
+      .catch(() => {});
+    return () => {
+      current = false;
+    };
+  }, [pathname, navigate]);
   // Sign-out used to be its own button on `/app/settings` (#26); it moved
   // to `AppNav` so every signed-in page carries the same way out.
   const { signOut, error } = useSignOut();
