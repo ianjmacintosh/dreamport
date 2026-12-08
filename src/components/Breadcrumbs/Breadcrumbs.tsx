@@ -65,7 +65,12 @@ export function Breadcrumbs({ trail, current }: BreadcrumbsProps) {
             </span>
           </li>
         </ol>
-        <Link className="breadcrumbs-up" href={parent.href} current={false}>
+        <Link
+          className="breadcrumbs-up"
+          href={parent.href}
+          current={false}
+          pendingTitle={parent.label}
+        >
           <CaretLeftIcon aria-hidden />
           <span className="breadcrumbs-label">Back to {parent.label}</span>
         </Link>

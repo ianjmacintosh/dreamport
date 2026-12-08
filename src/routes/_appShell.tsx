@@ -5,8 +5,9 @@ import {
   useLocation,
   useMatches,
   useNavigate,
+  useRouterState,
 } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { useEffect, useEffectEvent } from "react";
 
 import AppNav from "../components/AppNav";
 import Breadcrumbs from "../components/Breadcrumbs";
@@ -48,6 +49,8 @@ let me: Me | null = null;
  * in-app `Footer` when it finds a session, without the redirect (#121).
  */
 export const Route = createFileRoute("/_appShell")({
+  // The placeholder belongs inside the layout, not in place of it.
+  pendingComponent: () => null,
   beforeLoad: async ({ location, cause }) => {
     // `/app`'s own beforeLoad also needs its Products list. TanStack
     // Router's beforeLoad chain runs parent-then-child in sequence, not in
@@ -87,23 +90,29 @@ function AppShellLayout() {
   const { email } = Route.useRouteContext();
   const { pathname } = useLocation();
   const navigate = useNavigate();
+  const loading = useRouterState({ select: (s) => s.status === "pending" });
+  // The page that has landed, not the one on its way: on a move out of the
+  // shell (signing out, say) the pending location is no page of ours.
+  const landed = useRouterState({ select: (s) => s.resolvedLocation });
+  const landedPath = landed?.pathname;
+  const signedOutElsewhere = useEffectEvent(() => {
+    me = null;
+    void navigate({ to: "/login", search: { redirect: landed?.href } });
+  });
   // The recheck `beforeLoad` skips on a move inside the shell. Only a 401
   // signs the User out here: offline mid-visit keeps the page they're on.
   useEffect(() => {
-    const redirect = window.location.pathname + window.location.search;
+    if (!landedPath) return;
     let current = true;
     void fetch("/api/me")
       .then((res) => {
-        if (current && res.status === 401) {
-          me = null;
-          void navigate({ to: "/login", search: { redirect } });
-        }
+        if (current && res.status === 401) signedOutElsewhere();
       })
       .catch(() => {});
     return () => {
       current = false;
     };
-  }, [pathname, navigate]);
+  }, [landedPath]);
   // Sign-out used to be its own button on `/app/settings` (#26); it moved
   // to `AppNav` so every signed-in page carries the same way out.
   const { signOut, error } = useSignOut();
@@ -135,7 +144,8 @@ function AppShellLayout() {
         {breadcrumbs && <Breadcrumbs {...breadcrumbs} />}
       </div>
       {error && <p role="alert">{error}</p>}
-      <main>
+      {/* `aria-busy` also turns on the busy cursor (global.css, #255). */}
+      <main aria-busy={loading || undefined}>
         <Outlet />
       </main>
       <Footer />

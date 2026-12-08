@@ -40,7 +40,12 @@ export function ActionCard({
   );
   if (href) {
     return (
-      <Link href={href} className="action-card" data-done={done || undefined}>
+      <Link
+        href={href}
+        className="action-card"
+        data-done={done || undefined}
+        pendingTitle={typeof children === "string" ? children : undefined}
+      >
         {content}
         <CaretRightIcon
           weight="bold"

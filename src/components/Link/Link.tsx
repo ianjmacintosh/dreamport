@@ -11,6 +11,9 @@ interface LinkProps extends AnchorHTMLAttributes<HTMLAnchorElement> {
    * never a "you are here" item, like the wordmark (#125). Internal links
    * only. */
   current?: boolean;
+  /** The page's title while it loads (#255). Left out, a link whose
+   * children are plain text uses them. Internal links only. */
+  pendingTitle?: string;
 }
 
 /**
@@ -43,6 +46,7 @@ export function Link({
   external = false,
   href,
   current,
+  pendingTitle,
   children,
   ...rest
 }: LinkProps) {
@@ -55,7 +59,15 @@ export function Link({
   }
 
   return (
-    <RouterLink to={href} current={current} {...rest}>
+    <RouterLink
+      to={href}
+      current={current}
+      state={{
+        pendingTitle:
+          pendingTitle ?? (typeof children === "string" ? children : undefined),
+      }}
+      {...rest}
+    >
       {children}
     </RouterLink>
   );

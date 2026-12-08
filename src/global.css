@@ -1992,3 +1992,60 @@ a.action-card:is(:hover, :focus-visible) .action-card-title {
     grid-row: auto;
   }
 }
+
+/* PagePlaceholder (#255): the page on its way, its blocks in the
+   surface colour, pulsing gently until the data lands. */
+.page-placeholder {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.page-placeholder-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.page-placeholder-line,
+.page-placeholder-block {
+  display: block;
+  border-radius: 0.5rem;
+  background: var(--color-surface);
+  animation: page-placeholder-pulse 1.4s ease-in-out infinite;
+}
+
+.page-placeholder-line {
+  height: 1rem;
+  width: 70%;
+}
+
+.page-placeholder-line + .page-placeholder-line {
+  width: 55%;
+}
+
+.page-placeholder-block {
+  height: 3.5rem;
+}
+
+@keyframes page-placeholder-pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-placeholder-line,
+  .page-placeholder-block {
+    animation: none;
+  }
+}
+
+/* While the next page loads, the arrow-and-hourglass cursor everywhere:
+   busy, but the page still takes clicks (#255). */
+body:has(main[aria-busy="true"]),
+body:has(main[aria-busy="true"]) * {
+  cursor: progress;
+}
