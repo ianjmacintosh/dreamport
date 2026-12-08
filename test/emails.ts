@@ -118,6 +118,8 @@ export const TEST_EMAILS = {
   // --- Seam 1: /api/me ---
   /** Signs in, then reads its own email back from the session endpoint. */
   meOk: "delivered+me-ok@resend.dev",
+  /** Signs in, then has the session checked from its cookie cache (#255). */
+  meCookieCache: "delivered+me-cookie-cache@resend.dev",
 
   // --- Seam 1: /api/products (#88) ---
   /** Adds a Product and reads it back in its own list. */

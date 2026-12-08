@@ -726,6 +726,43 @@ describe("GET /api/me", () => {
   });
 });
 
+describe("session cookie cache (#255)", () => {
+  const CACHE_COOKIE = "better-auth.session_data=";
+
+  async function signedInWithCache() {
+    const cookie = await signIn(TEST_EMAILS.meCookieCache);
+    const res = await fetchWorker("/api/me", { headers: { cookie } });
+    const cache = res.headers
+      .getSetCookie()
+      .find((c) => c.includes(CACHE_COOKIE));
+    return { cookie, res, cache: cache?.split(";")[0] };
+  }
+
+  it("sends the cache cookie back from a session check that read the database", async () => {
+    const { res, cache } = await signedInWithCache();
+
+    expect(res.status).toBe(200);
+    expect(cache).toBeDefined();
+  });
+
+  it("answers from the cache cookie without the session row, and not without the cookie", async () => {
+    const { cookie, cache } = await signedInWithCache();
+    await env.DB.prepare('DELETE FROM "session"').run();
+
+    const cached = await fetchWorker("/api/me", {
+      headers: { cookie: `${cookie}; ${cache}` },
+    });
+    const uncached = await fetchWorker("/api/me", { headers: { cookie } });
+
+    expect(cached.status).toBe(200);
+    expect(await cached.json()).toEqual({
+      email: TEST_EMAILS.meCookieCache,
+      guide: false,
+    });
+    expect(uncached.status).toBe(401);
+  });
+});
+
 describe("sign out (#26)", () => {
   it("clears the session cookie, and the old cookie no longer works", async () => {
     const cookie = await signIn(TEST_EMAILS.signOut);

@@ -127,6 +127,11 @@ export function createAuth(env: WorkerEnv, deps: AuthDeps = {}) {
       // Rolling 30-day session, bumped at most once a day of activity.
       expiresIn: 30 * DAY,
       updateAge: 1 * DAY,
+      // A signed copy of the session rides in a cookie for 5 minutes, so
+      // most requests skip the two D1 reads behind every session check
+      // (#255). A session revoked elsewhere still works here for up to
+      // that long. docs/adr/0020-session-cookie-cache.md.
+      cookieCache: { enabled: true, maxAge: 5 * MINUTE },
     },
     user: {
       // Account deletion (issue #26). `enabled` turns on `/delete-user` and
@@ -235,12 +240,32 @@ export function createAuth(env: WorkerEnv, deps: AuthDeps = {}) {
 
 export type Auth = ReturnType<typeof createAuth>;
 
+/** The slice of a Hono `Context` that `currentSession` reads and writes. */
+type SessionContext = {
+  env: WorkerEnv;
+  req: { raw: Request };
+  header: (name: string, value: string, options: { append: boolean }) => void;
+};
+
 /**
  * The caller's session for this request, or `null` with no valid session
- * cookie — verified against the database, never trusted from the client.
- * Shared by every route that gates on being signed in, so a change to how
- * that check works needs editing in one place.
+ * cookie. Checked against the database, or against the signed session
+ * cookie cache while that is fresh; never trusted from the client
+ * unsigned. Shared by every route that gates on being signed in, so a
+ * change to how that check works needs editing in one place.
+ *
+ * Better Auth answers with cookies of its own: a fresh cookie cache after
+ * a database read, and the rolling session's renewed cookie once a day.
+ * They go out on this route's response, or neither would ever reach the
+ * browser.
  */
-export function currentSession(env: WorkerEnv, request: Request) {
-  return createAuth(env).api.getSession({ headers: request.headers });
+export async function currentSession(c: SessionContext) {
+  const { headers, response } = await createAuth(c.env).api.getSession({
+    headers: c.req.raw.headers,
+    returnHeaders: true,
+  });
+  for (const cookie of headers.getSetCookie()) {
+    c.header("set-cookie", cookie, { append: true });
+  }
+  return response;
 }

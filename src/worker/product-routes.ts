@@ -56,7 +56,7 @@ type ProductEnv = {
 export const productRoutes = new Hono<ProductEnv>();
 
 productRoutes.use(async (c, next) => {
-  const session = await currentSession(c.env, c.req.raw);
+  const session = await currentSession(c);
   if (!session) {
     return c.json({ error: "Not signed in" }, 401);
   }

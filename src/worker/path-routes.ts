@@ -52,7 +52,7 @@ type PathEnv = {
 export const pathRoutes = new Hono<PathEnv>();
 
 pathRoutes.use(async (c, next) => {
-  const session = await currentSession(c.env, c.req.raw);
+  const session = await currentSession(c);
   if (!session) {
     return c.json({ error: "Not signed in" }, 401);
   }

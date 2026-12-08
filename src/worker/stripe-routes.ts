@@ -38,7 +38,7 @@ type ConnectEnv = {
 export const connectRoutes = new Hono<ConnectEnv>();
 
 connectRoutes.use("/", async (c, next) => {
-  const session = await currentSession(c.env, c.req.raw);
+  const session = await currentSession(c);
   if (!session) {
     return c.json({ error: "Not signed in" }, 401);
   }
@@ -95,7 +95,7 @@ connectRoutes.post("/", async (c) => {
  * app page, which reads the account's status itself. Changes nothing.
  */
 connectRoutes.get("/refresh", async (c) => {
-  const session = await currentSession(c.env, c.req.raw);
+  const session = await currentSession(c);
   const key = c.env.STRIPE_SECRET_KEY;
   if (!session || !key || !isGuide(c.env, session.user.email)) {
     return c.redirect(CONNECT_RETURN_PATH);

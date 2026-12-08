@@ -38,8 +38,8 @@ let me: Me | null = null;
  * The `/api/me` guard that used to live separately in `/app` and
  * `/app/settings` moves up here — both pages needed it, and `AppNav` needs
  * the email either way, so one check replaces the two duplicate ones. Same
- * UX-affordance-only caveat as before: `/api/me` verifies the session
- * against the database on its own, so this redirect is never the security
+ * UX-affordance-only caveat as before: `/api/me` checks the session on
+ * the server on its own, so this redirect is never the security
  * boundary, and anything short of a clean 200 (no session, offline, a
  * transient error) bounces to `/login` rather than a dead-end error screen.
  *
