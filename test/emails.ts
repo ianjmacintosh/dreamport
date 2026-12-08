@@ -22,10 +22,6 @@ export const TEST_EMAILS = {
   // --- Seam 1: send endpoint ---
   /** A plain send with nothing else going on. */
   sendBasic: "delivered+send-basic@resend.dev",
-  /** Already a User; used to check a known address looks like an unknown one. */
-  knownSender: "delivered+known-sender@resend.dev",
-  /** Never seen before, paired with `knownSender`. */
-  strangerSender: "delivered+stranger@resend.dev",
 
   // --- Seam 1: verify endpoint ---
   /** Happy-path verify: right code, cookie issued. */
@@ -40,12 +36,16 @@ export const TEST_EMAILS = {
   reissueAfterExpiry: "delivered+reissue-expiry@resend.dev",
   /** Gets a fresh code after the attempt budget was exhausted. */
   reissueAfterExhaustion: "delivered+reissue-exhausted@resend.dev",
-  /** Already a User; paired with `unknownVerify` for the wrong-code parity check. */
-  knownVerify: "delivered+known-verify@resend.dev",
-  /** Never seen before, paired with `knownVerify`. */
-  unknownVerify: "delivered+unknown-verify@resend.dev",
   /** Drives `createAuth` with an injected spy sender, bypassing RESEND_API_KEY. */
   injectedSender: "delivered+injected@resend.dev",
+
+  // --- Seam 1: no email probing (#278) ---
+  /** Registered before each case; must look the same as `probeUnknown`. */
+  probeKnown: "delivered+probe-known@resend.dev",
+  /** Never registered, paired with `probeKnown`. */
+  probeUnknown: "delivered+probe-unknown@resend.dev",
+  /** Spends the daily cap so the probe pair meets it already full. */
+  probeFiller: "delivered+probe-filler@resend.dev",
 
   // --- Seam 1: Turnstile gate on the send endpoint (#23) ---
   /** Send whose Turnstile token passes verification; a code is issued. */

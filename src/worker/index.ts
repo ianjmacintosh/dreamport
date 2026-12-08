@@ -208,13 +208,26 @@ export function createApp(deps: AppDeps = {}) {
     // both limiters key on the same string. A missing or unparseable email is
     // left for the handler to reject (400) — there is nothing to key on.
     let email = "";
+    let type: unknown;
     try {
-      const body = (await c.req.raw.clone().json()) as { email?: unknown };
+      const body = (await c.req.raw.clone().json()) as {
+        email?: unknown;
+        type?: unknown;
+      };
       if (typeof body.email === "string") {
         email = body.email.trim().toLowerCase();
       }
+      type = body.type;
     } catch {
       // Malformed JSON — fall through with no email; the handler 400s.
+    }
+
+    // Dreamport only sends sign-in codes. For any other type Better Auth
+    // emails a registered address and returns early for an unregistered one,
+    // which tells a caller which emails exist (#278), so refuse them for
+    // everyone.
+    if (email && type !== "sign-in") {
+      return c.json({ error: "Only sign-in codes can be sent." }, 400);
     }
 
     // The e2e-exempt IP skips this limit the same way it skips Better Auth's

@@ -123,6 +123,19 @@ export function createAuth(env: WorkerEnv, deps: AuthDeps = {}) {
     // self-trusting.
     baseURL: { allowedHosts: ALLOWED_HOSTS },
     trustedOrigins: TRUSTED_ORIGINS,
+    // The `emailOTP` endpoints Dreamport never calls. The two password-reset
+    // requests email a registered address and return early for an
+    // unregistered one, so the time taken and the inbox both say which
+    // emails exist, and they sit outside the send route's Turnstile and
+    // throttles (#278). The rest only make sense after those, or are unused.
+    // Each answers 404 for every email.
+    disabledPaths: [
+      "/email-otp/request-password-reset",
+      "/forget-password/email-otp",
+      "/email-otp/reset-password",
+      "/email-otp/verify-email",
+      "/email-otp/check-verification-otp",
+    ],
     session: {
       // Rolling 30-day session, bumped at most once a day of activity.
       expiresIn: 30 * DAY,

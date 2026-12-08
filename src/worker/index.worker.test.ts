@@ -273,18 +273,6 @@ describe("send a sign-in code", () => {
     expect(await res.json()).toEqual({ success: true });
     expect(codeFor(TEST_EMAILS.sendBasic)).toMatch(/^\d{6}$/);
   });
-
-  it("looks identical for a known and an unknown email", async () => {
-    await signIn(TEST_EMAILS.knownSender);
-    getMockSender().clear();
-
-    const known = await sendCode(TEST_EMAILS.knownSender);
-    const unknown = await sendCode(TEST_EMAILS.strangerSender);
-
-    expect(known.status).toBe(unknown.status);
-    expect(await known.json()).toEqual(await unknown.json());
-    expect(known.status).toBe(200);
-  });
 });
 
 describe("Turnstile gate on the send-OTP path (#23)", () => {
@@ -630,29 +618,6 @@ describe("verify a sign-in code", () => {
 
     expect(res.status).toBe(200);
     expect(sessionCookie(res)).toContain("session_token=");
-  });
-
-  it("fails identically for a wrong code whether or not the email is known", async () => {
-    await signIn(TEST_EMAILS.knownVerify);
-    getMockSender().clear();
-
-    await sendCode(TEST_EMAILS.knownVerify);
-    await sendCode(TEST_EMAILS.unknownVerify);
-
-    // One string that is wrong for both live codes.
-    const wrong = [
-      codeFor(TEST_EMAILS.knownVerify),
-      codeFor(TEST_EMAILS.unknownVerify),
-    ].includes("000000")
-      ? "999999"
-      : "000000";
-
-    const known = await verifyCode(TEST_EMAILS.knownVerify, wrong);
-    const unknown = await verifyCode(TEST_EMAILS.unknownVerify, wrong);
-
-    expect(known.status).toBe(unknown.status);
-    expect(await known.json()).toEqual(await unknown.json());
-    expect(known.status).toBe(400);
   });
 
   it("uses an injected email sender, bypassing RESEND_API_KEY", async () => {
