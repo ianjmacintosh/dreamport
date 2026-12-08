@@ -168,7 +168,7 @@ Single-context: `CONTEXT.md` + `docs/adr/` at the repo root. See
 
 ### Scrum
 
-The `scrumbutt` skills (`/scrumbutt:daily`, `/scrumbutt:planning`) run on
+The `scrumbag` skills (`/scrumbag:daily`, `/scrumbag:planning`, `/scrumbag:review`, `/scrumbag:retro`) run on
 Dreamport's own rules, not the plugin defaults:
 
 - **Rules page:** the wiki's
