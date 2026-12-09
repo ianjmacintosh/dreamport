@@ -61,7 +61,7 @@ function Consent() {
     return (
       <div className="form-shell">
         <h1>Nothing to Connect</h1>
-        <p>This request has expired. Go back and connect it again.</p>
+        <p>{ANSWER_FAILED}</p>
       </div>
     );
   }

@@ -357,6 +357,21 @@ describe("discovery", () => {
   });
 });
 
+describe("an http request to a host that isn't loopback", () => {
+  it("still names an https resource and issuer", async () => {
+    const res = await call(
+      "/.well-known/oauth-protected-resource/mcp",
+      {},
+      "http://dreamport.test",
+    );
+
+    expect(await res.json()).toMatchObject({
+      resource: `${ORIGIN}/mcp`,
+      authorization_servers: [`${ORIGIN}/api/auth`],
+    });
+  });
+});
+
 describe("client registration", () => {
   it.each([
     "https://evil.example/client-metadata",

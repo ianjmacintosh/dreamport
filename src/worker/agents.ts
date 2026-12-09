@@ -28,14 +28,17 @@ export function agentsEnabled(env: WorkerEnv): boolean {
 /**
  * The origin `request` was made to, or null when its host isn't one Dreamport
  * serves. Resolved the way Better Auth resolves `baseURL.allowedHosts`: the
- * `Host` header, else the URL's host, with the URL's protocol.
+ * `Host` header, else the URL's host. Always HTTPS except on loopback, where
+ * local dev runs over plain HTTP.
  */
 export function requestOrigin(request: Request): string | null {
   const url = new URL(request.url);
   const host = request.headers.get("host") ?? url.host;
   if (!/^[a-z0-9.-]+(:\d+)?$/i.test(host)) return null;
   if (!hostnameInList(host, ALLOWED_HOSTS)) return null;
-  return `${url.protocol}//${host}`;
+  const hostname = host.replace(/:\d+$/, "");
+  const loopback = ["localhost", "127.0.0.1"].includes(hostname);
+  return `${loopback ? url.protocol : "https:"}//${host}`;
 }
 
 export function isClientMetadataUrlAllowed(clientIdUrl: string): boolean {
