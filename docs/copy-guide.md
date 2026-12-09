@@ -20,7 +20,7 @@ Use US English: "fulfill", "color", "canceled". This is the rule for all product
 
 Use the Oxford comma: put a comma before "and" or "or" in a list of three or more. "Products, Ideas, and Paths", not "Products, Ideas and Paths".
 
-Don't end a list item with a period. Write "Choose Dreamport" as a list item, without the period it would have as a sentence. This holds for bulleted and numbered lists, steps included.
+Don't end a list item with a period. Write "Choose Dreamport" as a list item, without the period it would have as a sentence. This holds for bulleted and numbered lists, steps included. The exception is an item of more than one sentence, which keeps all its periods.
 
 ## Checklist before merging copy
 
@@ -28,5 +28,5 @@ Don't end a list item with a period. Write "Choose Dreamport" as a list item, wi
 - [ ] Every limit is stated where the user makes the decision
 - [ ] Terms match CONTEXT.md
 - [ ] Lists of three or more have the Oxford comma
-- [ ] List items don't end with a period
+- [ ] List items don't end with a period, unless they're more than one sentence
 - [ ] No fragment labels that need the reader to decode them
