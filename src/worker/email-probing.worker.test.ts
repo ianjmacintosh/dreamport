@@ -1,5 +1,5 @@
 import { env } from "cloudflare:workers";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TEST_EMAILS } from "../../test/emails";
 import { getMockSender } from "./email/sender";
@@ -290,5 +290,144 @@ describe("throttles", () => {
     expect(known).toEqual(unknown);
     expect(known.status).toBe(429);
     expect(known.emails).toBe(0);
+  });
+});
+
+// The OAuth endpoints agents use (#278). None takes an email: the User signs
+// in on Dreamport's own page. A request that names one anyway, in any field,
+// must get the same answer for a registered and an unregistered address.
+describe("OAuth endpoints", () => {
+  const CLIENT_ID = "https://claude.ai/oauth/claude-code-client-metadata";
+  const REDIRECT_URI = "http://127.0.0.1:33418/callback";
+
+  beforeEach(() => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () =>
+      Response.json({
+        client_id: CLIENT_ID,
+        client_name: "Claude Code",
+        redirect_uris: [REDIRECT_URI],
+        token_endpoint_auth_method: "none",
+      }),
+    );
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  async function send(path: string, init: RequestInit = {}) {
+    return app.fetch(
+      new Request(`${ORIGIN}${path}`, {
+        ...init,
+        redirect: "manual",
+        headers: {
+          ...init.headers,
+          host: new URL(ORIGIN).host,
+          "cf-connecting-ip": freshIp(),
+        },
+      }),
+      env,
+    );
+  }
+
+  const form = (fields: Record<string, string>): RequestInit => ({
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams(fields),
+  });
+
+  /**
+   * Status, body and redirect target, with the email itself and the
+   * signature over it taken out: a redirect may carry the request's own
+   * query, email included, back to the login page.
+   */
+  async function answer(email: string, res: Response) {
+    const location = res.headers.get("location");
+    const target = location ? new URL(location, ORIGIN) : null;
+    return {
+      status: res.status,
+      body: (await res.text()).replaceAll(email, "<email>"),
+      target: target && {
+        path: target.pathname,
+        params: [...target.searchParams.keys()].sort(),
+      },
+      emails: emailsTo(email),
+    };
+  }
+
+  const requests: [string, (email: string) => Promise<Response>][] = [
+    [
+      "authorize",
+      (email) =>
+        send(
+          `/api/auth/oauth2/authorize?${new URLSearchParams({
+            response_type: "code",
+            client_id: CLIENT_ID,
+            redirect_uri: REDIRECT_URI,
+            scope: "dreamport",
+            state: "s",
+            code_challenge: "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM",
+            code_challenge_method: "S256",
+            login_hint: email,
+          })}`,
+        ),
+    ],
+    [
+      "token",
+      (email) =>
+        send(
+          "/api/auth/oauth2/token",
+          form({
+            grant_type: "password",
+            username: email,
+            password: "x",
+            client_id: CLIENT_ID,
+          }),
+        ),
+    ],
+    [
+      "revoke",
+      (email) =>
+        send(
+          "/api/auth/oauth2/revoke",
+          form({ token: email, client_id: CLIENT_ID }),
+        ),
+    ],
+    [
+      "introspect",
+      (email) =>
+        send(
+          "/api/auth/oauth2/introspect",
+          form({ token: email, client_id: CLIENT_ID }),
+        ),
+    ],
+    [
+      "userinfo",
+      (email) =>
+        send(`/api/auth/oauth2/userinfo?email=${encodeURIComponent(email)}`),
+    ],
+    [
+      "protected resource metadata",
+      (email) =>
+        send(
+          `/.well-known/oauth-protected-resource/mcp?email=${encodeURIComponent(email)}`,
+        ),
+    ],
+    [
+      "authorization server metadata",
+      (email) =>
+        send(
+          `/.well-known/oauth-authorization-server/api/auth?email=${encodeURIComponent(email)}`,
+        ),
+    ],
+  ];
+
+  it.each(requests)("%s answers the same", async (_name, request) => {
+    const known = await answer(KNOWN, await request(KNOWN));
+    const unknown = await answer(UNKNOWN, await request(UNKNOWN));
+
+    expect(known).toEqual(unknown);
+    expect(known.emails).toBe(0);
+    expect(await userRows(UNKNOWN)).toBe(0);
   });
 });

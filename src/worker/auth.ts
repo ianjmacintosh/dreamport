@@ -3,6 +3,7 @@ import { emailOTP } from "better-auth/plugins";
 import { Kysely } from "kysely";
 import { D1Dialect } from "kysely-d1";
 
+import { agentPlugins, agentsEnabled, requestOrigin } from "./agents";
 import { createEmailSender, type EmailSender } from "./email/sender";
 import type { WorkerEnv } from "./env";
 import { isRateLimitExempt } from "./rate-limit-exemption";
@@ -77,7 +78,7 @@ export function buildTestLoginOTP(
 
 /**
  * Build the auth object (the bundle of functions `betterAuth()` returns) for
- * each request.
+ * each request. It needs the request itself to know which origin it serves.
  *
  * We don't build it once at app startup and reach back into it later. To
  * build it we need the DB binding and the signing secret, and on Workers
@@ -91,7 +92,11 @@ export function buildTestLoginOTP(
  * Note: D1 has no transactions and Better Auth assumes them, so a
  * multi-statement write can partially apply. Accepted risk, same ADR.
  */
-export function createAuth(env: WorkerEnv, deps: AuthDeps = {}) {
+export function createAuth(
+  env: WorkerEnv,
+  request: Request,
+  deps: AuthDeps = {},
+) {
   // Fail loud, not quiet: without a secret Better Auth would fall back to a
   // shared default and sign real cookies with it. Locally that means copying
   // `.dev.vars.example` to `.dev.vars`; deployed it means the Cloudflare
@@ -111,17 +116,22 @@ export function createAuth(env: WorkerEnv, deps: AuthDeps = {}) {
   // presence picks the implementation (see `createEmailSender`).
   const emailSender = deps.emailSender ?? createEmailSender(env);
 
+  // The origin this request came in on, when its host is on ALLOWED_HOSTS.
+  // The agent plugins need it up front: their token issuer and `/mcp`
+  // resource are built from it.
+  const origin = requestOrigin(request);
+
   return betterAuth({
     database: { db, type: "sqlite" },
     secret: env.BETTER_AUTH_SECRET,
     basePath: "/api/auth",
-    // A dynamic config, not a fixed string: `stage` has no one fixed host
-    // (see ALLOWED_HOSTS) and `local`'s port floats. Without this Better
-    // Auth resolves baseURL by trusting whatever Host the request itself
-    // claims — allowedHosts makes that an explicit allowlist instead, and a
-    // request whose Host matches nothing in it fails rather than
-    // self-trusting.
-    baseURL: { allowedHosts: ALLOWED_HOSTS },
+    // `stage` has no one fixed host (see ALLOWED_HOSTS) and `local`'s port
+    // floats, so the base URL comes from the request, and only from a host
+    // on ALLOWED_HOSTS. A fixed string, resolved above, when the host is on
+    // it: `requireMcpAuth` reads the base URL outside any request and can't
+    // resolve a dynamic one. Otherwise the dynamic config, which fails the
+    // request rather than trusting its Host.
+    baseURL: origin ?? { allowedHosts: ALLOWED_HOSTS },
     trustedOrigins: TRUSTED_ORIGINS,
     // The `emailOTP` endpoints Dreamport never calls. The two password-reset
     // requests email a registered address and return early for an
@@ -135,6 +145,20 @@ export function createAuth(env: WorkerEnv, deps: AuthDeps = {}) {
       "/email-otp/reset-password",
       "/email-otp/verify-email",
       "/email-otp/check-verification-otp",
+      // The `jwt` plugin's session-JWT endpoint. Agents get their tokens from
+      // `/oauth2/token`, signed with the same key (#278).
+      "/token",
+      // Managing OAuth clients. An agent's client comes from its metadata
+      // document (CIMD), so no one creates, changes or removes one by hand,
+      // and Dynamic Client Registration stays off (ADR 0019).
+      "/oauth2/register",
+      "/oauth2/create-client",
+      "/oauth2/get-client",
+      "/oauth2/get-clients",
+      "/oauth2/update-client",
+      "/oauth2/delete-client",
+      "/oauth2/client/rotate-secret",
+      "/oauth2/client/rotate-keys",
     ],
     session: {
       // Rolling 30-day session, bumped at most once a day of activity.
@@ -214,6 +238,7 @@ export function createAuth(env: WorkerEnv, deps: AuthDeps = {}) {
       },
     },
     plugins: [
+      ...(agentsEnabled(env) && origin ? agentPlugins(origin) : []),
       // `better-auth` is pinned exactly in package.json: 1.7.30 verifies a
       // submitted code before looking the User up (PR #10605), so `verify`
       // can't be used to probe which emails exist. Any bump must keep that;
@@ -256,5 +281,5 @@ export type Auth = ReturnType<typeof createAuth>;
  * that check works needs editing in one place.
  */
 export function currentSession(env: WorkerEnv, request: Request) {
-  return createAuth(env).api.getSession({ headers: request.headers });
+  return createAuth(env, request).api.getSession({ headers: request.headers });
 }

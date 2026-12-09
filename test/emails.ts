@@ -47,6 +47,12 @@ export const TEST_EMAILS = {
   /** Spends the daily cap so the probe pair meets it already full. */
   probeFiller: "delivered+probe-filler@resend.dev",
 
+  // --- Agents connecting over OAuth and /mcp (#278) ---
+  /** Connects an agent and checks `whoami` names her. */
+  agentAlice: "delivered+agent-alice@resend.dev",
+  /** A second User, whose token must never answer as Alice. */
+  agentBob: "delivered+agent-bob@resend.dev",
+
   // --- Seam 1: Turnstile gate on the send endpoint (#23) ---
   /** Send whose Turnstile token passes verification; a code is issued. */
   turnstilePass: "delivered+turnstile-pass@resend.dev",

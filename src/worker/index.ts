@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 
 import { createAuth, currentSession } from "./auth";
+import { MCP_PATH } from "./agents";
 import { getMockSender } from "./email/sender";
 import type { WorkerEnv } from "./env";
 import { isGuide } from "./guides";
@@ -23,6 +24,12 @@ import {
   listProducts,
   PRODUCT_NAME_MAX_LENGTH,
 } from "./products";
+import {
+  mcpMethodNotAllowed,
+  mcpPost,
+  WELL_KNOWN_PATHS,
+  wellKnown,
+} from "./mcp-routes";
 import { productRoutes } from "./product-routes";
 import { pathRoutes, versionNumber } from "./path-routes";
 import {
@@ -237,7 +244,7 @@ export function createApp(deps: AppDeps = {}) {
       if (!budget.allowed) return tooManyRequests(budget.retryAfter);
     }
 
-    const res = await createAuth(c.env).handler(c.req.raw);
+    const res = await createAuth(c.env, c.req.raw).handler(c.req.raw);
 
     // Count a send only once a code actually went out. A request rejected
     // downstream — Better Auth's per-IP limiter (429), a malformed body
@@ -281,7 +288,7 @@ export function createApp(deps: AppDeps = {}) {
       );
     }
 
-    const res = await createAuth(c.env).handler(c.req.raw);
+    const res = await createAuth(c.env, c.req.raw).handler(c.req.raw);
 
     // Count a send only once Better Auth returns 200 — the same rule the
     // send-OTP route uses. A 401 (no session), 403 (origin/limiter), or 5xx
@@ -294,7 +301,7 @@ export function createApp(deps: AppDeps = {}) {
   });
 
   app.all("/api/auth/*", (c) => {
-    const auth = createAuth(c.env);
+    const auth = createAuth(c.env, c.req.raw);
     return auth.handler(c.req.raw);
   });
 
@@ -642,6 +649,13 @@ export function createApp(deps: AppDeps = {}) {
    * Origin check on `/api/*`.
    */
   app.post(STRIPE_WEBHOOK_PATH, stripeWebhook);
+
+  // Agents (#278): the MCP server and its OAuth discovery documents. Outside
+  // `/api/*`, so no Origin check: agents send none. `/mcp` takes an access
+  // token instead.
+  app.post(MCP_PATH, mcpPost);
+  app.on(["GET", "DELETE"], MCP_PATH, mcpMethodNotAllowed);
+  for (const path of WELL_KNOWN_PATHS) app.on(["GET", "HEAD"], path, wellKnown);
 
   // Everything else is the static SPA.
   app.all("*", (c) => c.env.ASSETS.fetch(c.req.raw));

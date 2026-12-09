@@ -631,12 +631,11 @@ describe("verify a sign-in code", () => {
       },
     };
 
-    const auth = createAuth(env, { emailSender: spy });
+    const auth = createAuth(env, new Request(ORIGIN), { emailSender: spy });
     const res = await auth.api.sendVerificationOTP({
       body: { email: TEST_EMAILS.injectedSender, type: "sign-in" },
-      // A direct `auth.api.*` call bypasses the Worker's HTTP boundary
-      // entirely, so there's no Request for the dynamic `baseURL` to read a
-      // Host from — it has to be handed one directly.
+      // A direct `auth.api.*` call bypasses the Worker's HTTP boundary, so
+      // the endpoint sees only the headers handed to it here.
       headers: { host: new URL(ORIGIN).host },
       asResponse: true,
     });
@@ -932,6 +931,7 @@ describe("fixed E2E-test OTP code (#39)", () => {
 
     const auth = createAuth(
       { ...env, TEST_LOGIN_ENABLED: "true", RESEND_API_KEY: "re_test_key" },
+      new Request(ORIGIN),
       { emailSender: spy },
     );
     const res = await auth.api.sendVerificationOTP({
@@ -965,7 +965,9 @@ describe("fixed E2E-test OTP code (#39)", () => {
     };
 
     const stagingShaped = { ...env, TEST_LOGIN_ENABLED: undefined };
-    const auth = createAuth(stagingShaped, { emailSender: spy });
+    const auth = createAuth(stagingShaped, new Request(ORIGIN), {
+      emailSender: spy,
+    });
     const res = await auth.api.sendVerificationOTP({
       body: { email: TEST_EMAILS.e2eTestFixedCode, type: "sign-in" },
       headers: { host: new URL(ORIGIN).host },
@@ -1649,7 +1651,8 @@ describe("other /api/* paths", () => {
 
 describe("createAuth", () => {
   it("builds a fresh instance per call — no shared singleton", () => {
-    expect(createAuth(env)).not.toBe(createAuth(env));
+    const request = new Request(ORIGIN);
+    expect(createAuth(env, request)).not.toBe(createAuth(env, request));
   });
 });
 /*

@@ -59,6 +59,20 @@ export default defineConfig({
         (e.statusCode === 302 || e.statusCode === 404);
 
       if (isHandledDeleteUserRejection) return false;
+
+      // Agents (#278): the OAuth provider answers a refused authorization, a
+      // refused client and a missing token the same way, with a thrown
+      // `APIError` that becomes a 302, 400 or 401. The `/mcp` and discovery
+      // Seam 1 cases assert each as a normal HTTP response. Scoped to errors
+      // thrown inside `@better-auth/oauth-provider` or `@better-auth/cimd`,
+      // both pinned exactly at 1.7.30 alongside `better-auth`.
+      const isHandledOAuthProviderRejection =
+        e.name === "APIError" &&
+        typeof e.errorStack === "string" &&
+        /@better-auth\/(oauth-provider|cimd)\/dist\//.test(e.errorStack) &&
+        (e.statusCode === 302 || e.statusCode === 400 || e.statusCode === 401);
+
+      if (isHandledOAuthProviderRejection) return false;
     },
   },
 });
