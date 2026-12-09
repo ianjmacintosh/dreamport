@@ -886,3 +886,20 @@ Add an entry only once a sign-off conversation resolves something repeatable
     compared where saving and the version list live: this bar with its
     own Versions screen, versions in Path Settings, and versions on the
     Trailhead with check boxes.
+
+- When an agent (Claude Code, for now) asks to connect to a User's
+  account, the User passes through two screens, both in `_withFooter`
+  and built from existing Components only:
+  - **Login**: the real `/login` form with its heading swapped for "Sign
+    In to Connect Claude Code". Nothing else on it changes.
+  - **Consent**: an `h1` "Connect Claude Code?", one paragraph, then
+    Deny (secondary) and Allow in a `.button-group`, bottom right, Allow
+    last. The paragraph says who is asking, as whom, and what it can do:
+    "Claude Code wants to use Dreamport as **{email}**. It can see your
+    Products, Ideas, and Paths, as well as make changes on your behalf."
+    No permission lists, no warning `Notice`, no step count.
+  - Picked as variant 1, "Plain Sentence", from a prototype on branch
+    `278-prototype-consent` (commit `d2e802a`). It was compared with a
+    can/can't permission list, a variant that led with where the request
+    came from and a "didn't start this?" warning, and a three-step flow
+    with a step count (#278).
