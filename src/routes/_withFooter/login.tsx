@@ -298,16 +298,16 @@ function Login() {
         <h2>Claude Code</h2>
         <ol>
           <li>
-            Run <code>/mcp</code>.
+            Run <code>/mcp</code>
           </li>
-          <li>Choose Dreamport.</li>
-          <li>Choose Authenticate.</li>
+          <li>Choose Dreamport</li>
+          <li>Choose Authenticate</li>
         </ol>
         <h2>claude.ai</h2>
         <ol>
-          <li>Go to Settings.</li>
-          <li>Open Connectors.</li>
-          <li>Choose Connect next to Dreamport.</li>
+          <li>Go to Settings</li>
+          <li>Open Connectors</li>
+          <li>Choose Connect next to Dreamport</li>
         </ol>
       </>
     );
