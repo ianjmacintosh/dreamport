@@ -285,10 +285,27 @@ function Login() {
 
   if (agentSignIn === "expired") {
     return (
-      <div className="form-shell">
-        <h1>This Sign-In Has Expired</h1>
-        <p>Go back to the agent you were connecting and connect it again.</p>
-      </div>
+      <>
+        <h1>This Page Has Expired</h1>
+        <p>
+          To protect your account, sign-in links for connecting an agent only
+          work for 10 minutes.
+        </p>
+        <p>
+          To get a new one, start connecting again from your agent, then use the
+          new link right away:
+        </p>
+        <ul>
+          <li>
+            <strong>Claude Code:</strong> run <code>/mcp</code>, choose
+            Dreamport, then choose Authenticate.
+          </li>
+          <li>
+            <strong>claude.ai:</strong> go to Settings, then Connectors, and
+            choose Connect next to Dreamport.
+          </li>
+        </ul>
+      </>
     );
   }
 
