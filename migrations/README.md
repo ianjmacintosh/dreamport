@@ -103,6 +103,11 @@ current on every write to the Draft, and a `before delete` trigger on
 Worksheet instances and checked Tasks first, so deleting a User who saved
 a version no longer fails on foreign keys. Not re-runnable.
 
+`0034_account_drop_issuer.sql` drops `account.issuer` and its unique index
+(issue #278). `0001` was generated for `better-auth@1.7.2`, which required
+them; 1.7.3 went back to matching an account on `providerId` and
+`accountId`, and the upgrade to 1.7.30 needs the database to match.
+
 ## Conventions
 
 - Files are named `NNNN_short_description.sql`, zero-padded, applied in order

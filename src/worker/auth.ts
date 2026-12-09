@@ -145,7 +145,7 @@ export function createAuth(env: WorkerEnv, deps: AuthDeps = {}) {
       // Account deletion (issue #26). `enabled` turns on `/delete-user` and
       // `/delete-user/callback`; supplying `sendDeleteAccountVerification`
       // makes the first call email a confirmation link instead of deleting
-      // straight away. Better Auth 1.7.2 skips the session-freshness check on
+      // straight away. Better Auth 1.7.30 skips the session-freshness check on
       // that branch (it `return`s before it), so a weeks-old rolling session
       // still starts the flow; the callback then requires the same
       // still-signed-in browser and a token bound to this user's id.
@@ -214,9 +214,10 @@ export function createAuth(env: WorkerEnv, deps: AuthDeps = {}) {
       },
     },
     plugins: [
-      // `better-auth` is pinned exactly in package.json: 1.7.2 verifies a
+      // `better-auth` is pinned exactly in package.json: 1.7.30 verifies a
       // submitted code before looking the User up (PR #10605), so `verify`
-      // can't be used to probe which emails exist. Any bump must keep that.
+      // can't be used to probe which emails exist. Any bump must keep that;
+      // `email-probing.worker.test.ts` checks it (#278).
       // Full reasoning in docs/adr/0002-better-auth-over-homegrown.md.
       emailOTP({
         // 6-digit numeric code, 60-minute life, 3 guesses then it is dead.

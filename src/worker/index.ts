@@ -589,7 +589,7 @@ export function createApp(deps: AppDeps = {}) {
    * The `/api/test/last-otp` route this used to sit beside is gone (#39):
    * every login spec now signs in through the `+e2e-test@` fixed-code
    * marker (see `auth.ts` `generateOTP`) instead of reading a code back
-   * through a hook. This route has no such alternative — Better Auth 1.7.2
+   * through a hook. This route has no such alternative — Better Auth 1.7.30
    * hardcodes the deletion callback token's generation (`update-user.mjs`),
    * with no `generateOTP`-equivalent hook to make it predictable for a
    * marker address, so there's nothing to swap it for (the same

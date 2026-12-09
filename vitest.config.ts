@@ -7,7 +7,7 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   test: {
     projects: ["./vitest.unit.config.ts", "./vitest.workers.config.ts"],
-    // Better Auth 1.7.2 turns a rejected email-OTP verification into a normal
+    // Better Auth 1.7.30 turns a rejected email-OTP verification into a normal
     // HTTP response — the Seam 1 tests assert the resulting 4xx and pass — but
     // routes that path through `AsyncLocalStorage.run()`, which returns the
     // already-rejected promise one microtask before the outer `.catch` adopts
@@ -51,7 +51,7 @@ export default defineConfig({
       // normal HTTP response. Scoped tight: only from `update-user.mjs` (where
       // both routes live), only the 302/404 it raises by design. Like the
       // clause above, this string-matches a compiled path inside `better-auth`
-      // — safe only because the version is pinned exactly (1.7.2, see
+      // — safe only because the version is pinned exactly (1.7.30, see
       // `package.json` / ADR-0002); revisit on any bump.
       const isHandledDeleteUserRejection =
         typeof e.errorStack === "string" &&

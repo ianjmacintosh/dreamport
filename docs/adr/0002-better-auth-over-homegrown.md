@@ -35,7 +35,7 @@ that would become ours to fix.
   ~10-second internal TTLs.
 - We are exposed to Better Auth's own bugs — e.g. the `emailOTP` user
   enumeration issues — so the version is pinned exactly (no `^`) in
-  `package.json`. The current pin is **`better-auth@1.7.2`**, which is well
+  `package.json`. The current pin is **`better-auth@1.7.30`** (#278), which is well
   past `1.6.26` where the verify-before-lookup fix (better-auth PR #10605)
   first shipped. Any bump must be checked to still include that fix before
   the `^`-less pin is moved.
