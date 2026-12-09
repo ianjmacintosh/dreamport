@@ -20,7 +20,13 @@ export const Route = createFileRoute("/_withFooter/consent")({
       throw redirect({ href: `/login${window.location.search}` });
     }
   },
-  loader: async () => ({ agent: await agentAsking() }),
+  // Nothing to approve (no agent in the URL, or one Dreamport doesn't know):
+  // there's nothing for the User to do here.
+  loader: async () => {
+    const agent = await agentAsking();
+    if (!agent) throw redirect({ to: "/app" });
+    return { agent };
+  },
   component: Consent,
 });
 
@@ -55,15 +61,6 @@ function Consent() {
       setError(ANSWER_FAILED);
       setAnswering(null);
     }
-  }
-
-  if (!agent) {
-    return (
-      <div className="form-shell">
-        <h1>Nothing to Connect</h1>
-        <p>{ANSWER_FAILED}</p>
-      </div>
-    );
   }
 
   return (
