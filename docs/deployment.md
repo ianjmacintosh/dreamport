@@ -382,6 +382,46 @@ Production gets the same two secrets, with live values, only once the
 live-readiness checklist is done (#229). The steps are in
 [Going live with payments](going-live.md).
 
+## Agents (MCP)
+
+An agent such as Claude Code connects to a User's account over MCP at
+`/mcp`, and signs in through OAuth, with Dreamport as the OAuth server
+([ADR-0019](adr/0019-agents-sign-in-with-oauth-via-better-auth-mcp.md),
+issue #278). The User signs in on Dreamport's own login page with the usual
+email code, then allows the agent on `/consent`.
+
+- **Where it's on.** `AGENTS_ENABLED` is `"true"` in `wrangler.jsonc`'s
+  `local`, `dev` and `staging` vars. Production doesn't set it, so there
+  `/mcp`, the discovery documents and every `/api/auth/oauth2/*` endpoint
+  answer 404. It stays that way until a User can see and disconnect their
+  agents (#279).
+- **Which agents.** Dreamport fetches an agent's client metadata document
+  only from `claude.ai` (`CLIENT_METADATA_HOSTS` in
+  `src/worker/agents.ts`), so Claude Code and claude.ai can connect and
+  nothing else can. Adding a host is a code change. There is no Dynamic
+  Client Registration.
+- **One origin, one resource.** Tokens name the exact origin they were
+  issued on (`<origin>/mcp`, issuer `<origin>/api/auth`), so a token from one
+  staging preview, or from local dev, doesn't work on another.
+- **Database.** Needs migration `0035_oauth_provider.sql`.
+
+To connect Claude Code:
+
+```sh
+# Local (npm run dev)
+claude mcp add --transport http dreamport http://localhost:5173/mcp
+
+# Staging: one preview's URL
+claude mcp add --transport http dreamport-staging \
+  https://<version>-dreamport-staging.bananasquad.workers.dev/mcp
+```
+
+Then in Claude Code, run `/mcp`, choose the server, and authenticate. The
+browser opens Dreamport's login page ("Sign In to Connect Claude Code"),
+then the consent page. After Allow, the agent's `whoami` tool says who it
+is signed in as. claude.ai connectors need a host reachable from the
+internet, so they work against staging but not local dev.
+
 ## Observability (Workers Logs)
 
 Configured in `wrangler.jsonc`, not the dashboard — a value toggled in the

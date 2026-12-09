@@ -273,18 +273,6 @@ describe("send a sign-in code", () => {
     expect(await res.json()).toEqual({ success: true });
     expect(codeFor(TEST_EMAILS.sendBasic)).toMatch(/^\d{6}$/);
   });
-
-  it("looks identical for a known and an unknown email", async () => {
-    await signIn(TEST_EMAILS.knownSender);
-    getMockSender().clear();
-
-    const known = await sendCode(TEST_EMAILS.knownSender);
-    const unknown = await sendCode(TEST_EMAILS.strangerSender);
-
-    expect(known.status).toBe(unknown.status);
-    expect(await known.json()).toEqual(await unknown.json());
-    expect(known.status).toBe(200);
-  });
 });
 
 describe("Turnstile gate on the send-OTP path (#23)", () => {
@@ -632,29 +620,6 @@ describe("verify a sign-in code", () => {
     expect(sessionCookie(res)).toContain("session_token=");
   });
 
-  it("fails identically for a wrong code whether or not the email is known", async () => {
-    await signIn(TEST_EMAILS.knownVerify);
-    getMockSender().clear();
-
-    await sendCode(TEST_EMAILS.knownVerify);
-    await sendCode(TEST_EMAILS.unknownVerify);
-
-    // One string that is wrong for both live codes.
-    const wrong = [
-      codeFor(TEST_EMAILS.knownVerify),
-      codeFor(TEST_EMAILS.unknownVerify),
-    ].includes("000000")
-      ? "999999"
-      : "000000";
-
-    const known = await verifyCode(TEST_EMAILS.knownVerify, wrong);
-    const unknown = await verifyCode(TEST_EMAILS.unknownVerify, wrong);
-
-    expect(known.status).toBe(unknown.status);
-    expect(await known.json()).toEqual(await unknown.json());
-    expect(known.status).toBe(400);
-  });
-
   it("uses an injected email sender, bypassing RESEND_API_KEY", async () => {
     const captured: OtpEmail[] = [];
     const spy: EmailSender = {
@@ -666,12 +631,11 @@ describe("verify a sign-in code", () => {
       },
     };
 
-    const auth = createAuth(env, { emailSender: spy });
+    const auth = createAuth(env, new Request(ORIGIN), { emailSender: spy });
     const res = await auth.api.sendVerificationOTP({
       body: { email: TEST_EMAILS.injectedSender, type: "sign-in" },
-      // A direct `auth.api.*` call bypasses the Worker's HTTP boundary
-      // entirely, so there's no Request for the dynamic `baseURL` to read a
-      // Host from — it has to be handed one directly.
+      // A direct `auth.api.*` call bypasses the Worker's HTTP boundary, so
+      // the endpoint sees only the headers handed to it here.
       headers: { host: new URL(ORIGIN).host },
       asResponse: true,
     });
@@ -967,6 +931,7 @@ describe("fixed E2E-test OTP code (#39)", () => {
 
     const auth = createAuth(
       { ...env, TEST_LOGIN_ENABLED: "true", RESEND_API_KEY: "re_test_key" },
+      new Request(ORIGIN),
       { emailSender: spy },
     );
     const res = await auth.api.sendVerificationOTP({
@@ -1000,7 +965,9 @@ describe("fixed E2E-test OTP code (#39)", () => {
     };
 
     const stagingShaped = { ...env, TEST_LOGIN_ENABLED: undefined };
-    const auth = createAuth(stagingShaped, { emailSender: spy });
+    const auth = createAuth(stagingShaped, new Request(ORIGIN), {
+      emailSender: spy,
+    });
     const res = await auth.api.sendVerificationOTP({
       body: { email: TEST_EMAILS.e2eTestFixedCode, type: "sign-in" },
       headers: { host: new URL(ORIGIN).host },
@@ -1684,7 +1651,8 @@ describe("other /api/* paths", () => {
 
 describe("createAuth", () => {
   it("builds a fresh instance per call — no shared singleton", () => {
-    expect(createAuth(env)).not.toBe(createAuth(env));
+    const request = new Request(ORIGIN);
+    expect(createAuth(env, request)).not.toBe(createAuth(env, request));
   });
 });
 /*

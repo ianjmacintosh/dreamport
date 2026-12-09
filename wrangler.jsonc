@@ -84,6 +84,8 @@
         "TEST_LOGIN_ENABLED": "true",
         // See "local" below.
         "GUIDE_EMAILS": "delivered+guide+e2e-test@resend.dev",
+        // See "local" below.
+        "AGENTS_ENABLED": "true",
       },
       "d1_databases": [
         {
@@ -100,6 +102,8 @@
         "TEST_LOGIN_ENABLED": "true",
         // See "local" below.
         "GUIDE_EMAILS": "delivered+guide+e2e-test@resend.dev",
+        // See "local" below.
+        "AGENTS_ENABLED": "true",
       },
       "d1_databases": [
         {
@@ -129,6 +133,10 @@
         // Production has no GUIDE_EMAILS here: it's a dashboard secret there,
         // and an env can't have a var and a secret of the same name.
         "GUIDE_EMAILS": "delivered+guide+e2e-test@resend.dev",
+        // Agents can connect over OAuth and `/mcp` (#278, docs/adr/0019).
+        // Absent from production until a User can see and disconnect their
+        // agents (#279).
+        "AGENTS_ENABLED": "true",
       },
       "d1_databases": [
         {

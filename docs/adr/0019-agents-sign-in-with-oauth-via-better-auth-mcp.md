@@ -74,3 +74,20 @@ for that agent. That cuts a disconnected agent off at once.
   official TypeScript SDK v2 (`@modelcontextprotocol/server`).
 - Agents stay off in production until the User can see and disconnect them
   (#279).
+
+## As built (#278)
+
+- `createAuth` takes the request and gives Better Auth a fixed base URL
+  built from its origin, for hosts on `ALLOWED_HOSTS` only. `requireMcpAuth`
+  can't resolve a dynamic base URL, and this way the issuer
+  (`<origin>/api/auth`) and the resource (`<origin>/mcp`) always agree, on
+  every environment and staging preview.
+- The scopes are `dreamport` and `offline_access`. `offline_access` is how a
+  client asks for a refresh token and grants nothing in Dreamport.
+- The authorization server's metadata is at
+  `/.well-known/oauth-authorization-server/api/auth`, where RFC 8414 puts it
+  for an issuer with a path, not at the bare `/.well-known/…` address.
+- `legacy: "reject"` holds up: Claude Code 2.1.337 opens with the
+  2026-07-28 `server/discover`.
+- Agents are off in production through `AGENTS_ENABLED`, which only
+  `local`, `dev` and `staging` set.

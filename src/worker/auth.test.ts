@@ -10,7 +10,9 @@ describe("createAuth", () => {
   it("throws when BETTER_AUTH_SECRET is missing rather than using a default", () => {
     const env = {} as unknown as WorkerEnv;
 
-    expect(() => createAuth(env)).toThrow(/BETTER_AUTH_SECRET is not set/);
+    expect(() =>
+      createAuth(env, new Request("https://dreamport.test")),
+    ).toThrow(/BETTER_AUTH_SECRET is not set/);
   });
 });
 

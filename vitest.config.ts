@@ -7,7 +7,7 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   test: {
     projects: ["./vitest.unit.config.ts", "./vitest.workers.config.ts"],
-    // Better Auth 1.7.2 turns a rejected email-OTP verification into a normal
+    // Better Auth 1.7.30 turns a rejected email-OTP verification into a normal
     // HTTP response — the Seam 1 tests assert the resulting 4xx and pass — but
     // routes that path through `AsyncLocalStorage.run()`, which returns the
     // already-rejected promise one microtask before the outer `.catch` adopts
@@ -51,7 +51,7 @@ export default defineConfig({
       // normal HTTP response. Scoped tight: only from `update-user.mjs` (where
       // both routes live), only the 302/404 it raises by design. Like the
       // clause above, this string-matches a compiled path inside `better-auth`
-      // — safe only because the version is pinned exactly (1.7.2, see
+      // — safe only because the version is pinned exactly (1.7.30, see
       // `package.json` / ADR-0002); revisit on any bump.
       const isHandledDeleteUserRejection =
         typeof e.errorStack === "string" &&
@@ -59,6 +59,20 @@ export default defineConfig({
         (e.statusCode === 302 || e.statusCode === 404);
 
       if (isHandledDeleteUserRejection) return false;
+
+      // Agents (#278): the OAuth provider answers a refused authorization, a
+      // refused client and a missing token the same way, with a thrown
+      // `APIError` that becomes a 302, 400 or 401. The `/mcp` and discovery
+      // Seam 1 cases assert each as a normal HTTP response. Scoped to errors
+      // thrown inside `@better-auth/oauth-provider` or `@better-auth/cimd`,
+      // both pinned exactly at 1.7.30 alongside `better-auth`.
+      const isHandledOAuthProviderRejection =
+        e.name === "APIError" &&
+        typeof e.errorStack === "string" &&
+        /@better-auth\/(oauth-provider|cimd)\/dist\//.test(e.errorStack) &&
+        (e.statusCode === 302 || e.statusCode === 400 || e.statusCode === 401);
+
+      if (isHandledOAuthProviderRejection) return false;
     },
   },
 });
