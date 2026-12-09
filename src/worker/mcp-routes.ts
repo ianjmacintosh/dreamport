@@ -6,12 +6,9 @@ import { AGENT_SCOPE, agentsEnabled, MCP_PATH, requestOrigin } from "./agents";
 import { createAuth } from "./auth";
 import type { WorkerEnv } from "./env";
 
-/**
- * The MCP server agents call (#278, docs/adr/0019), and the documents they
- * discover it and its authorization server from. Mounted outside `/api/*`, so
- * the Origin check there doesn't apply: agents send no `Origin`. Each request
- * proves itself with an access token instead.
- */
+// The MCP server agents call (#278, docs/adr/0019), and the documents they
+// discover it and its authorization server from. Mounted outside `/api/*`, so
+// the Origin check there doesn't apply: agents send no `Origin`.
 
 type AgentContext = Context<{ Bindings: WorkerEnv }>;
 

@@ -6,10 +6,8 @@ import { jwt } from "better-auth/plugins";
 import type { WorkerEnv } from "./env";
 import { ALLOWED_HOSTS, hostnameInList } from "./trusted-origins";
 
-/**
- * Agents connecting to Dreamport over OAuth and MCP (#278,
- * docs/adr/0019-agents-sign-in-with-oauth-via-better-auth-mcp.md).
- */
+// Agents connecting to Dreamport over OAuth and MCP (#278,
+// docs/adr/0019-agents-sign-in-with-oauth-via-better-auth-mcp.md).
 
 export const MCP_PATH = "/mcp";
 
