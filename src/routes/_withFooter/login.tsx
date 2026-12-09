@@ -293,18 +293,22 @@ function Login() {
         </p>
         <p>
           To get a new one, start connecting again from your agent, then use the
-          new link right away:
+          new link right away.
         </p>
-        <ul>
+        <h2>Claude Code</h2>
+        <ol>
           <li>
-            <strong>Claude Code:</strong> run <code>/mcp</code>, choose
-            Dreamport, then choose Authenticate.
+            Run <code>/mcp</code>.
           </li>
-          <li>
-            <strong>claude.ai:</strong> go to Settings, then Connectors, and
-            choose Connect next to Dreamport.
-          </li>
-        </ul>
+          <li>Choose Dreamport.</li>
+          <li>Choose Authenticate.</li>
+        </ol>
+        <h2>claude.ai</h2>
+        <ol>
+          <li>Go to Settings.</li>
+          <li>Open Connectors.</li>
+          <li>Choose Connect next to Dreamport.</li>
+        </ol>
       </>
     );
   }
