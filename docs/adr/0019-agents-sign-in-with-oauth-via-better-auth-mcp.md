@@ -94,10 +94,13 @@ for that agent. That cuts a disconnected agent off at once.
 
 ## As built (#279)
 
-- Settings lists the agents (one per consent) and ends one with `DELETE
-/api/agents/:id`, which deletes the consent and the agent's access and
+- Settings lists the agents with access: a consent plus a refresh token
+  that's neither revoked nor expired. A consent left without one (the agent
+  signed itself out, or went 30 days unused) is deleted as the list loads,
+  so that agent has to ask the User again. Revoke Now
+  (`DELETE /api/agents/:id`) deletes the consent and the agent's access and
   refresh tokens.
 - `/mcp` checks the consent after `requireMcpAuth` verifies the token, keyed
-  on the token's `sub` and `client_id` (or `azp`). A disconnected agent gets
-  the 401 an expired token gets, so it goes back through sign-in.
+  on the token's `sub` and `client_id` (or `azp`). A revoked agent gets the
+  401 an expired token gets, so it goes back through sign-in.
 - Agents are on in production too.

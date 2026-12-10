@@ -115,10 +115,19 @@ function Settings() {
   );
 }
 
-/** "December 9, 2026 at 1:12 PM", in the browser's own locale. */
+/**
+ * "December 9, 2026 at 1:12 PM GMT-3": the browser's own locale and time
+ * zone, named, since a session may have been used from somewhere else.
+ * Spelled out field by field because `dateStyle` / `timeStyle` can't be
+ * combined with `timeZoneName`.
+ */
 const DATE_TIME = new Intl.DateTimeFormat(undefined, {
-  dateStyle: "long",
-  timeStyle: "short",
+  year: "numeric",
+  month: "long",
+  day: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+  timeZoneName: "short",
 });
 
 function When({ iso }: { iso: string }) {
@@ -204,14 +213,16 @@ function EndButton({
 interface ConnectedAgent {
   id: string;
   name: string;
-  connectedAt: string;
+  lastActiveAt: string;
 }
 
 /**
- * The agents acting for the User (#279), with Disconnect on each, and the
- * steps to connect Claude Code in a `Dialog` from beside the heading. Comes
- * before Sessions, so the button isn't read as one more row action of the
- * list above it (picked on branch `279-prototype-agents`).
+ * The agents with access to the User's account (#279), with Revoke Now on
+ * each, and the steps to connect Claude Code in a `Dialog` from beside the
+ * heading. Comes before Sessions, so the button isn't read as one more row
+ * action of the list above it (picked on branch `279-prototype-agents`).
+ * An agent unused for 30 days loses its access on its own: that's Better
+ * Auth's default refresh-token lifetime, `refreshTokenExpiresIn`.
  */
 function Agents() {
   const { rows, pending, error, end } = useEndableList<ConnectedAgent>(
@@ -223,13 +234,13 @@ function Agents() {
   return (
     <>
       <div className="heading-row">
-        <h2>Agents</h2>
+        <h2>Authorized Agents</h2>
         <Button variant="secondary" onClick={() => setOpen(true)}>
           Connect Claude Code
         </Button>
       </div>
       <p>Agents that can read and change your Dreamport data for you.</p>
-      {rows?.length === 0 && <p>No agents connected.</p>}
+      {rows?.length === 0 && <p>No authorized agents.</p>}
       {rows && rows.length > 0 && (
         <ul className="list">
           {rows.map((agent) => (
@@ -238,13 +249,17 @@ function Agents() {
                 <strong>{agent.name}</strong>
                 <br />
                 <span className="text-sm">
-                  Connected <When iso={agent.connectedAt} />
+                  Last active: <When iso={agent.lastActiveAt} />
+                </span>
+                <br />
+                <span className="text-sm">
+                  Auto-expires after 30 days of inactivity
                 </span>
               </span>
               <span className="list-row-action">
                 <EndButton
-                  label="Disconnect"
-                  pendingLabel="Disconnecting…"
+                  label="Revoke Now"
+                  pendingLabel="Revoking…"
                   pending={pending.includes(agent.id)}
                   onClick={() => void end(agent.id)}
                 />

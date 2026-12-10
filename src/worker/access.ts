@@ -1,5 +1,5 @@
 /**
- * What can act as a User (#279): the agents they've connected over OAuth
+ * What can act as a User (#279): the agents they've authorized over OAuth
  * (docs/adr/0019) and the browsers they're signed in on. Settings lists both
  * and ends either one.
  */
@@ -11,35 +11,88 @@ export interface ConnectedAgent {
   /** The consent's id: one per agent the User has allowed. */
   id: string;
   name: string;
-  connectedAt: string;
+  /** When it last got fresh tokens: about hourly while it's in use. */
+  lastActiveAt: string;
 }
 
+/** How long an access token lasts: Better Auth's default, `accessTokenExpiresIn`. */
+const ACCESS_TOKEN_LIFETIME_MS = 60 * 60 * 1000;
+
+/**
+ * The agents that still have access to the User's account (#279). An agent
+ * has access while it holds a refresh token that's neither revoked nor
+ * expired (or, for one that never asked for a refresh token, for its first
+ * access token's hour). An agent that signed itself out, or went unused until
+ * its refresh token expired, has given up its access: its consent is deleted
+ * here, so it has to ask the User again, the way Google drops an app that
+ * revokes its own token.
+ */
 export async function listAgents(
   db: D1Database,
   userId: string,
+  now = new Date(),
 ): Promise<ConnectedAgent[]> {
-  const { results } = await db
-    .prepare(
-      `SELECT "oauthConsent"."id", "oauthClient"."name", "oauthConsent"."createdAt"
-       FROM "oauthConsent"
-       JOIN "oauthClient" ON "oauthClient"."clientId" = "oauthConsent"."clientId"
-       WHERE "oauthConsent"."userId" = ?
-       ORDER BY "oauthConsent"."createdAt" ASC`,
-    )
-    .bind(userId)
-    .all<{ id: string; name: string | null; createdAt: string | number }>();
-  return results.map((r) => ({
-    id: r.id,
-    name: r.name ?? "An agent",
-    connectedAt: toIso(r.createdAt),
-  }));
+  const [consents, tokens] = await Promise.all([
+    db
+      .prepare(
+        `SELECT "oauthConsent"."id", "oauthConsent"."clientId", "oauthClient"."name", "oauthConsent"."updatedAt"
+         FROM "oauthConsent"
+         JOIN "oauthClient" ON "oauthClient"."clientId" = "oauthConsent"."clientId"
+         WHERE "oauthConsent"."userId" = ?
+         ORDER BY "oauthConsent"."createdAt" ASC`,
+      )
+      .bind(userId)
+      .all<{
+        id: string;
+        clientId: string;
+        name: string | null;
+        updatedAt: string | number;
+      }>(),
+    db
+      .prepare(
+        'SELECT "clientId", "createdAt", "expiresAt", "revoked" FROM "oauthRefreshToken" WHERE "userId" = ?',
+      )
+      .bind(userId)
+      .all<{
+        clientId: string;
+        createdAt: string | number;
+        expiresAt: string | number;
+        revoked: string | number | null;
+      }>(),
+  ]);
+
+  const agents: ConnectedAgent[] = [];
+  for (const consent of consents.results) {
+    const own = tokens.results.filter((t) => t.clientId === consent.clientId);
+    const live = own.filter(
+      (t) => t.revoked === null && new Date(t.expiresAt) > now,
+    );
+    const consentedAt = new Date(consent.updatedAt);
+    const stillInFirstHour =
+      own.length === 0 &&
+      now.getTime() - consentedAt.getTime() < ACCESS_TOKEN_LIFETIME_MS;
+    if (live.length === 0 && !stillInFirstHour) {
+      await revokeAgent(db, userId, consent.id);
+      continue;
+    }
+    const lastActive = Math.max(
+      consentedAt.getTime(),
+      ...own.map((t) => new Date(t.createdAt).getTime()),
+    );
+    agents.push({
+      id: consent.id,
+      name: consent.name ?? "An agent",
+      lastActiveAt: new Date(lastActive).toISOString(),
+    });
+  }
+  return agents;
 }
 
 /**
  * Takes back the User's consent for one agent and every token it holds, so
  * it has to sign in again. `false` when the User has no such consent.
  */
-export async function disconnectAgent(
+export async function revokeAgent(
   db: D1Database,
   userId: string,
   consentId: string,

@@ -466,7 +466,29 @@ function refresh(refreshToken: string) {
 interface ListedAgent {
   id: string;
   name: string;
-  connectedAt: string;
+  lastActiveAt: string;
+}
+
+/** An agent signing itself out: RFC 7009 revocation of its refresh token. */
+function revokeOwnToken(refreshToken: string) {
+  return call("/api/auth/oauth2/revoke", {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      token: refreshToken,
+      token_type_hint: "refresh_token",
+      client_id: CLIENT_ID,
+    }),
+  });
+}
+
+async function consentsFor(email: string) {
+  const row = await env.DB.prepare(
+    'SELECT COUNT(*) AS n FROM "oauthConsent" JOIN "user" ON "user"."id" = "oauthConsent"."userId" WHERE "user"."email" = ?',
+  )
+    .bind(email)
+    .first<{ n: number }>();
+  return row!.n;
 }
 
 describe("connected agents (#279)", () => {
@@ -481,7 +503,7 @@ describe("connected agents (#279)", () => {
     }
   });
 
-  it("lists the User's agent by name", async () => {
+  it("lists the User's agent by name, with when it was last active", async () => {
     const carol = await connect(TEST_EMAILS.agentCarol);
 
     const res = await agentsApi(carol.cookie);
@@ -490,7 +512,43 @@ describe("connected agents (#279)", () => {
     const { agents } = (await res.json()) as { agents: ListedAgent[] };
     expect(agents).toHaveLength(1);
     expect(agents[0].name).toBe("Claude Code");
-    expect(Number.isNaN(Date.parse(agents[0].connectedAt))).toBe(false);
+    expect(Number.isNaN(Date.parse(agents[0].lastActiveAt))).toBe(false);
+  });
+
+  it("drops an agent that signed itself out, and asks the User again next time", async () => {
+    const carol = await connect(TEST_EMAILS.agentCarol);
+    expect((await revokeOwnToken(carol.refreshToken)).ok).toBe(true);
+
+    const { agents } = (await (await agentsApi(carol.cookie)).json()) as {
+      agents: ListedAgent[];
+    };
+
+    expect(agents).toEqual([]);
+    expect(await consentsFor(TEST_EMAILS.agentCarol)).toBe(0);
+    // connect() expects the consent page, which an existing consent skips.
+    await connect(TEST_EMAILS.agentCarol);
+  });
+
+  it("drops an agent left unused until its access lapsed", async () => {
+    const carol = await connect(TEST_EMAILS.agentCarol);
+    const longAgo = new Date(
+      Date.now() - 31 * 24 * 60 * 60 * 1000,
+    ).toISOString();
+    await env.DB.prepare('UPDATE "oauthRefreshToken" SET "expiresAt" = ?')
+      .bind(longAgo)
+      .run();
+    await env.DB.prepare(
+      'UPDATE "oauthConsent" SET "createdAt" = ?, "updatedAt" = ?',
+    )
+      .bind(longAgo, longAgo)
+      .run();
+
+    const { agents } = (await (await agentsApi(carol.cookie)).json()) as {
+      agents: ListedAgent[];
+    };
+
+    expect(agents).toEqual([]);
+    expect(await consentsFor(TEST_EMAILS.agentCarol)).toBe(0);
   });
 
   it("cuts a disconnected agent off at once, though its token hasn't expired", async () => {

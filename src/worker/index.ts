@@ -30,12 +30,7 @@ import {
   WELL_KNOWN_PATHS,
   wellKnown,
 } from "./mcp-routes";
-import {
-  disconnectAgent,
-  endSession,
-  listAgents,
-  listSessions,
-} from "./access";
+import { revokeAgent, endSession, listAgents, listSessions } from "./access";
 import { productRoutes } from "./product-routes";
 import { pathRoutes, versionNumber } from "./path-routes";
 import {
@@ -332,8 +327,8 @@ export function createApp(deps: AppDeps = {}) {
   });
 
   /**
-   * What can act as the User (#279), for Settings: the agents they've
-   * connected and the browsers they're signed in on. Ending either one is
+   * What can act as the User (#279), for Settings: the agents with access
+   * and the browsers they're signed in on. Ending either one is
    * scoped to the User's own rows, so another User's id answers 404.
    */
   app.get("/api/agents", async (c) => {
@@ -345,7 +340,7 @@ export function createApp(deps: AppDeps = {}) {
   app.delete("/api/agents/:agentId", async (c) => {
     const session = await currentSession(c);
     if (!session) return c.json({ error: "Not signed in" }, 401);
-    const found = await disconnectAgent(
+    const found = await revokeAgent(
       c.env.DB,
       session.user.id,
       c.req.param("agentId"),

@@ -394,10 +394,13 @@ email code, then allows the agent on `/consent`.
   environment's vars in `wrangler.jsonc`. Without it, `/mcp`, the discovery
   documents and every `/api/auth/oauth2/*` endpoint answer 404. Production
   turned it on with #279, once a User could see and disconnect their agents.
-- **Disconnecting.** Settings lists the User's agents and browser sessions
-  (#279). Disconnect deletes the agent's consent and its tokens, and every
-  `/mcp` request checks that the consent still exists, so the agent's
-  unexpired access token stops working at once. Log Out on another session
+- **Revoking.** Settings lists the User's authorized agents and browser
+  sessions (#279). An agent is listed while it holds a live refresh token
+  (30 days, renewed each time it refreshes); one that revoked its own token
+  or lapsed has its consent deleted when the list loads. Revoke Now deletes
+  the consent and the agent's tokens, and every `/mcp` request checks that
+  the consent still exists, so the agent's unexpired access token stops
+  working at once. Log Out on another session
   deletes its row, but that browser keeps working for up to 5 minutes on its
   session cookie cache (ADR 0020).
 - **Which agents.** Dreamport fetches an agent's client metadata document
