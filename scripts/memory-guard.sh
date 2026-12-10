@@ -19,11 +19,14 @@
 #
 # Then it refuses to start the command if MemAvailable is under
 # DREAMPORT_MIN_MEM_MB (default 1536), and says what's using memory.
-# DREAMPORT_SKIP_MEMORY_GUARD=1 skips both steps.
+# DREAMPORT_SKIP_MEMORY_GUARD=1 skips both steps, and so does CI: GitHub
+# Actions and Cloudflare's Workers Builds (whose Build command runs `npm run
+# build` for every deploy) are machines of their own, and a refusal there
+# would fail a deploy over memory nobody else is using.
 
 set -uo pipefail
 
-if [[ "${DREAMPORT_SKIP_MEMORY_GUARD:-}" == "1" || ! -r /proc/meminfo ]]; then
+if [[ "${DREAMPORT_SKIP_MEMORY_GUARD:-}" == "1" || -n "${CI:-}" || -n "${WORKERS_CI:-}" || ! -r /proc/meminfo ]]; then
   exec "$@"
 fi
 
