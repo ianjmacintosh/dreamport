@@ -8,12 +8,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TEST_EMAILS } from "../../test/emails";
 import { getMockSender } from "./email/sender";
 import type { WorkerEnv } from "./env";
-import { createIdea } from "./ideas";
+import { createIdea, listIdeas } from "./ideas";
 import { createApp } from "./index";
-import { startJourney } from "./journeys";
+import {
+  journeyState,
+  loadJourney,
+  saveAnswers,
+  startJourney,
+  worksheetState,
+} from "./journeys";
 import { addVersion, getVersion } from "./paths";
 import { createProduct, getProduct } from "./products";
-import { listTags, setIdeaTags } from "./tags";
+import { listTags, listTagsByIdea, setIdeaTags } from "./tags";
 
 /**
  * Agents connecting over OAuth and `/mcp` (#278, docs/adr/0019). Every case
@@ -507,17 +513,19 @@ async function consentsFor(email: string) {
   return row!.n;
 }
 
+/** Consents outlive a test: a second connect would skip the consent page. */
+async function forgetAgents() {
+  for (const table of [
+    "oauthAccessToken",
+    "oauthRefreshToken",
+    "oauthConsent",
+  ]) {
+    await env.DB.prepare(`DELETE FROM "${table}"`).run();
+  }
+}
+
 describe("connected agents (#279)", () => {
-  // Consents outlive a test: a second connect would skip the consent page.
-  beforeEach(async () => {
-    for (const table of [
-      "oauthAccessToken",
-      "oauthRefreshToken",
-      "oauthConsent",
-    ]) {
-      await env.DB.prepare(`DELETE FROM "${table}"`).run();
-    }
-  });
+  beforeEach(forgetAgents);
 
   it("lists the User's agent by name, with when it was last active", async () => {
     const carol = await connect(TEST_EMAILS.agentCarol);
@@ -614,122 +622,108 @@ describe("connected agents (#279)", () => {
   });
 });
 
+async function userIdOf(email: string): Promise<string> {
+  const row = await env.DB.prepare('SELECT "id" FROM "user" WHERE "email" = ?')
+    .bind(email)
+    .first<{ id: string }>();
+  if (!row) throw new Error(`no User ${email}`);
+  return row.id;
+}
+
+async function productOf(userId: string, name: string) {
+  const { id } = await createProduct(env.DB, userId, name);
+  const product = await getProduct(env.DB, userId, id);
+  if (!product) throw new Error("the Product just made isn't there");
+  return product;
+}
+
+/**
+ * A Path of `userId`'s own with one published, Open version holding one
+ * Milestone and one Task. Raw SQL, like `paths.worker.test.ts`.
+ */
+async function pathOf(userId: string, name: string) {
+  const id = crypto.randomUUID();
+  const versionId = crypto.randomUUID();
+  const milestoneId = crypto.randomUUID();
+  const taskId = crypto.randomUUID();
+  const now = new Date().toISOString();
+  await env.DB.batch([
+    env.DB.prepare(
+      'INSERT INTO "paths" ("id", "userId", "createdAt") VALUES (?, ?, ?)',
+    ).bind(id, userId, now),
+    env.DB.prepare(
+      'INSERT INTO "path_versions" ("id", "pathId", "number", "name", "description", "savedAt", "published") VALUES (?, ?, 1, ?, ?, ?, 1)',
+    ).bind(versionId, id, name, `About ${name}`, now),
+    env.DB.prepare(
+      'INSERT INTO "milestones" ("id", "versionId", "position", "name", "description", "doneWhen", "outcome") VALUES (?, ?, 1, ?, ?, ?, ?)',
+    ).bind(
+      milestoneId,
+      versionId,
+      `${name} Milestone`,
+      "Do the thing.",
+      "The thing is done.",
+      "A done thing",
+    ),
+    env.DB.prepare('INSERT INTO "tasks" ("id", "title") VALUES (?, ?)').bind(
+      taskId,
+      `${name} Task`,
+    ),
+    env.DB.prepare(
+      'INSERT INTO "milestone_tasks" ("milestoneId", "taskId", "position") VALUES (?, ?, 1)',
+    ).bind(milestoneId, taskId),
+  ]);
+  const version = await getVersion(env.DB, userId, versionId);
+  if (!version) throw new Error("the version just made isn't there");
+  return { id, version, taskId };
+}
+
+async function json<T>(
+  accessToken: string,
+  name: string,
+  args: Record<string, unknown> = {},
+): Promise<T> {
+  const { text, isError } = await callTool(accessToken, name, args);
+  expect(isError, text).toBe(false);
+  return JSON.parse(text) as T;
+}
+
+/** Alice and Bob, each connected, with a Product, an Idea, a Path of their own and a Journey. */
+async function aliceAndBob() {
+  const suffix = crypto.randomUUID().slice(0, 8);
+  const alice = await connect(TEST_EMAILS.agentAlice);
+  const bob = await connect(TEST_EMAILS.agentBob);
+  const aliceId = await userIdOf(TEST_EMAILS.agentAlice);
+  const bobId = await userIdOf(TEST_EMAILS.agentBob);
+
+  const [tag] = await listTags(env.DB);
+  const aliceProduct = await productOf(aliceId, `Alice's bakery ${suffix}`);
+  const aliceIdea = await createIdea(env.DB, aliceProduct, "Sourdough club");
+  await setIdeaTags(env.DB, aliceProduct, aliceIdea.id, [tag]);
+  const dreamSequence = await getVersion(env.DB, aliceId, "starter");
+  if (!dreamSequence) throw new Error("Dream Sequence is not seeded");
+  const aliceJourney = await startJourney(env.DB, aliceProduct, dreamSequence);
+  const alicePath = await pathOf(aliceId, `Alice's Path ${suffix}`);
+
+  const bobProduct = await productOf(bobId, `Bob's secret ${suffix}`);
+  const bobIdea = await createIdea(env.DB, bobProduct, `Bob's idea ${suffix}`);
+  const bobPath = await pathOf(bobId, `Bob's Path ${suffix}`);
+  const bobJourney = await startJourney(env.DB, bobProduct, bobPath.version);
+  const bobUnadded = await pathOf(bobId, `Bob's other Path ${suffix}`);
+
+  return {
+    alice: { ...alice, product: aliceProduct, idea: aliceIdea, tag },
+    aliceJourney,
+    alicePath,
+    bob: { ...bob, product: bobProduct, idea: bobIdea },
+    aliceId,
+    bobPath,
+    bobJourney,
+    bobUnadded,
+  };
+}
+
 describe("reading the User's data (#274)", () => {
-  beforeEach(async () => {
-    for (const table of [
-      "oauthAccessToken",
-      "oauthRefreshToken",
-      "oauthConsent",
-    ]) {
-      await env.DB.prepare(`DELETE FROM "${table}"`).run();
-    }
-  });
-
-  async function userIdOf(email: string): Promise<string> {
-    const row = await env.DB.prepare(
-      'SELECT "id" FROM "user" WHERE "email" = ?',
-    )
-      .bind(email)
-      .first<{ id: string }>();
-    if (!row) throw new Error(`no User ${email}`);
-    return row.id;
-  }
-
-  async function productOf(userId: string, name: string) {
-    const { id } = await createProduct(env.DB, userId, name);
-    const product = await getProduct(env.DB, userId, id);
-    if (!product) throw new Error("the Product just made isn't there");
-    return product;
-  }
-
-  /**
-   * A Path of `userId`'s own with one published, Open version holding one
-   * Milestone and one Task. Raw SQL, like `paths.worker.test.ts`.
-   */
-  async function pathOf(userId: string, name: string) {
-    const id = crypto.randomUUID();
-    const versionId = crypto.randomUUID();
-    const milestoneId = crypto.randomUUID();
-    const taskId = crypto.randomUUID();
-    const now = new Date().toISOString();
-    await env.DB.batch([
-      env.DB.prepare(
-        'INSERT INTO "paths" ("id", "userId", "createdAt") VALUES (?, ?, ?)',
-      ).bind(id, userId, now),
-      env.DB.prepare(
-        'INSERT INTO "path_versions" ("id", "pathId", "number", "name", "description", "savedAt", "published") VALUES (?, ?, 1, ?, ?, ?, 1)',
-      ).bind(versionId, id, name, `About ${name}`, now),
-      env.DB.prepare(
-        'INSERT INTO "milestones" ("id", "versionId", "position", "name", "description", "doneWhen", "outcome") VALUES (?, ?, 1, ?, ?, ?, ?)',
-      ).bind(
-        milestoneId,
-        versionId,
-        `${name} Milestone`,
-        "Do the thing.",
-        "The thing is done.",
-        "A done thing",
-      ),
-      env.DB.prepare('INSERT INTO "tasks" ("id", "title") VALUES (?, ?)').bind(
-        taskId,
-        `${name} Task`,
-      ),
-      env.DB.prepare(
-        'INSERT INTO "milestone_tasks" ("milestoneId", "taskId", "position") VALUES (?, ?, 1)',
-      ).bind(milestoneId, taskId),
-    ]);
-    const version = await getVersion(env.DB, userId, versionId);
-    if (!version) throw new Error("the version just made isn't there");
-    return { id, version };
-  }
-
-  async function json<T>(
-    accessToken: string,
-    name: string,
-    args: Record<string, unknown> = {},
-  ): Promise<T> {
-    const { text, isError } = await callTool(accessToken, name, args);
-    expect(isError, text).toBe(false);
-    return JSON.parse(text) as T;
-  }
-
-  /** Alice and Bob, each connected, with a Product, an Idea, a Path of their own and a Journey. */
-  async function aliceAndBob() {
-    const suffix = crypto.randomUUID().slice(0, 8);
-    const alice = await connect(TEST_EMAILS.agentAlice);
-    const bob = await connect(TEST_EMAILS.agentBob);
-    const aliceId = await userIdOf(TEST_EMAILS.agentAlice);
-    const bobId = await userIdOf(TEST_EMAILS.agentBob);
-
-    const [tag] = await listTags(env.DB);
-    const aliceProduct = await productOf(aliceId, `Alice's bakery ${suffix}`);
-    const aliceIdea = await createIdea(env.DB, aliceProduct, "Sourdough club");
-    await setIdeaTags(env.DB, aliceProduct, aliceIdea.id, [tag]);
-    const dreamSequence = await getVersion(env.DB, aliceId, "starter");
-    if (!dreamSequence) throw new Error("Dream Sequence is not seeded");
-    const aliceJourney = await startJourney(
-      env.DB,
-      aliceProduct,
-      dreamSequence,
-    );
-    const alicePath = await pathOf(aliceId, `Alice's Path ${suffix}`);
-
-    const bobProduct = await productOf(bobId, `Bob's secret ${suffix}`);
-    await createIdea(env.DB, bobProduct, `Bob's idea ${suffix}`);
-    const bobPath = await pathOf(bobId, `Bob's Path ${suffix}`);
-    const bobJourney = await startJourney(env.DB, bobProduct, bobPath.version);
-    const bobUnadded = await pathOf(bobId, `Bob's other Path ${suffix}`);
-
-    return {
-      alice: { ...alice, product: aliceProduct, idea: aliceIdea, tag },
-      aliceJourney,
-      alicePath,
-      bob: { ...bob, product: bobProduct },
-      aliceId,
-      bobPath,
-      bobJourney,
-      bobUnadded,
-    };
-  }
+  beforeEach(forgetAgents);
 
   it("lists the User's Products and nobody else's", async () => {
     const { alice, bob } = await aliceAndBob();
@@ -862,5 +856,284 @@ describe("reading the User's data (#274)", () => {
       expect(result.text).not.toContain(bob.product.name);
       expect(result.text).not.toContain(bobPath.version.name);
     }
+  });
+});
+
+/** What the app's own pages read: a signed-in browser's GET under a Product. */
+async function dashboard<T>(
+  cookie: string,
+  productId: string,
+  path: string,
+): Promise<T> {
+  const res = await call(`/api/products/${productId}${path}`, {
+    headers: { cookie },
+  });
+  expect(res.status).toBe(200);
+  return (await res.json()) as T;
+}
+
+type JourneyPage = {
+  journey: { currentMilestoneId: string };
+  path: { milestones: { id: string }[] };
+  tasks: { id: string; done: boolean }[];
+};
+type IdeasPage = { ideas: { id: string; name: string; tags: string[] }[] };
+type WorksheetPage = { answers: Record<string, string> };
+
+describe("changing the User's data (#275)", () => {
+  beforeEach(forgetAgents);
+
+  it("Advances and Returns a Journey, and the Journey page shows where it stands", async () => {
+    const { alice, aliceJourney } = await aliceAndBob();
+    const journey = {
+      productId: alice.product.id,
+      journeyId: aliceJourney.journeyId,
+    };
+    const page = () =>
+      dashboard<JourneyPage>(
+        alice.cookie,
+        alice.product.id,
+        `/journeys/${aliceJourney.journeyId}`,
+      );
+    const [first, second] = (await page()).path.milestones;
+
+    await json(alice.accessToken, "advance_journey", journey);
+    expect((await page()).journey.currentMilestoneId).toBe(second.id);
+
+    await json(alice.accessToken, "return_journey", journey);
+    expect((await page()).journey.currentMilestoneId).toBe(first.id);
+  });
+
+  it("checks a Task off and unchecks it", async () => {
+    const { alice, aliceJourney } = await aliceAndBob();
+    const page = () =>
+      dashboard<JourneyPage>(
+        alice.cookie,
+        alice.product.id,
+        `/journeys/${aliceJourney.journeyId}`,
+      );
+    const [task] = (await page()).tasks;
+    const setDone = (done: boolean) =>
+      json(alice.accessToken, "set_task_done", {
+        productId: alice.product.id,
+        journeyId: aliceJourney.journeyId,
+        taskId: task.id,
+        done,
+      });
+
+    await setDone(true);
+    expect((await page()).tasks.find((t) => t.id === task.id)?.done).toBe(true);
+
+    await setDone(false);
+    expect((await page()).tasks.find((t) => t.id === task.id)?.done).toBe(
+      false,
+    );
+  });
+
+  it("fills in only the Worksheet fields named, clears one given as blank, and saves nothing for an unknown field", async () => {
+    const { alice, aliceJourney } = await aliceAndBob();
+    const where = {
+      productId: alice.product.id,
+      journeyId: aliceJourney.journeyId,
+      worksheetId: "product-summary",
+    };
+    const saved = async () =>
+      (
+        await dashboard<WorksheetPage>(
+          alice.cookie,
+          alice.product.id,
+          `/journeys/${aliceJourney.journeyId}/worksheets/product-summary`,
+        )
+      ).answers;
+
+    await json(alice.accessToken, "fill_worksheet", {
+      ...where,
+      answers: { problem: "Stale bread", customer: "Home bakers" },
+    });
+    await json(alice.accessToken, "fill_worksheet", {
+      ...where,
+      answers: { customer: "  Busy parents  " },
+    });
+    expect(await saved()).toEqual({
+      problem: "Stale bread",
+      customer: "Busy parents",
+    });
+
+    await json(alice.accessToken, "fill_worksheet", {
+      ...where,
+      answers: { problem: "" },
+    });
+    expect(await saved()).toEqual({ customer: "Busy parents" });
+
+    const unknown = await callTool(alice.accessToken, "fill_worksheet", {
+      ...where,
+      answers: { problem: "Mould", favouriteColour: "Blue" },
+    });
+    expect(unknown.isError).toBe(true);
+    expect(await saved()).toEqual({ customer: "Busy parents" });
+  });
+
+  it("adds an Idea with Tags", async () => {
+    const { alice } = await aliceAndBob();
+    const [first, second] = await listTags(env.DB);
+
+    const { idea } = await json<{ idea: { id: string } }>(
+      alice.accessToken,
+      "add_idea",
+      {
+        productId: alice.product.id,
+        name: "  Rye week  ",
+        tags: [second, first],
+      },
+    );
+
+    const { ideas } = await dashboard<IdeasPage>(
+      alice.cookie,
+      alice.product.id,
+      "/ideas",
+    );
+    expect(ideas.find((i) => i.id === idea.id)).toMatchObject({
+      name: "Rye week",
+      tags: [first, second].sort(),
+    });
+  });
+
+  it("renames an Idea and replaces its Tags", async () => {
+    const { alice } = await aliceAndBob();
+    const replacement = (await listTags(env.DB)).find((t) => t !== alice.tag)!;
+    const page = async () =>
+      (await dashboard<IdeasPage>(alice.cookie, alice.product.id, "/ideas"))
+        .ideas;
+    const update = (args: Record<string, unknown>) =>
+      json(alice.accessToken, "update_idea", {
+        productId: alice.product.id,
+        ideaId: alice.idea.id,
+        ...args,
+      });
+
+    await update({ name: "Sourdough subscription" });
+    expect(await page()).toEqual([
+      expect.objectContaining({
+        name: "Sourdough subscription",
+        tags: [alice.tag],
+      }),
+    ]);
+
+    await update({ tags: [replacement] });
+    expect(await page()).toEqual([
+      expect.objectContaining({
+        name: "Sourdough subscription",
+        tags: [replacement],
+      }),
+    ]);
+  });
+
+  it("refuses a Tag that isn't in Dreamport's set, changing nothing", async () => {
+    const { alice } = await aliceAndBob();
+    const before = await dashboard<IdeasPage>(
+      alice.cookie,
+      alice.product.id,
+      "/ideas",
+    );
+
+    const add = await callTool(alice.accessToken, "add_idea", {
+      productId: alice.product.id,
+      name: "Croissant pop-up",
+      tags: ["Hardware"],
+    });
+    const update = await callTool(alice.accessToken, "update_idea", {
+      productId: alice.product.id,
+      ideaId: alice.idea.id,
+      name: "Renamed anyway",
+      tags: ["Hardware"],
+    });
+
+    for (const result of [add, update]) {
+      expect(result.isError).toBe(true);
+      expect(result.text).toContain("Hardware");
+    }
+    expect(
+      await dashboard<IdeasPage>(alice.cookie, alice.product.id, "/ideas"),
+    ).toEqual(before);
+  });
+
+  it("can't change another User's Product, Journey or Idea", async () => {
+    const { alice, aliceJourney, bob, bobPath, bobJourney } =
+      await aliceAndBob();
+    const bobId = await userIdOf(TEST_EMAILS.agentBob);
+    const bobStarted = await loadJourney(
+      env.DB,
+      bob.product,
+      bobJourney.journeyId,
+    );
+    if (!bobStarted) throw new Error("Bob's Journey isn't there");
+    await saveAnswers(env.DB, bobStarted, "product-summary", {
+      problem: `Bob's problem`,
+    });
+    const bobsData = async () => ({
+      ideas: await listIdeas(env.DB, bob.product),
+      tags: [...(await listTagsByIdea(env.DB, bob.product))],
+      journey: await journeyState(env.DB, bobStarted),
+      worksheet: await worksheetState(env.DB, bobStarted, "product-summary"),
+      product: await getProduct(env.DB, bobId, bob.product.id),
+    });
+    const before = await bobsData();
+
+    // Bob's own ids, and Bob's ids under Alice's own Product and Journey.
+    const journeys = [
+      { productId: bob.product.id, journeyId: bobJourney.journeyId },
+      { productId: alice.product.id, journeyId: bobJourney.journeyId },
+    ];
+    const calls: [string, Record<string, unknown>][] = [
+      ...journeys.flatMap((journey): [string, Record<string, unknown>][] => [
+        ["advance_journey", journey],
+        ["return_journey", journey],
+        ["set_task_done", { ...journey, taskId: bobPath.taskId, done: true }],
+        ["get_worksheet", { ...journey, worksheetId: "product-summary" }],
+        [
+          "fill_worksheet",
+          {
+            ...journey,
+            worksheetId: "product-summary",
+            answers: { problem: "Alice was here" },
+          },
+        ],
+      ]),
+      [
+        "set_task_done",
+        {
+          productId: alice.product.id,
+          journeyId: aliceJourney.journeyId,
+          taskId: bobPath.taskId,
+          done: true,
+        },
+      ],
+      ["add_idea", { productId: bob.product.id, name: "Alice was here" }],
+      ...[bob.product.id, alice.product.id].map(
+        (productId): [string, Record<string, unknown>] => [
+          "update_idea",
+          {
+            productId,
+            ideaId: bob.idea.id,
+            name: "Alice was here",
+            tags: [alice.tag],
+          },
+        ],
+      ),
+    ];
+
+    for (const [name, args] of calls) {
+      const result = await callTool(alice.accessToken, name, args);
+      expect(result.isError, `${name} ${JSON.stringify(args)}`).toBe(true);
+      for (const secret of [
+        bob.product.name,
+        bob.idea.name,
+        bobPath.version.name,
+        "Bob's problem",
+      ]) {
+        expect(result.text).not.toContain(secret);
+      }
+    }
+    expect(await bobsData()).toEqual(before);
   });
 });
