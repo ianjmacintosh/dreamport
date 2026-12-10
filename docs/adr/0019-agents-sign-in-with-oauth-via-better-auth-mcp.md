@@ -122,9 +122,10 @@ for that agent. That cuts a disconnected agent off at once.
 
 ## As built (#275)
 
-- The agent changes the User's data through eight more tools:
-  `create_product`, `advance_journey`, `return_journey`, `set_task_done`,
-  `get_worksheet`, `fill_worksheet`, `add_idea` and `update_idea`. Each
+- The agent changes the User's data through nine more tools:
+  `create_product`, `start_journey`, `advance_journey`, `return_journey`,
+  `set_task_done`, `get_worksheet`, `fill_worksheet`, `add_idea` and
+  `update_idea`. Each
   answers with what the matching page reads, so the dashboard shows the
   change.
 - Every Journey tool finds its Product and Journey through one helper,
@@ -138,11 +139,16 @@ for that agent. That cuts a disconnected agent off at once.
 - `create_product` takes a name and an optional description and checks
   both before it writes, so a refused call creates no Product. Each call
   makes a new Product, so it isn't marked idempotent.
+- `start_journey` takes a Product and a Path version, as the app's own
+  start does. A repeat start on the same version gives back the Journey
+  in progress with `started: false`, so it's marked idempotent. One in
+  progress on another version of the Path refuses the call and names
+  that Journey's id.
 - `update_idea` renames, replaces the whole Tag set, or both. An unknown
   Tag refuses the call before anything is written.
 - The content rules live with the data, shared by the routes and the
   tools: `parseProductName` and `parseProductDescription` in
   `products.ts`, `parseIdeaName` in `ideas.ts`, `unknownTags` in `tags.ts`,
   and `parseAnswers` and `mergeAnswers` in `worksheets.ts`.
-- Out of scope: deleting an Idea; starting, abandoning, resuming,
-  restarting or deleting a Journey; and editing a Product.
+- Out of scope: deleting an Idea; abandoning, resuming, restarting or
+  deleting a Journey; and editing a Product.

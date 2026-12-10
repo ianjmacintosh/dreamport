@@ -17,9 +17,10 @@ import {
   returnJourney,
   saveAnswers,
   setTaskDone,
+  startJourney,
   worksheetState,
 } from "./journeys";
-import { getVersionContents, listAvailableVersions } from "./paths";
+import { getVersion, getVersionContents, listAvailableVersions } from "./paths";
 import {
   createProduct,
   getProduct,
@@ -193,6 +194,39 @@ export function mcpServer(env: WorkerEnv, userId: string): McpServer {
       return answer({
         product: found.product,
         ...(await journeyState(db, found.journey)),
+      });
+    },
+  );
+
+  server.registerTool(
+    "start_journey",
+    {
+      description:
+        "Starts one of the User's Products on a Path version from list_paths (Dream Sequence's version id is `starter`), at its first Milestone. A Product has at most one Journey in progress per Path, so if one is already under way on that version it comes back unchanged with started: false. Answers with the journeyId and the Journey as get_journey reads it.",
+      inputSchema: z.object({ productId: z.string(), versionId: z.string() }),
+      annotations: IDEMPOTENT_WRITE,
+    },
+    async ({ productId, versionId }) => {
+      const product = await getProduct(db, userId, productId);
+      if (!product) return refuse("The User has no such Product.");
+      const version = await getVersion(db, userId, versionId);
+      if (!version) return refuse("The User has no such Path version.");
+      const {
+        journeyId,
+        versionId: onVersion,
+        started,
+      } = await startJourney(db, product, version);
+      if (onVersion !== version.id) {
+        return refuse(
+          `This Product already has a Journey in progress on another version of this Path: ${journeyId}.`,
+        );
+      }
+      const journey = await loadJourney(db, product, journeyId);
+      if (!journey) throw new Error("the Journey just started isn't there");
+      return answer({
+        journeyId,
+        started,
+        ...(await journeyState(db, journey)),
       });
     },
   );

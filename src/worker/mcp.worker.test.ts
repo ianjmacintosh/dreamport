@@ -11,7 +11,9 @@ import type { WorkerEnv } from "./env";
 import { createIdea, listIdeas } from "./ideas";
 import { createApp } from "./index";
 import {
+  type JourneySummary,
   journeyState,
+  listJourneys,
   loadJourney,
   saveAnswers,
   startJourney,
@@ -677,6 +679,35 @@ async function pathOf(userId: string, name: string) {
   return { id, version, taskId };
 }
 
+/** A second published version, with one Milestone, of `pathOf`'s Path `pathId`. */
+async function secondVersionOf(userId: string, pathId: string) {
+  const versionId = crypto.randomUUID();
+  await env.DB.batch([
+    env.DB.prepare(
+      'INSERT INTO "path_versions" ("id", "pathId", "number", "name", "description", "savedAt", "published") VALUES (?, ?, 2, ?, ?, ?, 1)',
+    ).bind(
+      versionId,
+      pathId,
+      "Version 2",
+      "About version 2",
+      new Date().toISOString(),
+    ),
+    env.DB.prepare(
+      'INSERT INTO "milestones" ("id", "versionId", "position", "name", "description", "doneWhen", "outcome") VALUES (?, ?, 1, ?, ?, ?, ?)',
+    ).bind(
+      crypto.randomUUID(),
+      versionId,
+      "Version 2 Milestone",
+      "Do the thing again.",
+      "The thing is done again.",
+      "A twice-done thing",
+    ),
+  ]);
+  const version = await getVersion(env.DB, userId, versionId);
+  if (!version) throw new Error("the version just made isn't there");
+  return version;
+}
+
 async function json<T>(
   accessToken: string,
   name: string,
@@ -879,6 +910,14 @@ async function productsPage(cookie: string) {
   return ((await res.json()) as { products: Product[] }).products;
 }
 
+type JourneysPage = { journeys: JourneySummary[] };
+type StartedJourney = {
+  journeyId: string;
+  started: boolean;
+  journey: { currentMilestoneId: string };
+  path: { milestones: { id: string; name: string }[] };
+  tasks: { id: string; done: boolean }[];
+};
 type JourneyPage = {
   journey: { currentMilestoneId: string };
   path: { milestones: { id: string }[] };
@@ -947,6 +986,72 @@ describe("changing the User's data (#275)", () => {
       },
     ]);
     expect(await productsPage(alice.cookie)).toHaveLength(before.length);
+  });
+
+  it("starts Dream Sequence on a new Product at Milestone 1, and a repeat start gives back the same Journey", async () => {
+    const { alice } = await aliceAndBob();
+    const { product } = await json<{ product: { id: string } }>(
+      alice.accessToken,
+      "create_product",
+      { name: "Bread by bike" },
+    );
+    const start = { productId: product.id, versionId: "starter" };
+
+    const first = await json<StartedJourney>(
+      alice.accessToken,
+      "start_journey",
+      start,
+    );
+    const [milestone1] = first.path.milestones;
+    expect(first.started).toBe(true);
+    expect(first.journey.currentMilestoneId).toBe(milestone1.id);
+    expect(first.tasks.length).toBeGreaterThan(0);
+    const page = await dashboard<JourneysPage>(
+      alice.cookie,
+      product.id,
+      "/journeys",
+    );
+    expect(page.journeys).toEqual([
+      expect.objectContaining({
+        id: first.journeyId,
+        currentMilestoneName: milestone1.name,
+        status: "in-progress",
+      }),
+    ]);
+
+    const again = await json<StartedJourney>(
+      alice.accessToken,
+      "start_journey",
+      start,
+    );
+    expect(again.journeyId).toBe(first.journeyId);
+    expect(again.started).toBe(false);
+    expect(
+      (await dashboard<JourneysPage>(alice.cookie, product.id, "/journeys"))
+        .journeys,
+    ).toHaveLength(1);
+  });
+
+  it("refuses to start another version of a Path the Product already has a Journey in progress on, naming that Journey", async () => {
+    const { alice, aliceId, alicePath } = await aliceAndBob();
+    const { journeyId } = await json<StartedJourney>(
+      alice.accessToken,
+      "start_journey",
+      { productId: alice.product.id, versionId: alicePath.version.id },
+    );
+    const version2 = await secondVersionOf(aliceId, alicePath.id);
+    const before = await listJourneys(env.DB, alice.product);
+
+    expect(
+      await callTool(alice.accessToken, "start_journey", {
+        productId: alice.product.id,
+        versionId: version2.id,
+      }),
+    ).toEqual({
+      isError: true,
+      text: `This Product already has a Journey in progress on another version of this Path: ${journeyId}.`,
+    });
+    expect(await listJourneys(env.DB, alice.product)).toEqual(before);
   });
 
   it("Advances and Returns a Journey, and the Journey page shows where it stands", async () => {
@@ -1123,8 +1228,8 @@ describe("changing the User's data (#275)", () => {
     ).toEqual(before);
   });
 
-  it("can't change another User's Product, Journey or Idea", async () => {
-    const { alice, aliceJourney, bob, bobPath, bobJourney } =
+  it("can't change another User's Product, Journey or Idea, nor start a Journey on another User's Product or Path version", async () => {
+    const { alice, aliceJourney, bob, bobPath, bobJourney, bobUnadded } =
       await aliceAndBob();
     const bobId = await userIdOf(TEST_EMAILS.agentBob);
     const bobStarted = await loadJourney(
@@ -1142,6 +1247,8 @@ describe("changing the User's data (#275)", () => {
       journey: await journeyState(env.DB, bobStarted),
       worksheet: await worksheetState(env.DB, bobStarted, "product-summary"),
       product: await getProduct(env.DB, bobId, bob.product.id),
+      journeys: await listJourneys(env.DB, bob.product),
+      alicesJourneys: await listJourneys(env.DB, alice.product),
     });
     const before = await bobsData();
 
@@ -1173,6 +1280,11 @@ describe("changing the User's data (#275)", () => {
           taskId: bobPath.taskId,
           done: true,
         },
+      ],
+      ["start_journey", { productId: bob.product.id, versionId: "starter" }],
+      [
+        "start_journey",
+        { productId: alice.product.id, versionId: bobUnadded.version.id },
       ],
       ["add_idea", { productId: bob.product.id, name: "Alice was here" }],
       ...[bob.product.id, alice.product.id].map(
