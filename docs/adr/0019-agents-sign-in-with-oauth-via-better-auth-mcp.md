@@ -122,10 +122,11 @@ for that agent. That cuts a disconnected agent off at once.
 
 ## As built (#275)
 
-- The agent changes the User's data through seven more tools:
-  `advance_journey`, `return_journey`, `set_task_done`, `get_worksheet`,
-  `fill_worksheet`, `add_idea` and `update_idea`. Each answers with what
-  the matching page reads, so the dashboard shows the change.
+- The agent changes the User's data through eight more tools:
+  `create_product`, `advance_journey`, `return_journey`, `set_task_done`,
+  `get_worksheet`, `fill_worksheet`, `add_idea` and `update_idea`. Each
+  answers with what the matching page reads, so the dashboard shows the
+  change.
 - Every Journey tool finds its Product and Journey through one helper,
   which `get_journey` uses too, so the owner check is in one place. Another
   User's Product, Journey, Idea, Task or Worksheet is refused like a
@@ -134,10 +135,14 @@ for that agent. That cuts a disconnected agent off at once.
   clears one. An agent filling in one field shouldn't wipe the others,
   which the page's own save does since it sends every field. An unknown
   field or an over-long answer refuses the whole call.
+- `create_product` takes a name and an optional description and checks
+  both before it writes, so a refused call creates no Product. Each call
+  makes a new Product, so it isn't marked idempotent.
 - `update_idea` renames, replaces the whole Tag set, or both. An unknown
   Tag refuses the call before anything is written.
 - The content rules live with the data, shared by the routes and the
-  tools: `parseIdeaName` in `ideas.ts`, `unknownTags` in `tags.ts`, and
-  `parseAnswers` and `mergeAnswers` in `worksheets.ts`.
+  tools: `parseProductName` in `products.ts`, `parseIdeaName` in
+  `ideas.ts`, `unknownTags` in `tags.ts`, and `parseAnswers` and
+  `mergeAnswers` in `worksheets.ts`.
 - Out of scope: deleting an Idea; starting, abandoning, resuming,
   restarting or deleting a Journey; and editing a Product.
