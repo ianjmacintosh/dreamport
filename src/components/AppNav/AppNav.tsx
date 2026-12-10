@@ -90,6 +90,7 @@ export function AppNav({ email, onLogout, pathname }: AppNavProps) {
                 href={section.href}
                 className="button button--nav"
                 current={section.matches(pathname)}
+                pendingTitle={section.label}
               >
                 {section.icon}
                 <span className="app-nav-link-label" data-label={section.label}>

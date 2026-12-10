@@ -199,6 +199,23 @@ test("sign out from /app/settings returns to the homepage and forgets the sessio
   await expect(page).toHaveURL(/\/login$/);
 });
 
+test("a session ended elsewhere sends the next click in the app to sign-in, once", async ({
+  page,
+}) => {
+  await signIn(page, TEST_EMAILS.e2eRevokedSession);
+
+  // Another tab signs out: the session row is gone, this page doesn't know.
+  const signOut = await page.request.post("/api/auth/sign-out", {
+    headers: { origin: new URL(page.url()).origin },
+    data: {},
+  });
+  expect(signOut.status()).toBe(200);
+
+  await page.getByRole("link", { name: "Pathfinder" }).first().click();
+
+  await expect(page).toHaveURL(/\/login\?redirect=%2Fapp%2Fpaths$/);
+});
+
 test("signed in, /privacy shows AppNav and the in-app footer, not the signed-out chrome", async ({
   page,
 }) => {

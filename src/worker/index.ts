@@ -306,14 +306,14 @@ export function createApp(deps: AppDeps = {}) {
   });
 
   /**
-   * Session check for the `/app` page. Verifies the caller's session against
-   * the database on its own — the client-side route guard is a UX
+   * Session check for the `/app` page. Checks the caller's session on its own
+   * with `currentSession` — the client-side route guard is a UX
    * affordance, never the security boundary — and echoes the signed-in
    * email and whether that User is a Guide, so the UI can leave out
    * controls a plain User can't use (#191). 401 with no valid session.
    */
   app.get("/api/me", async (c) => {
-    const session = await currentSession(c.env, c.req.raw);
+    const session = await currentSession(c);
 
     if (!session) {
       return c.json({ error: "Not signed in" }, 401);
@@ -327,12 +327,12 @@ export function createApp(deps: AppDeps = {}) {
 
   /**
    * Products v1 slice 1 (issue #88): a signed-in User's own flat list.
-   * Session-gated the same way `/api/me` is — verified against the database
-   * here, not trusted from the client — and every query is scoped to
+   * Session-gated the same way `/api/me` is — checked on the server
+   * by `currentSession`, not trusted from the client — and every query is scoped to
    * `session.user.id`, so a User can only ever see or create their own rows.
    */
   app.get("/api/products", async (c) => {
-    const session = await currentSession(c.env, c.req.raw);
+    const session = await currentSession(c);
     if (!session) {
       return c.json({ error: "Not signed in" }, 401);
     }
@@ -342,7 +342,7 @@ export function createApp(deps: AppDeps = {}) {
   });
 
   app.post("/api/products", async (c) => {
-    const session = await currentSession(c.env, c.req.raw);
+    const session = await currentSession(c);
     if (!session) {
       return c.json({ error: "Not signed in" }, 401);
     }
@@ -377,7 +377,7 @@ export function createApp(deps: AppDeps = {}) {
    * and `added`: Dream Sequence, then each Path they've Added.
    */
   app.get("/api/paths", async (c) => {
-    const session = await currentSession(c.env, c.req.raw);
+    const session = await currentSession(c);
     if (!session) {
       return c.json({ error: "Not signed in" }, 401);
     }
@@ -391,7 +391,7 @@ export function createApp(deps: AppDeps = {}) {
 
   /** Make a Path with an empty Draft. 409 once the User has the most. */
   app.post("/api/paths", async (c) => {
-    const session = await currentSession(c.env, c.req.raw);
+    const session = await currentSession(c);
     if (!session) {
       return c.json({ error: "Not signed in" }, 401);
     }
@@ -421,7 +421,7 @@ export function createApp(deps: AppDeps = {}) {
    * Ahead of `pathRoutes`, whose middleware 404s anyone but the owner.
    */
   app.get("/api/paths/:pathId/trailhead", async (c) => {
-    const session = await currentSession(c.env, c.req.raw);
+    const session = await currentSession(c);
     if (!session) {
       return c.json({ error: "Not signed in" }, 401);
     }
@@ -501,7 +501,7 @@ export function createApp(deps: AppDeps = {}) {
    * the Trailhead.
    */
   app.post("/api/paths/:pathId/versions/:number/add", async (c) => {
-    const session = await currentSession(c.env, c.req.raw);
+    const session = await currentSession(c);
     if (!session) {
       return c.json({ error: "Not signed in" }, 401);
     }
@@ -542,7 +542,7 @@ export function createApp(deps: AppDeps = {}) {
    * own Path or Dream Sequence. Ahead of `pathRoutes`, like Add.
    */
   app.post("/api/paths/:pathId/versions/:number/request", async (c) => {
-    const session = await currentSession(c.env, c.req.raw);
+    const session = await currentSession(c);
     if (!session) {
       return c.json({ error: "Not signed in" }, 401);
     }

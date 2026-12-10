@@ -19,6 +19,11 @@ import { useSignOut } from "../utils/use-sign-out";
  * first. `email` is `null` when signed out.
  */
 export const Route = createFileRoute("/_withFooter")({
+  // The signed-out pages keep the router's old wait (#255): a page that
+  // went blank at 150 ms could mount Turnstile hidden, and the challenge
+  // never drew.
+  pendingMs: 1000,
+  pendingComponent: () => null,
   beforeLoad: async () => {
     const res = await fetch("/api/me").catch(() => null);
     if (!res || !res.ok) {

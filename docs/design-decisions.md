@@ -886,6 +886,20 @@ Add an entry only once a sign-off conversation resolves something repeatable
     compared where saving and the version list live: this bar with its
     own Versions screen, versions in Path Settings, and versions on the
     Trailhead with check boxes.
+- **A page that's loading** (#255): once a click on a link has taken 150
+  ms, `<main>` shows `PagePlaceholder`. Its h1 is what the link said, and
+  grey blocks pulse beneath it until the page lands, staying at least
+  500 ms so it never flashes. Meanwhile the cursor is the arrow with an
+  hourglass (`cursor: progress`) everywhere on the page, not `wait`: the
+  User can still click.
+  - Only `<main>` changes: the nav and footer stay. The breadcrumb band
+    comes back with the page, since the trail comes from its data.
+  - A link names the title with `Link`'s `pendingTitle`, or its text when
+    that's all it holds.
+  - Picked as variant 3, "Placeholder", plus variant 2's busy cursor, from
+    a prototype on branch `255-prototype-nav-pending`. It compared a bar
+    across the top of the window, a spinner on the clicked link, this
+    placeholder, and dimming the page being left.
 
 - When an agent (Claude Code, for now) asks to connect to a User's
   account, the User passes through two screens, both in `_withFooter`

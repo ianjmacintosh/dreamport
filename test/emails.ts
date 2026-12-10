@@ -124,6 +124,8 @@ export const TEST_EMAILS = {
   // --- Seam 1: /api/me ---
   /** Signs in, then reads its own email back from the session endpoint. */
   meOk: "delivered+me-ok@resend.dev",
+  /** Signs in, then has the session checked from its cookie cache (#255). */
+  meCookieCache: "delivered+me-cookie-cache@resend.dev",
 
   // --- Seam 1: /api/products (#88) ---
   /** Adds a Product and reads it back in its own list. */
@@ -287,6 +289,8 @@ export const TEST_EMAILS = {
   e2ePersistentSession: "delivered+e2e-persistent+e2e-test@resend.dev",
   /** Sign out from `/app`: lands on `/`, a later `/app` visit bounces to `/login`. */
   e2eSignOut: "delivered+e2e-sign-out+e2e-test@resend.dev",
+  /** Signed out behind the page's back, then clicks a link in the app (#255). */
+  e2eRevokedSession: "delivered+e2e-revoked-session+e2e-test@resend.dev",
   /** Delete account happy path: request link, follow it, `/app` then bounces to `/login`. */
   e2eDeleteAccount: "delivered+e2e-delete-account+e2e-test@resend.dev",
   /** Design-system pass (#28): advancing to the code step moves focus there. */
@@ -415,6 +419,8 @@ export const TEST_EMAILS = {
   // --- Guides (#190) ---
   /** The only Guide on every non-production `GUIDE_EMAILS` list in `wrangler.jsonc`. */
   guide: "delivered+guide+e2e-test@resend.dev",
+  /** Clicks around while API reads are held back, to see pages load (#255). */
+  e2eSlowPages: "delivered+e2e-slow-pages+e2e-test@resend.dev",
   /** Never on any `GUIDE_EMAILS` list. */
   notGuide: "delivered+not-guide@resend.dev",
 
