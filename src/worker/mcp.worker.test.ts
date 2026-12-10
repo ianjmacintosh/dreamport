@@ -18,7 +18,7 @@ import {
   worksheetState,
 } from "./journeys";
 import { addVersion, getVersion } from "./paths";
-import { createProduct, getProduct } from "./products";
+import { createProduct, getProduct, type Product } from "./products";
 import { listTags, listTagsByIdea, setIdeaTags } from "./tags";
 
 /**
@@ -872,6 +872,13 @@ async function dashboard<T>(
   return (await res.json()) as T;
 }
 
+/** What the dashboard's Products list reads. */
+async function productsPage(cookie: string) {
+  const res = await call("/api/products", { headers: { cookie } });
+  expect(res.status).toBe(200);
+  return ((await res.json()) as { products: Product[] }).products;
+}
+
 type JourneyPage = {
   journey: { currentMilestoneId: string };
   path: { milestones: { id: string }[] };
@@ -882,6 +889,65 @@ type WorksheetPage = { answers: Record<string, string> };
 
 describe("changing the User's data (#275)", () => {
   beforeEach(forgetAgents);
+
+  it("creates a Product, with or without a description, and only its User's Products page lists it", async () => {
+    const { alice, bob } = await aliceAndBob();
+
+    const { product: plain } = await json<{ product: { id: string } }>(
+      alice.accessToken,
+      "create_product",
+      { name: "  Rye delivery  " },
+    );
+    const { product: described } = await json<{ product: { id: string } }>(
+      alice.accessToken,
+      "create_product",
+      { name: "Bread by bike", description: "  Loaves by cargo bike.  " },
+    );
+
+    const alices = await productsPage(alice.cookie);
+    expect(alices.find((p) => p.id === plain.id)).toEqual({
+      ...plain,
+      name: "Rye delivery",
+      description: null,
+    });
+    expect(alices.find((p) => p.id === described.id)).toEqual({
+      ...described,
+      name: "Bread by bike",
+      description: "Loaves by cargo bike.",
+    });
+    const bobs = (await productsPage(bob.cookie)).map((p) => p.id);
+    expect(bobs).not.toContain(plain.id);
+    expect(bobs).not.toContain(described.id);
+  });
+
+  it("refuses a blank or over-long name, or an over-long description, creating nothing", async () => {
+    const { alice } = await aliceAndBob();
+    const before = await productsPage(alice.cookie);
+
+    const refusals = await Promise.all(
+      [
+        { name: "   " },
+        { name: "x".repeat(201) },
+        { name: "Too much to say", description: "x".repeat(2001) },
+      ].map((args) => callTool(alice.accessToken, "create_product", args)),
+    );
+
+    expect(refusals).toEqual([
+      {
+        isError: true,
+        text: "A Product's name can't be blank or longer than 200 characters.",
+      },
+      {
+        isError: true,
+        text: "A Product's name can't be blank or longer than 200 characters.",
+      },
+      {
+        isError: true,
+        text: "A Product's description can't be longer than 2000 characters.",
+      },
+    ]);
+    expect(await productsPage(alice.cookie)).toHaveLength(before.length);
+  });
 
   it("Advances and Returns a Journey, and the Journey page shows where it stands", async () => {
     const { alice, aliceJourney } = await aliceAndBob();

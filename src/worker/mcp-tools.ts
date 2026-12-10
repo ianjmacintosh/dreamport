@@ -20,7 +20,16 @@ import {
   worksheetState,
 } from "./journeys";
 import { getVersionContents, listAvailableVersions } from "./paths";
-import { getProduct, listProducts, type OwnedProduct } from "./products";
+import {
+  createProduct,
+  getProduct,
+  listProducts,
+  type OwnedProduct,
+  parseProductName,
+  PRODUCT_DESCRIPTION_MAX_LENGTH,
+  PRODUCT_NAME_MAX_LENGTH,
+  updateProductDescription,
+} from "./products";
 import { listTags, listTagsByIdea, setIdeaTags, unknownTags } from "./tags";
 import { mergeAnswers, WORKSHEET_ANSWER_MAX_LENGTH } from "./worksheets";
 
@@ -40,6 +49,8 @@ const IDEMPOTENT_WRITE = { ...WRITE, idempotentHint: true } as const;
 const JOURNEY_INPUT = { productId: z.string(), journeyId: z.string() };
 const NO_SUCH_JOURNEY = "The User has no such Journey.";
 const NO_SUCH_IDEA = "The User has no such Idea.";
+const BAD_PRODUCT_NAME = `A Product's name can't be blank or longer than ${PRODUCT_NAME_MAX_LENGTH} characters.`;
+const LONG_PRODUCT_DESCRIPTION = `A Product's description can't be longer than ${PRODUCT_DESCRIPTION_MAX_LENGTH} characters.`;
 const BAD_IDEA_NAME = `An Idea's name can't be blank or longer than ${IDEA_NAME_MAX_LENGTH} characters.`;
 
 function answer(value: unknown): CallToolResult {
@@ -109,6 +120,35 @@ export function mcpServer(env: WorkerEnv, userId: string): McpServer {
       annotations: READ_ONLY,
     },
     async () => answer({ products: await listProducts(db, userId) }),
+  );
+
+  server.registerTool(
+    "create_product",
+    {
+      description:
+        "Creates a Product for the User: something they might build or make, named in a short line, optionally with a free-text description. Answers with the new Product; its id is the productId that get_product, add_idea and the other Product tools take.",
+      inputSchema: z.object({
+        name: z.string(),
+        description: z.string().optional(),
+      }),
+      annotations: WRITE,
+    },
+    async ({ name, description }) => {
+      const productName = parseProductName(name);
+      if (!productName) return refuse(BAD_PRODUCT_NAME);
+      const productDescription = description?.trim() ?? "";
+      if (productDescription.length > PRODUCT_DESCRIPTION_MAX_LENGTH) {
+        return refuse(LONG_PRODUCT_DESCRIPTION);
+      }
+      const created = await createProduct(db, userId, productName);
+      const owned = productDescription
+        ? await getProduct(db, userId, created.id)
+        : null;
+      const product = owned
+        ? await updateProductDescription(db, userId, owned, productDescription)
+        : created;
+      return answer({ product });
+    },
   );
 
   server.registerTool(
