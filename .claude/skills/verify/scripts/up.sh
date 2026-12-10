@@ -15,6 +15,8 @@ if curl -s -o /dev/null --max-time 2 "$BASE_URL/" || curl -s -o /dev/null --max-
   exit 1
 fi
 [[ -f .dev.vars ]] || { echo ".dev.vars missing — cp .dev.vars.example .dev.vars (README: Local development setup)"; exit 1; }
+# Orphaned workerd stopped, and enough memory free for Vite + Chromium (#285).
+"$ROOT/scripts/memory-guard.sh" true || exit 1
 
 rm -rf "$STATE_DIR" "$RUN_DIR"
 mkdir -p "$RUN_DIR"
