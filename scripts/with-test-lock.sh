@@ -35,7 +35,7 @@ is_vitest_watch() {
 }
 
 if is_vitest_watch "$@"; then
-  exec "$@"
+  exec "$(dirname "$0")/memory-guard.sh" "$@"
 fi
 
 exec 9>"$LOCK_FILE"
@@ -44,7 +44,9 @@ if ! flock -n 9; then
   flock 9
 fi
 
-# This shell holds the lock; the command runs with fd 9 closed so none of
-# its children (e.g. a workerd that outlives Vitest) inherit — and keep —
-# the lock after the run itself has ended.
-"$@" 9>&-
+# This shell holds the lock. The memory check runs only now, after any
+# wait, so it sees what the previous run left behind (#285). The command
+# runs with fd 9 closed so none of its children (e.g. a workerd that
+# outlives Vitest) inherit — and keep — the lock after the run itself has
+# ended.
+"$(dirname "$0")/memory-guard.sh" "$@" 9>&-
