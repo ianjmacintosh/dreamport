@@ -390,3 +390,12 @@ The set of Products (and, later, their Ideas) belonging to one User, visible
 only to that User — including from the Guide of any Path they follow. The reason Dreamport needs accounts at all rather than
 being a public pastebin.
 _Avoid_: workspace, vault, board
+
+**Agent acting on the User's behalf**:
+An AI assistant (e.g. Claude Code) that a User connects to Dreamport so it
+can read their Products, Ideas, Journeys and the Paths they hold, and make
+changes the User could undo. It sees only that User's things and does only
+what that User could. Introduce it in full as "an agent acting on the User's
+behalf"; after that, "the agent" is enough. A bare "agent" with no lead-in
+reads as something else.
+_Avoid_: bot, integration, assistant, AI (for this)

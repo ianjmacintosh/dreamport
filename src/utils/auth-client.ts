@@ -1,3 +1,4 @@
+import { oauthProviderClient } from "@better-auth/oauth-provider/client";
 import { createAuthClient } from "better-auth/client";
 import { emailOTPClient } from "better-auth/client/plugins";
 
@@ -9,9 +10,15 @@ import { emailOTPClient } from "better-auth/client/plugins";
  * The `emailOTPClient()` plugin is what teaches this client the
  * `emailOtp.sendVerificationOtp` / `signIn.emailOtp` actions used by
  * `/login`. `authClient.signOut()` and `authClient.deleteUser()` (used by
- * `/app`, issue #26) are core client methods — they need no plugin. Nothing
- * else belongs in this file: it is wiring, not logic.
+ * `/app`, issue #26) are core client methods — they need no plugin.
+ *
+ * `oauthProviderClient()` (#278) is for an agent connecting: while the page's
+ * URL carries the signed authorization query, it adds that query to every
+ * POST, so signing in or answering the consent page carries on with the
+ * authorization. The server answers those with `{ redirect, url }`, which
+ * the client follows by itself. Nothing else belongs in this file: it is
+ * wiring, not logic.
  */
 export const authClient = createAuthClient({
-  plugins: [emailOTPClient()],
+  plugins: [emailOTPClient(), oauthProviderClient()],
 });

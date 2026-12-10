@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 
 import { createAuth, currentSession } from "./auth";
+import { MCP_PATH } from "./agents";
 import { getMockSender } from "./email/sender";
 import type { WorkerEnv } from "./env";
 import { isGuide } from "./guides";
@@ -23,6 +24,12 @@ import {
   listProducts,
   PRODUCT_NAME_MAX_LENGTH,
 } from "./products";
+import {
+  mcpMethodNotAllowed,
+  mcpPost,
+  WELL_KNOWN_PATHS,
+  wellKnown,
+} from "./mcp-routes";
 import { productRoutes } from "./product-routes";
 import { pathRoutes, versionNumber } from "./path-routes";
 import {
@@ -208,13 +215,26 @@ export function createApp(deps: AppDeps = {}) {
     // both limiters key on the same string. A missing or unparseable email is
     // left for the handler to reject (400) — there is nothing to key on.
     let email = "";
+    let type: unknown;
     try {
-      const body = (await c.req.raw.clone().json()) as { email?: unknown };
+      const body = (await c.req.raw.clone().json()) as {
+        email?: unknown;
+        type?: unknown;
+      };
       if (typeof body.email === "string") {
         email = body.email.trim().toLowerCase();
       }
+      type = body.type;
     } catch {
       // Malformed JSON — fall through with no email; the handler 400s.
+    }
+
+    // Dreamport only sends sign-in codes. For any other type Better Auth
+    // emails a registered address and returns early for an unregistered one,
+    // which tells a caller which emails exist (#278), so refuse them for
+    // everyone.
+    if (email && type !== "sign-in") {
+      return c.json({ error: "Only sign-in codes can be sent." }, 400);
     }
 
     // The e2e-exempt IP skips this limit the same way it skips Better Auth's
@@ -224,7 +244,7 @@ export function createApp(deps: AppDeps = {}) {
       if (!budget.allowed) return tooManyRequests(budget.retryAfter);
     }
 
-    const res = await createAuth(c.env).handler(c.req.raw);
+    const res = await createAuth(c.env, c.req.raw).handler(c.req.raw);
 
     // Count a send only once a code actually went out. A request rejected
     // downstream — Better Auth's per-IP limiter (429), a malformed body
@@ -268,7 +288,7 @@ export function createApp(deps: AppDeps = {}) {
       );
     }
 
-    const res = await createAuth(c.env).handler(c.req.raw);
+    const res = await createAuth(c.env, c.req.raw).handler(c.req.raw);
 
     // Count a send only once Better Auth returns 200 — the same rule the
     // send-OTP route uses. A 401 (no session), 403 (origin/limiter), or 5xx
@@ -281,7 +301,7 @@ export function createApp(deps: AppDeps = {}) {
   });
 
   app.all("/api/auth/*", (c) => {
-    const auth = createAuth(c.env);
+    const auth = createAuth(c.env, c.req.raw);
     return auth.handler(c.req.raw);
   });
 
@@ -576,7 +596,7 @@ export function createApp(deps: AppDeps = {}) {
    * The `/api/test/last-otp` route this used to sit beside is gone (#39):
    * every login spec now signs in through the `+e2e-test@` fixed-code
    * marker (see `auth.ts` `generateOTP`) instead of reading a code back
-   * through a hook. This route has no such alternative — Better Auth 1.7.2
+   * through a hook. This route has no such alternative — Better Auth 1.7.30
    * hardcodes the deletion callback token's generation (`update-user.mjs`),
    * with no `generateOTP`-equivalent hook to make it predictable for a
    * marker address, so there's nothing to swap it for (the same
@@ -629,6 +649,13 @@ export function createApp(deps: AppDeps = {}) {
    * Origin check on `/api/*`.
    */
   app.post(STRIPE_WEBHOOK_PATH, stripeWebhook);
+
+  // Agents (#278): the MCP server and its OAuth discovery documents. Outside
+  // `/api/*`, so no Origin check: agents send none. `/mcp` takes an access
+  // token instead.
+  app.post(MCP_PATH, mcpPost);
+  app.on(["GET", "DELETE"], MCP_PATH, mcpMethodNotAllowed);
+  for (const path of WELL_KNOWN_PATHS) app.on(["GET", "HEAD"], path, wellKnown);
 
   // Everything else is the static SPA.
   app.all("*", (c) => c.env.ASSETS.fetch(c.req.raw));

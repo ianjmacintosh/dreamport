@@ -1,0 +1,439 @@
+import { env } from "cloudflare:workers";
+import {
+  Client,
+  StreamableHTTPClientTransport,
+} from "@modelcontextprotocol/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { TEST_EMAILS } from "../../test/emails";
+import { getMockSender } from "./email/sender";
+import type { WorkerEnv } from "./env";
+import { createApp } from "./index";
+
+/**
+ * Agents connecting over OAuth and `/mcp` (#278, docs/adr/0019). Every case
+ * drives the Worker the way Claude Code does: discovery, an authorization
+ * with a Client ID Metadata Document, the User's email-code sign-in and
+ * consent, the token exchange, then MCP calls with the official client.
+ */
+
+const ORIGIN = "https://dreamport.test";
+const CLIENT_ID = "https://claude.ai/oauth/claude-code-client-metadata";
+const REDIRECT_URI = "http://127.0.0.1:33418/callback";
+const CLIENT_METADATA = {
+  client_id: CLIENT_ID,
+  client_name: "Claude Code",
+  redirect_uris: [REDIRECT_URI],
+  grant_types: ["authorization_code", "refresh_token"],
+  response_types: ["code"],
+  token_endpoint_auth_method: "none",
+};
+
+const app = createApp({ verifyTurnstile: async () => true });
+
+let ipCounter = 0;
+
+/** A request to the Worker as if made to `origin`, from a fresh client IP. */
+async function call(
+  path: string,
+  init: RequestInit = {},
+  origin = ORIGIN,
+  workerEnv: WorkerEnv = env,
+): Promise<Response> {
+  ipCounter += 1;
+  const headers = new Headers(init.headers);
+  headers.set("host", new URL(origin).host);
+  headers.set("cf-connecting-ip", `203.0.113.${(ipCounter % 250) + 1}`);
+  return app.fetch(
+    new Request(new URL(path, origin), { ...init, headers }),
+    workerEnv,
+  );
+}
+
+function postJson(path: string, body: unknown, origin = ORIGIN, cookie = "") {
+  return call(
+    path,
+    {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-turnstile-token": "tok",
+        // A browser sends its Origin with the session cookie.
+        ...(cookie ? { cookie, origin } : {}),
+      },
+      body: JSON.stringify(body),
+    },
+    origin,
+  );
+}
+
+/** Every URL the Worker asked `fetch` for: only CIMD fetches anything. */
+let fetched: string[] = [];
+
+beforeEach(async () => {
+  for (const table of ["rateLimit", "otpSendThrottle", "otpSendDaily"]) {
+    await env.DB.prepare(`DELETE FROM "${table}"`).run();
+  }
+  fetched = [];
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+    const url = new Request(input, init).url;
+    fetched.push(url);
+    if (url === CLIENT_ID) return Response.json(CLIENT_METADATA);
+    return new Response("Not Found", { status: 404 });
+  });
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+function base64url(bytes: ArrayBuffer): string {
+  return btoa(String.fromCharCode(...new Uint8Array(bytes)))
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
+}
+
+function authorizeQuery(
+  resource: string,
+  challenge: string,
+  clientId = CLIENT_ID,
+) {
+  return new URLSearchParams({
+    response_type: "code",
+    client_id: clientId,
+    redirect_uri: REDIRECT_URI,
+    scope: "dreamport offline_access",
+    state: "state-1",
+    code_challenge: challenge,
+    code_challenge_method: "S256",
+    resource,
+  });
+}
+
+interface Connection {
+  accessToken: string;
+  refreshToken: string;
+  /** Everything secret the flow handed around, for the logging check. */
+  secrets: string[];
+}
+
+/**
+ * Connect an agent as `email` against `origin`'s `/mcp`, through the same
+ * requests Claude Code and the browser make.
+ */
+async function connect(email: string, origin = ORIGIN): Promise<Connection> {
+  const verifier = `${crypto.randomUUID()}-${crypto.randomUUID()}`;
+  const challenge = base64url(
+    await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)),
+  );
+  const resource = `${origin}/mcp`;
+
+  const authorize = await call(
+    `/api/auth/oauth2/authorize?${authorizeQuery(resource, challenge)}`,
+    { redirect: "manual" },
+    origin,
+  );
+  expect(authorize.status).toBe(302);
+  const login = new URL(authorize.headers.get("location")!, origin);
+  expect(login.pathname).toBe("/login");
+  const loginQuery = login.search.slice(1);
+
+  await postJson(
+    "/api/auth/email-otp/send-verification-otp",
+    { email, type: "sign-in", oauth_query: loginQuery },
+    origin,
+  );
+  const otp = getMockSender()
+    .sent.filter((e) => e.to === email)
+    .at(-1)!.otp;
+  const verified = await postJson(
+    "/api/auth/sign-in/email-otp",
+    { email, otp, oauth_query: loginQuery },
+    origin,
+  );
+  expect(verified.status).toBe(200);
+  const cookie = verified.headers
+    .getSetCookie()
+    .find((c) => c.includes("session_token="))!
+    .split(";")[0];
+  const consentPage = new URL(
+    ((await verified.json()) as { url: string }).url,
+    origin,
+  );
+  expect(consentPage.pathname).toBe("/consent");
+  const consentQuery = consentPage.search.slice(1);
+
+  const accepted = await postJson(
+    "/api/auth/oauth2/consent",
+    { accept: true, oauth_query: consentQuery },
+    origin,
+    cookie,
+  );
+  expect(accepted.status).toBe(200);
+  const callback = new URL(((await accepted.json()) as { url: string }).url);
+  const code = callback.searchParams.get("code")!;
+  expect(code).toBeTruthy();
+
+  const token = await call(
+    "/api/auth/oauth2/token",
+    {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        grant_type: "authorization_code",
+        code,
+        redirect_uri: REDIRECT_URI,
+        client_id: CLIENT_ID,
+        code_verifier: verifier,
+        resource,
+      }),
+    },
+    origin,
+  );
+  expect(token.status).toBe(200);
+  const tokens = (await token.json()) as {
+    access_token: string;
+    refresh_token: string;
+  };
+  return {
+    accessToken: tokens.access_token,
+    refreshToken: tokens.refresh_token,
+    secrets: [
+      otp,
+      cookie.split("=")[1],
+      code,
+      verifier,
+      new URLSearchParams(loginQuery).get("sig")!,
+      new URLSearchParams(consentQuery).get("sig")!,
+      tokens.access_token,
+      tokens.refresh_token,
+    ],
+  };
+}
+
+/** Call `whoami` with the official MCP client and return its text. */
+async function whoami(accessToken: string): Promise<string> {
+  // Claude Code opens with 2026-07-28; `/mcp` refuses 2025-era clients.
+  const client = new Client(
+    { name: "dreamport-test", version: "0.0.0" },
+    { versionNegotiation: { mode: { pin: "2026-07-28" } } },
+  );
+  const transport = new StreamableHTTPClientTransport(new URL("/mcp", ORIGIN), {
+    fetch: async (input, init) => app.fetch(new Request(input, init), env),
+    requestInit: { headers: { authorization: `Bearer ${accessToken}` } },
+  });
+  await client.connect(transport);
+  try {
+    const result = await client.callTool({ name: "whoami", arguments: {} });
+    return (result.content as { type: string; text: string }[])
+      .map((c) => c.text)
+      .join("\n");
+  } finally {
+    await client.close();
+  }
+}
+
+const mcpRequest = (authorization?: string) =>
+  call("/mcp", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      accept: "application/json, text/event-stream",
+      ...(authorization ? { authorization } : {}),
+    },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
+  });
+
+describe("/mcp", () => {
+  it("answers 401 with a pointer to its metadata when there's no token", async () => {
+    const res = await mcpRequest();
+
+    expect(res.status).toBe(401);
+    expect(res.headers.get("www-authenticate")).toContain(
+      `resource_metadata="${ORIGIN}/.well-known/oauth-protected-resource/mcp"`,
+    );
+  });
+
+  it("answers 401 to a token that isn't one", async () => {
+    const res = await mcpRequest("Bearer not-a-token");
+
+    expect(res.status).toBe(401);
+  });
+
+  it.each(["GET", "DELETE"])("answers 405 to %s", async (method) => {
+    const res = await call("/mcp", { method });
+
+    expect(res.status).toBe(405);
+  });
+
+  it("whoami answers with the User the token belongs to, and nobody else", async () => {
+    const alice = await connect(TEST_EMAILS.agentAlice);
+    const bob = await connect(TEST_EMAILS.agentBob);
+
+    const asAlice = await whoami(alice.accessToken);
+    const asBob = await whoami(bob.accessToken);
+
+    expect(asAlice).toContain(TEST_EMAILS.agentAlice);
+    expect(asAlice).not.toContain(TEST_EMAILS.agentBob);
+    expect(asBob).toContain(TEST_EMAILS.agentBob);
+    expect(asBob).not.toContain(TEST_EMAILS.agentAlice);
+  });
+
+  // Another deployment of the Worker (a staging preview, local dev) shares
+  // nothing that makes its tokens good here: they name its own `/mcp`.
+  it("refuses a token issued for another origin's /mcp", async () => {
+    const elsewhere = await connect(
+      TEST_EMAILS.agentAlice,
+      "http://localhost:8787",
+    );
+
+    const res = await mcpRequest(`Bearer ${elsewhere.accessToken}`);
+
+    expect(res.status).toBe(401);
+  });
+
+  it("logs none of the codes, cookies or tokens handed around", async () => {
+    const logged: unknown[] = [];
+    for (const level of ["log", "info", "warn", "error", "debug"] as const) {
+      vi.spyOn(console, level).mockImplementation((...args) => {
+        logged.push(...args);
+      });
+    }
+
+    const { accessToken, secrets } = await connect(TEST_EMAILS.agentAlice);
+    await whoami(accessToken);
+    await mcpRequest(`Bearer ${accessToken}x`);
+
+    const text = logged
+      .map((x) =>
+        x instanceof Error ? `${x.message} ${x.stack}` : JSON.stringify(x),
+      )
+      .join("\n");
+    for (const secret of secrets) expect(text).not.toContain(secret);
+  });
+});
+
+describe("discovery", () => {
+  it.each([
+    "/.well-known/oauth-protected-resource/mcp",
+    "/.well-known/oauth-protected-resource",
+  ])("%s names /mcp and its authorization server", async (path) => {
+    const res = await call(path);
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({
+      resource: `${ORIGIN}/mcp`,
+      authorization_servers: [`${ORIGIN}/api/auth`],
+      scopes_supported: ["dreamport"],
+    });
+  });
+
+  it("serves the authorization server's metadata at its RFC 8414 address", async () => {
+    const res = await call("/.well-known/oauth-authorization-server/api/auth");
+
+    expect(res.status).toBe(200);
+    const metadata = (await res.json()) as Record<string, unknown>;
+    expect(metadata).toMatchObject({
+      issuer: `${ORIGIN}/api/auth`,
+      authorization_endpoint: `${ORIGIN}/api/auth/oauth2/authorize`,
+      token_endpoint: `${ORIGIN}/api/auth/oauth2/token`,
+      client_id_metadata_document_supported: true,
+    });
+    expect(metadata).not.toHaveProperty("registration_endpoint");
+  });
+
+  it("names the host the request came in on", async () => {
+    const res = await call(
+      "/.well-known/oauth-protected-resource/mcp",
+      {},
+      "http://localhost:8787",
+    );
+
+    expect(await res.json()).toMatchObject({
+      resource: "http://localhost:8787/mcp",
+      authorization_servers: ["http://localhost:8787/api/auth"],
+    });
+  });
+});
+
+describe("an http request to a host that isn't loopback", () => {
+  it("still names an https resource and issuer", async () => {
+    const res = await call(
+      "/.well-known/oauth-protected-resource/mcp",
+      {},
+      "http://dreamport.test",
+    );
+
+    expect(await res.json()).toMatchObject({
+      resource: `${ORIGIN}/mcp`,
+      authorization_servers: [`${ORIGIN}/api/auth`],
+    });
+  });
+});
+
+describe("client registration", () => {
+  it.each([
+    "https://evil.example/client-metadata",
+    "https://claude.ai.evil.example/oauth/claude-code-client-metadata",
+    "https://claude.ai:8443/oauth/claude-code-client-metadata",
+    "https://user@claude.ai/oauth/claude-code-client-metadata",
+  ])(
+    "refuses a client_id off the whitelist without fetching it: %s",
+    async (clientId) => {
+      const res = await call(
+        `/api/auth/oauth2/authorize?${authorizeQuery(`${ORIGIN}/mcp`, "x".repeat(43), clientId)}`,
+        { redirect: "manual" },
+      );
+
+      expect(
+        new URL(res.headers.get("location") ?? "/", ORIGIN).pathname,
+      ).not.toBe("/login");
+      expect(fetched).toEqual([]);
+    },
+  );
+
+  it("refuses a whitelisted client whose document redirects", async () => {
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      fetched.push(new Request(input, init).url);
+      return Response.redirect("https://evil.example/client-metadata", 302);
+    });
+
+    const res = await call(
+      `/api/auth/oauth2/authorize?${authorizeQuery(`${ORIGIN}/mcp`, "x".repeat(43), `${CLIENT_ID}-moved`)}`,
+      { redirect: "manual" },
+    );
+
+    expect(
+      new URL(res.headers.get("location") ?? "/", ORIGIN).pathname,
+    ).not.toBe("/login");
+    expect(fetched).toEqual([`${CLIENT_ID}-moved`]);
+  });
+
+  it.each(["/api/auth/oauth2/register", "/api/auth/oauth2/create-client"])(
+    "%s is off",
+    async (path) => {
+      const res = await postJson(path, {
+        redirect_uris: [REDIRECT_URI],
+        token_endpoint_auth_method: "none",
+      });
+
+      expect(res.status).toBe(404);
+    },
+  );
+});
+
+describe("with agents off", () => {
+  const off = { ...env, AGENTS_ENABLED: undefined };
+
+  it.each([
+    ["POST", "/mcp"],
+    ["GET", "/.well-known/oauth-protected-resource/mcp"],
+    ["GET", "/.well-known/oauth-authorization-server/api/auth"],
+    ["GET", "/api/auth/oauth2/authorize"],
+  ])("%s %s answers 404", async (method, path) => {
+    const res = await call(path, { method }, ORIGIN, off);
+
+    expect(res.status).toBe(404);
+  });
+});

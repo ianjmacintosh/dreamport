@@ -3,6 +3,7 @@ import { emailOTP } from "better-auth/plugins";
 import { Kysely } from "kysely";
 import { D1Dialect } from "kysely-d1";
 
+import { agentPlugins, agentsEnabled, requestOrigin } from "./agents";
 import { createEmailSender, type EmailSender } from "./email/sender";
 import type { WorkerEnv } from "./env";
 import { isRateLimitExempt } from "./rate-limit-exemption";
@@ -77,7 +78,7 @@ export function buildTestLoginOTP(
 
 /**
  * Build the auth object (the bundle of functions `betterAuth()` returns) for
- * each request.
+ * each request. It needs the request itself to know which origin it serves.
  *
  * We don't build it once at app startup and reach back into it later. To
  * build it we need the DB binding and the signing secret, and on Workers
@@ -91,7 +92,11 @@ export function buildTestLoginOTP(
  * Note: D1 has no transactions and Better Auth assumes them, so a
  * multi-statement write can partially apply. Accepted risk, same ADR.
  */
-export function createAuth(env: WorkerEnv, deps: AuthDeps = {}) {
+export function createAuth(
+  env: WorkerEnv,
+  request: Request,
+  deps: AuthDeps = {},
+) {
   // Fail loud, not quiet: without a secret Better Auth would fall back to a
   // shared default and sign real cookies with it. Locally that means copying
   // `.dev.vars.example` to `.dev.vars`; deployed it means the Cloudflare
@@ -111,18 +116,50 @@ export function createAuth(env: WorkerEnv, deps: AuthDeps = {}) {
   // presence picks the implementation (see `createEmailSender`).
   const emailSender = deps.emailSender ?? createEmailSender(env);
 
+  // The origin this request came in on, when its host is on ALLOWED_HOSTS.
+  // The agent plugins need it up front: their token issuer and `/mcp`
+  // resource are built from it.
+  const origin = requestOrigin(request);
+
   return betterAuth({
     database: { db, type: "sqlite" },
     secret: env.BETTER_AUTH_SECRET,
     basePath: "/api/auth",
-    // A dynamic config, not a fixed string: `stage` has no one fixed host
-    // (see ALLOWED_HOSTS) and `local`'s port floats. Without this Better
-    // Auth resolves baseURL by trusting whatever Host the request itself
-    // claims — allowedHosts makes that an explicit allowlist instead, and a
-    // request whose Host matches nothing in it fails rather than
-    // self-trusting.
-    baseURL: { allowedHosts: ALLOWED_HOSTS },
+    // `stage` has no one fixed host (see ALLOWED_HOSTS) and `local`'s port
+    // floats, so the base URL comes from the request, and only from a host
+    // on ALLOWED_HOSTS. A fixed string, resolved above, when the host is on
+    // it: `requireMcpAuth` reads the base URL outside any request and can't
+    // resolve a dynamic one. Otherwise the dynamic config, which fails the
+    // request rather than trusting its Host.
+    baseURL: origin ?? { allowedHosts: ALLOWED_HOSTS },
     trustedOrigins: TRUSTED_ORIGINS,
+    // The `emailOTP` endpoints Dreamport never calls. The two password-reset
+    // requests email a registered address and return early for an
+    // unregistered one, so the time taken and the inbox both say which
+    // emails exist, and they sit outside the send route's Turnstile and
+    // throttles (#278). The rest only make sense after those, or are unused.
+    // Each answers 404 for every email.
+    disabledPaths: [
+      "/email-otp/request-password-reset",
+      "/forget-password/email-otp",
+      "/email-otp/reset-password",
+      "/email-otp/verify-email",
+      "/email-otp/check-verification-otp",
+      // The `jwt` plugin's session-JWT endpoint. Agents get their tokens from
+      // `/oauth2/token`, signed with the same key (#278).
+      "/token",
+      // Managing OAuth clients. An agent's client comes from its metadata
+      // document (CIMD), so no one creates, changes or removes one by hand,
+      // and Dynamic Client Registration stays off (ADR 0019).
+      "/oauth2/register",
+      "/oauth2/create-client",
+      "/oauth2/get-client",
+      "/oauth2/get-clients",
+      "/oauth2/update-client",
+      "/oauth2/delete-client",
+      "/oauth2/client/rotate-secret",
+      "/oauth2/client/rotate-keys",
+    ],
     session: {
       // Rolling 30-day session, bumped at most once a day of activity.
       expiresIn: 30 * DAY,
@@ -137,7 +174,7 @@ export function createAuth(env: WorkerEnv, deps: AuthDeps = {}) {
       // Account deletion (issue #26). `enabled` turns on `/delete-user` and
       // `/delete-user/callback`; supplying `sendDeleteAccountVerification`
       // makes the first call email a confirmation link instead of deleting
-      // straight away. Better Auth 1.7.2 skips the session-freshness check on
+      // straight away. Better Auth 1.7.30 skips the session-freshness check on
       // that branch (it `return`s before it), so a weeks-old rolling session
       // still starts the flow; the callback then requires the same
       // still-signed-in browser and a token bound to this user's id.
@@ -206,9 +243,11 @@ export function createAuth(env: WorkerEnv, deps: AuthDeps = {}) {
       },
     },
     plugins: [
-      // `better-auth` is pinned exactly in package.json: 1.7.2 verifies a
+      ...(agentsEnabled(env) && origin ? agentPlugins(origin) : []),
+      // `better-auth` is pinned exactly in package.json: 1.7.30 verifies a
       // submitted code before looking the User up (PR #10605), so `verify`
-      // can't be used to probe which emails exist. Any bump must keep that.
+      // can't be used to probe which emails exist. Any bump must keep that;
+      // `email-probing.worker.test.ts` checks it (#278).
       // Full reasoning in docs/adr/0002-better-auth-over-homegrown.md.
       emailOTP({
         // 6-digit numeric code, 60-minute life, 3 guesses then it is dead.
@@ -260,7 +299,10 @@ type SessionContext = {
  * browser.
  */
 export async function currentSession(c: SessionContext) {
-  const { headers, response } = await createAuth(c.env).api.getSession({
+  const { headers, response } = await createAuth(
+    c.env,
+    c.req.raw,
+  ).api.getSession({
     headers: c.req.raw.headers,
     returnHeaders: true,
   });

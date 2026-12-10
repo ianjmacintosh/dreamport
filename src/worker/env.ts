@@ -29,6 +29,12 @@ export interface WorkerEnv {
    */
   TEST_LOGIN_ENABLED?: string;
   /**
+   * `"true"` lets agents connect over OAuth and `/mcp` (#278). Set in
+   * `wrangler.jsonc`'s local, dev and staging envs, absent from production
+   * until Users can disconnect their agents (#279).
+   */
+  AGENTS_ENABLED?: string;
+  /**
    * Max outbound emails the app will send app-wide in one UTC day — the guard
    * for the shared Resend quota (issue #24, ADR-0007; extended to cover the
    * account-deletion email in #26). A plain var, not a secret. A positive

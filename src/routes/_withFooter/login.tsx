@@ -25,8 +25,31 @@ export const Route = createFileRoute("/_withFooter/login")({
       throw redirect({ href: search.redirect ?? "/app" });
     }
   },
+  loader: async () => ({ agentSignIn: await agentSignIn() }),
   component: Login,
 });
+
+/** An ordinary sign-in (null), or one that is connecting an agent (#278). */
+type AgentSignIn = null | { agent: string } | "expired";
+
+/**
+ * An agent's authorization sends the User here with a signed query
+ * (`client_id`, …, `sig`) that lasts ten minutes, and the server names the
+ * client only while that signature holds. Read from `window.location`
+ * because the auth client reads it from there too, to carry the query on
+ * through sign-in.
+ */
+async function agentSignIn(): Promise<AgentSignIn> {
+  const query = window.location.search.slice(1);
+  const params = new URLSearchParams(query);
+  const clientId = params.get("client_id");
+  if (!clientId || !params.has("sig")) return null;
+  const { data } = await authClient.oauth2.publicClientPrelogin({
+    client_id: clientId,
+    oauth_query: query,
+  });
+  return data?.client_name ? { agent: data.client_name } : "expired";
+}
 
 /** Which of the two steps the form is on. */
 type Step = "email" | "code";
@@ -56,6 +79,12 @@ const VERIFY_FAILED =
   "The code you entered is incorrect. Try again or request a new code.";
 const CONNECTION_FAILED =
   "Something went wrong. Check your connection and try again.";
+const agentExpired = (agent: string) =>
+  `This sign-in has expired. Go back to ${agent} and connect it again.`;
+
+/** Whether a failed call was refused because the agent's signed query expired. */
+const isExpiredAgentQuery = (error: object) =>
+  "error" in error && error.error === "invalid_signature";
 
 /** How many digits the emailed sign-in code has — one box per digit. */
 const CODE_LENGTH = 6;
@@ -117,6 +146,9 @@ const ERROR_ID = "login-error";
 function Login() {
   const navigate = useNavigate();
   const { redirect: returnTo } = Route.useSearch();
+  const { agentSignIn } = Route.useLoaderData();
+  const agent =
+    agentSignIn && agentSignIn !== "expired" ? agentSignIn.agent : null;
   const [step, setStep] = useState<Step>("email");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
@@ -190,7 +222,9 @@ function Login() {
       }
       // Verification ran, or the token was rejected outright: it is spent.
       rearmTurnstile();
-      setError(SEND_FAILED);
+      setError(
+        agent && isExpiredAgentQuery(error) ? agentExpired(agent) : SEND_FAILED,
+      );
     } catch {
       // The client throws only when the request never reached the server, so
       // the token wasn't spent — but re-arm anyway for a clean fresh attempt,
@@ -209,18 +243,28 @@ function Login() {
     submittingRef.current = true;
     setIsSubmitting(true);
     try {
-      const { error } = await authClient.signIn.emailOtp({ email, otp: code });
+      const { data, error } = await authClient.signIn.emailOtp({
+        email,
+        otp: code,
+      });
       if (!error) {
         // Stay submitting: `navigate()` doesn't unmount this form
         // synchronously, so clearing the state here would re-enable the
         // button for the frames before `/app` takes over (#128).
-        navigate({ href: returnTo ?? "/app" });
+        // Signing in to connect an agent, the server answers with where the
+        // authorization goes next, and the auth client is already taking the
+        // browser there.
+        if (!("redirect" in data)) navigate({ href: returnTo ?? "/app" });
         return;
       }
       // A wrong code is spent: clear the boxes so the retry starts from the
       // first one rather than editing digits that already failed.
       setCode("");
-      setError(VERIFY_FAILED);
+      setError(
+        agent && isExpiredAgentQuery(error)
+          ? agentExpired(agent)
+          : VERIFY_FAILED,
+      );
     } catch {
       // Thrown only when the request never reached the server — the code may
       // still be good, so point at the connection, not the code.
@@ -239,9 +283,39 @@ function Login() {
     </p>
   );
 
+  if (agentSignIn === "expired") {
+    return (
+      <>
+        <h1>This Page Has Expired</h1>
+        <p>
+          To protect your account, sign-in links for connecting an agent only
+          work for 10 minutes.
+        </p>
+        <p>
+          To get a new one, start connecting again from your agent, then use the
+          new link right away.
+        </p>
+        <h2>Claude Code</h2>
+        <ol>
+          <li>
+            Run <code>/mcp</code>
+          </li>
+          <li>Choose Dreamport</li>
+          <li>Choose Authenticate</li>
+        </ol>
+        <h2>claude.ai</h2>
+        <ol>
+          <li>Go to Settings</li>
+          <li>Open Connectors</li>
+          <li>Choose Connect next to Dreamport</li>
+        </ol>
+      </>
+    );
+  }
+
   return (
     <div className="form-shell">
-      <h1>Sign in</h1>
+      <h1>{agent ? `Sign In to Connect ${agent}` : "Sign in"}</h1>
 
       {step === "email" ? (
         <form
