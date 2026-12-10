@@ -105,3 +105,17 @@ for that agent. That cuts a disconnected agent off at once.
   on the token's `sub` and `client_id` (or `azp`). A revoked agent gets the
   401 an expired token gets, so it goes back through sign-in.
 - Agents are on in production too.
+
+## As built (#274)
+
+- The agent reads through six tools: `whoami`, `list_products`,
+  `get_product` (its Ideas with their Tags, and its Journeys),
+  `get_journey`, `list_paths` and `get_path_version` (each Milestone's
+  Tasks and Worksheets). They live in `src/worker/mcp-tools.ts`.
+- Each tool calls the functions the app's own routes call, such as
+  `getProduct`, `loadJourney` and `getVersion`. So the owner check stays
+  where it already was, and another User's row reads as missing.
+- `list_paths` lists versions, not Paths. A version is what a Journey
+  follows, and an Added copy holds one `paths` row per User, so listing by
+  Path would hide which versions the User holds.
+- Answers are JSON in a text block, without an output schema.

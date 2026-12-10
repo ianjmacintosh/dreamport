@@ -22,6 +22,8 @@
  * which only `getPath` and `createPath` make.
  */
 
+import { getWorksheet, type Worksheet } from "./worksheets";
+
 export const PATHS_PER_USER = 30;
 export const PATH_NAME_MAX_LENGTH = 200;
 export const PATH_DESCRIPTION_MAX_LENGTH = 2000;
@@ -89,6 +91,130 @@ export function getVersion(
  * the User's copy of another User's.
  */
 export type PathOwner = "dreamport" | "user" | "added";
+
+/** A saved version the User may follow, as an agent lists them (#274). */
+export interface AvailableVersion {
+  readonly id: string;
+  /** The id its Trailhead's address uses: for a copy, its source's. */
+  readonly pathId: string;
+  readonly name: string;
+  readonly number: number;
+  readonly savedAt: string;
+  readonly owner: PathOwner;
+}
+
+/**
+ * Every version the User may follow: Dream Sequence's, their own Paths'
+ * saved ones, then their copies, each Path's oldest version first.
+ */
+export async function listAvailableVersions(
+  db: D1Database,
+  userId: string,
+): Promise<AvailableVersion[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT "path_versions"."id", coalesce("paths"."addedFrom", "paths"."id") AS "pathId",
+         "path_versions"."name", "path_versions"."number", "path_versions"."savedAt",
+         CASE WHEN "paths"."userId" IS NULL THEN 'dreamport'
+           WHEN "paths"."addedFrom" IS NULL THEN 'user' ELSE 'added' END AS "owner"
+       FROM "path_versions"
+       JOIN "paths" ON "paths"."id" = "path_versions"."pathId"
+       WHERE ("paths"."userId" IS NULL OR "paths"."userId" = ?)
+         AND EXISTS (SELECT 1 FROM "milestones" WHERE "versionId" = "path_versions"."id")
+       ORDER BY "paths"."userId" IS NOT NULL, "paths"."addedFrom" IS NOT NULL,
+         "paths"."createdAt" ASC, "paths"."rowid" ASC, "path_versions"."number" ASC`,
+    )
+    .bind(userId)
+    .all<AvailableVersion>();
+  return results;
+}
+
+/** A saved version with everything its Milestones hold, as an agent reads it (#274). */
+export interface VersionContents {
+  readonly id: string;
+  readonly pathId: string;
+  readonly name: string;
+  readonly number: number;
+  readonly description: string;
+  readonly savedAt: string;
+  readonly milestones: readonly (Milestone & {
+    readonly tasks: readonly DraftTask[];
+    readonly worksheetIds: readonly string[];
+  })[];
+  /** Every Worksheet on its Milestones, in the order they first appear. */
+  readonly worksheets: readonly Omit<Worksheet, "milestoneIds">[];
+}
+
+/**
+ * Version `versionId` with each Milestone's Tasks and Worksheets, if the
+ * User may follow it; `null` otherwise, the same as `getVersion`.
+ */
+export async function getVersionContents(
+  db: D1Database,
+  userId: string,
+  versionId: string,
+): Promise<VersionContents | null> {
+  const version = await getVersion(db, userId, versionId);
+  if (!version) {
+    return null;
+  }
+  const [{ results: tasks }, { results: links }] = await Promise.all([
+    db
+      .prepare(
+        `SELECT "milestone_tasks"."milestoneId", "tasks"."id", "tasks"."title"
+         FROM "milestone_tasks"
+         JOIN "milestones" ON "milestones"."id" = "milestone_tasks"."milestoneId"
+         JOIN "tasks" ON "tasks"."id" = "milestone_tasks"."taskId"
+         WHERE "milestones"."versionId" = ?
+         ORDER BY "milestone_tasks"."position" ASC`,
+      )
+      .bind(versionId)
+      .all<DraftTask & { milestoneId: string }>(),
+    db
+      .prepare(
+        `SELECT "milestone_worksheets"."milestoneId", "milestone_worksheets"."worksheetId"
+         FROM "milestone_worksheets"
+         JOIN "milestones" ON "milestones"."id" = "milestone_worksheets"."milestoneId"
+         WHERE "milestones"."versionId" = ?
+         ORDER BY "milestones"."position" ASC, "milestone_worksheets"."worksheetId" ASC`,
+      )
+      .bind(versionId)
+      .all<{ milestoneId: string; worksheetId: string }>(),
+  ]);
+  const worksheetIds = [...new Set(links.map((l) => l.worksheetId))];
+  const worksheets = await Promise.all(
+    worksheetIds.map((id) => getWorksheet(db, id)),
+  );
+  return {
+    id: version.id,
+    pathId: version.trailheadPathId,
+    name: version.name,
+    number: version.number,
+    description: version.description,
+    savedAt: version.savedAt,
+    milestones: version.milestones.map((milestone) => ({
+      ...milestone,
+      tasks: tasks
+        .filter((t) => t.milestoneId === milestone.id)
+        .map(({ id, title }) => ({ id, title })),
+      worksheetIds: links
+        .filter((l) => l.milestoneId === milestone.id)
+        .map((l) => l.worksheetId),
+    })),
+    worksheets: worksheets.flatMap((w) =>
+      w
+        ? [
+            {
+              id: w.id,
+              name: w.name,
+              cardinality: w.cardinality,
+              fields: w.fields,
+            },
+          ]
+        : [],
+    ),
+  };
+}
 
 /**
  * Whether a User may Add a version straight away (`open`), or has to
