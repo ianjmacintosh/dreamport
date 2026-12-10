@@ -25,6 +25,16 @@ export interface Product {
 export const PRODUCT_NAME_MAX_LENGTH = 200;
 
 /**
+ * The rule every way of naming a Product shares (the route and the agent's
+ * tools): a string, non-empty once trimmed, at most `PRODUCT_NAME_MAX_LENGTH`.
+ * Returns the trimmed name, or `null` if it doesn't fit.
+ */
+export function parseProductName(raw: unknown): string | null {
+  const name = typeof raw === "string" ? raw.trim() : "";
+  return name && name.length <= PRODUCT_NAME_MAX_LENGTH ? name : null;
+}
+
+/**
  * Longest `description` the update endpoint accepts — room for a real
  * description rather than just a longer name (#112), still bounded for the
  * same reason as `PRODUCT_NAME_MAX_LENGTH`.

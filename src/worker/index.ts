@@ -23,6 +23,7 @@ import {
   createProduct,
   listProducts,
   PRODUCT_NAME_MAX_LENGTH,
+  parseProductName,
 } from "./products";
 import {
   mcpMethodNotAllowed,
@@ -396,17 +397,15 @@ export function createApp(deps: AppDeps = {}) {
     }
 
     const body = await c.req.json().catch(() => null);
-    const name =
-      body && typeof body === "object" && typeof body.name === "string"
-        ? body.name.trim()
-        : "";
+    const raw = body && typeof body === "object" ? body.name : null;
+    const name = parseProductName(raw);
     if (!name) {
-      return c.json({ error: "name is required" }, 400);
-    }
-    if (name.length > PRODUCT_NAME_MAX_LENGTH) {
+      const blank = typeof raw !== "string" || !raw.trim();
       return c.json(
         {
-          error: `name must be ${PRODUCT_NAME_MAX_LENGTH} characters or fewer`,
+          error: blank
+            ? "name is required"
+            : `name must be ${PRODUCT_NAME_MAX_LENGTH} characters or fewer`,
         },
         400,
       );
