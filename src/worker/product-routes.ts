@@ -32,6 +32,7 @@ import {
   deleteProduct,
   getProduct,
   type OwnedProduct,
+  parseProductDescription,
   PRODUCT_DESCRIPTION_MAX_LENGTH,
   updateProductDescription,
 } from "./products";
@@ -122,8 +123,8 @@ productRoutes.patch("/", async (c) => {
   ) {
     return c.json({ error: "description must be a string" }, 400);
   }
-  const description = body.description.trim();
-  if (description.length > PRODUCT_DESCRIPTION_MAX_LENGTH) {
+  const description = parseProductDescription(body.description);
+  if (description === null) {
     return c.json(
       {
         error: `description must be ${PRODUCT_DESCRIPTION_MAX_LENGTH} characters or fewer`,

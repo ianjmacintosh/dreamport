@@ -25,6 +25,7 @@ import {
   getProduct,
   listProducts,
   type OwnedProduct,
+  parseProductDescription,
   parseProductName,
   PRODUCT_DESCRIPTION_MAX_LENGTH,
   PRODUCT_NAME_MAX_LENGTH,
@@ -136,8 +137,8 @@ export function mcpServer(env: WorkerEnv, userId: string): McpServer {
     async ({ name, description }) => {
       const productName = parseProductName(name);
       if (!productName) return refuse(BAD_PRODUCT_NAME);
-      const productDescription = description?.trim() ?? "";
-      if (productDescription.length > PRODUCT_DESCRIPTION_MAX_LENGTH) {
+      const productDescription = parseProductDescription(description ?? "");
+      if (productDescription === null) {
         return refuse(LONG_PRODUCT_DESCRIPTION);
       }
       const created = await createProduct(db, userId, productName);

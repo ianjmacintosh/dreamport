@@ -41,6 +41,18 @@ export function parseProductName(raw: unknown): string | null {
  */
 export const PRODUCT_DESCRIPTION_MAX_LENGTH = 2000;
 
+/**
+ * The rule every way of describing a Product shares (the route and the
+ * agent's tools): trimmed, at most `PRODUCT_DESCRIPTION_MAX_LENGTH`. Returns
+ * the trimmed text, `""` for none, or `null` if it's too long.
+ */
+export function parseProductDescription(raw: string): string | null {
+  const description = raw.trim();
+  return description.length <= PRODUCT_DESCRIPTION_MAX_LENGTH
+    ? description
+    : null;
+}
+
 /** A User's own Products, oldest first. */
 export async function listProducts(
   db: D1Database,

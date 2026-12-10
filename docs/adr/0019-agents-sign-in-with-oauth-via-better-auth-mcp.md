@@ -141,8 +141,8 @@ for that agent. That cuts a disconnected agent off at once.
 - `update_idea` renames, replaces the whole Tag set, or both. An unknown
   Tag refuses the call before anything is written.
 - The content rules live with the data, shared by the routes and the
-  tools: `parseProductName` in `products.ts`, `parseIdeaName` in
-  `ideas.ts`, `unknownTags` in `tags.ts`, and `parseAnswers` and
-  `mergeAnswers` in `worksheets.ts`.
+  tools: `parseProductName` and `parseProductDescription` in
+  `products.ts`, `parseIdeaName` in `ideas.ts`, `unknownTags` in `tags.ts`,
+  and `parseAnswers` and `mergeAnswers` in `worksheets.ts`.
 - Out of scope: deleting an Idea; starting, abandoning, resuming,
   restarting or deleting a Journey; and editing a Product.
