@@ -150,5 +150,8 @@ for that agent. That cuts a disconnected agent off at once.
   tools: `parseProductName` and `parseProductDescription` in
   `products.ts`, `parseIdeaName` in `ideas.ts`, `unknownTags` in `tags.ts`,
   and `parseAnswers` and `mergeAnswers` in `worksheets.ts`.
-- Out of scope: deleting an Idea; abandoning, resuming, restarting or
-  deleting a Journey; and editing a Product.
+- The agent Advances a Journey only when the User says to. Advance is the
+  User's call, so `advance_journey`'s description says so.
+- The agent gets no tool that's destructive or hard to undo: none to
+  delete an Idea, abandon, resume, restart or delete a Journey, or rename
+  or redescribe a Product. That's a decision, not a gap (Ian, #275).
