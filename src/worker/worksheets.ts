@@ -94,3 +94,26 @@ export function parseAnswers(
   }
   return answers;
 }
+
+/**
+ * Fill in some of a Worksheet's fields, keeping the rest of `existing`: the
+ * fields `submitted` names change, and one submitted blank is cleared. The
+ * same check as `parseAnswers`, so an unknown field or an over-long answer
+ * rejects the whole submission with `null`.
+ */
+export function mergeAnswers(
+  worksheet: Worksheet,
+  existing: WorksheetAnswers,
+  submitted: unknown,
+): WorksheetAnswers | null {
+  const parsed = parseAnswers(worksheet, submitted);
+  if (!parsed) {
+    return null;
+  }
+  const merged = { ...existing };
+  // `parseAnswers` accepted it, so it's an object of strings.
+  for (const fieldId of Object.keys(submitted as WorksheetAnswers)) {
+    delete merged[fieldId];
+  }
+  return { ...merged, ...parsed };
+}
