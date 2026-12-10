@@ -30,6 +30,12 @@ import {
   WELL_KNOWN_PATHS,
   wellKnown,
 } from "./mcp-routes";
+import {
+  disconnectAgent,
+  endSession,
+  listAgents,
+  listSessions,
+} from "./access";
 import { productRoutes } from "./product-routes";
 import { pathRoutes, versionNumber } from "./path-routes";
 import {
@@ -323,6 +329,53 @@ export function createApp(deps: AppDeps = {}) {
       email: session.user.email,
       guide: isGuide(c.env, session.user.email),
     });
+  });
+
+  /**
+   * What can act as the User (#279), for Settings: the agents they've
+   * connected and the browsers they're signed in on. Ending either one is
+   * scoped to the User's own rows, so another User's id answers 404.
+   */
+  app.get("/api/agents", async (c) => {
+    const session = await currentSession(c);
+    if (!session) return c.json({ error: "Not signed in" }, 401);
+    return c.json({ agents: await listAgents(c.env.DB, session.user.id) });
+  });
+
+  app.delete("/api/agents/:agentId", async (c) => {
+    const session = await currentSession(c);
+    if (!session) return c.json({ error: "Not signed in" }, 401);
+    const found = await disconnectAgent(
+      c.env.DB,
+      session.user.id,
+      c.req.param("agentId"),
+    );
+    return found ? c.body(null, 204) : c.json({ error: "Not found" }, 404);
+  });
+
+  app.get("/api/sessions", async (c) => {
+    const session = await currentSession(c);
+    if (!session) return c.json({ error: "Not signed in" }, 401);
+    return c.json({
+      sessions: await listSessions(
+        c.env.DB,
+        session.user.id,
+        session.session.id,
+      ),
+    });
+  });
+
+  app.delete("/api/sessions/:sessionId", async (c) => {
+    const session = await currentSession(c);
+    if (!session) return c.json({ error: "Not signed in" }, 401);
+    const sessionId = c.req.param("sessionId");
+    // This browser logs out from the account menu, which also clears its
+    // cookies.
+    if (sessionId === session.session.id) {
+      return c.json({ error: "Log out to end this session" }, 400);
+    }
+    const found = await endSession(c.env.DB, session.user.id, sessionId);
+    return found ? c.body(null, 204) : c.json({ error: "Not found" }, 404);
   });
 
   /**

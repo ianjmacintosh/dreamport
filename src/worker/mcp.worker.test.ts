@@ -114,6 +114,8 @@ function authorizeQuery(
 interface Connection {
   accessToken: string;
   refreshToken: string;
+  /** The browser's session cookie from signing in, as `name=value`. */
+  cookie: string;
   /** Everything secret the flow handed around, for the logging check. */
   secrets: string[];
 }
@@ -199,6 +201,7 @@ async function connect(email: string, origin = ORIGIN): Promise<Connection> {
   return {
     accessToken: tokens.access_token,
     refreshToken: tokens.refresh_token,
+    cookie,
     secrets: [
       otp,
       cookie.split("=")[1],
@@ -435,5 +438,104 @@ describe("with agents off", () => {
     const res = await call(path, { method }, ORIGIN, off);
 
     expect(res.status).toBe(404);
+  });
+});
+
+/** A signed-in browser's request to `/api/agents…`. */
+function agentsApi(cookie: string, path = "", method = "GET") {
+  return call(`/api/agents${path}`, {
+    method,
+    headers: { cookie, origin: ORIGIN },
+  });
+}
+
+/** Swap a refresh token for new tokens, as Claude Code does on expiry. */
+function refresh(refreshToken: string) {
+  return call("/api/auth/oauth2/token", {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      grant_type: "refresh_token",
+      refresh_token: refreshToken,
+      client_id: CLIENT_ID,
+      resource: `${ORIGIN}/mcp`,
+    }),
+  });
+}
+
+interface ListedAgent {
+  id: string;
+  name: string;
+  connectedAt: string;
+}
+
+describe("connected agents (#279)", () => {
+  // Consents outlive a test: a second connect would skip the consent page.
+  beforeEach(async () => {
+    for (const table of [
+      "oauthAccessToken",
+      "oauthRefreshToken",
+      "oauthConsent",
+    ]) {
+      await env.DB.prepare(`DELETE FROM "${table}"`).run();
+    }
+  });
+
+  it("lists the User's agent by name", async () => {
+    const carol = await connect(TEST_EMAILS.agentCarol);
+
+    const res = await agentsApi(carol.cookie);
+
+    expect(res.status).toBe(200);
+    const { agents } = (await res.json()) as { agents: ListedAgent[] };
+    expect(agents).toHaveLength(1);
+    expect(agents[0].name).toBe("Claude Code");
+    expect(Number.isNaN(Date.parse(agents[0].connectedAt))).toBe(false);
+  });
+
+  it("cuts a disconnected agent off at once, though its token hasn't expired", async () => {
+    const carol = await connect(TEST_EMAILS.agentCarol);
+    expect(await whoami(carol.accessToken)).toContain(TEST_EMAILS.agentCarol);
+    const { agents } = (await (await agentsApi(carol.cookie)).json()) as {
+      agents: ListedAgent[];
+    };
+
+    const res = await agentsApi(carol.cookie, `/${agents[0].id}`, "DELETE");
+
+    expect(res.status).toBe(204);
+    const after = await mcpRequest(`Bearer ${carol.accessToken}`);
+    expect(after.status).toBe(401);
+    expect(after.headers.get("www-authenticate")).toContain(
+      `resource_metadata="${ORIGIN}/.well-known/oauth-protected-resource/mcp"`,
+    );
+    expect((await refresh(carol.refreshToken)).ok).toBe(false);
+    const listed = (await (await agentsApi(carol.cookie)).json()) as {
+      agents: ListedAgent[];
+    };
+    expect(listed.agents).toEqual([]);
+  });
+
+  it("never shows or disconnects another User's agent", async () => {
+    const carol = await connect(TEST_EMAILS.agentCarol);
+    const dave = await connect(TEST_EMAILS.agentDave);
+    const { agents } = (await (await agentsApi(carol.cookie)).json()) as {
+      agents: ListedAgent[];
+    };
+    const carolsAgent = agents[0].id;
+
+    const daves = (await (await agentsApi(dave.cookie)).json()) as {
+      agents: ListedAgent[];
+    };
+    const res = await agentsApi(dave.cookie, `/${carolsAgent}`, "DELETE");
+
+    expect(daves.agents.map((a) => a.id)).not.toContain(carolsAgent);
+    expect(res.status).toBe(404);
+    expect(await whoami(carol.accessToken)).toContain(TEST_EMAILS.agentCarol);
+  });
+
+  it("needs a signed-in browser", async () => {
+    const res = await call("/api/agents");
+
+    expect(res.status).toBe(401);
   });
 });

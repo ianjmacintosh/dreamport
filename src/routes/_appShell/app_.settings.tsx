@@ -2,7 +2,9 @@ import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 
 import Button from "../../components/Button";
+import Dialog from "../../components/Dialog";
 import Notice from "../../components/Notice";
+import TextInput from "../../components/TextInput";
 import { authClient } from "../../utils/auth-client";
 
 // Filename note: `app_.settings.tsx`, not `app.settings.tsx` or
@@ -26,26 +28,18 @@ const CONNECTION_FAILED =
   "Something went wrong. Check your connection and try again.";
 
 /**
- * Account-lifecycle actions from issue #26 — sign out, and delete account —
- * split off `/app` onto their own page so `/app` stays about the Products
- * list, not account management. Sign out itself moved on to `AppNav` (#90)
- * — every signed-in page carries that action now, not just this one — so
- * this page is delete-account only.
+ * The User's account (#26): who's signed in, what can act as them (their
+ * agents and browser sessions, #279), getting paid for a Guide (#230), and
+ * deleting the account. Log out itself is on `AppNav` (#90).
  *
- * Composed from `Button` plus heading/paragraph primitives in plain
- * document order: no page-specific CSS, no confirm-dialog or "danger zone"
- * component (that would need design sign-off, #28-adjacent). The delete
- * control is a two-step reveal rather than a native `confirm()` so a stray
- * click can't start an irreversible flow; the emailed link is the real
- * confirmation.
- *
- * A failed deletion request surfaces a bare line of error text — enough
- * that a throttled (429) or backend-down request doesn't look like it
+ * The delete control is a two-step reveal rather than a native `confirm()`
+ * so a stray click can't start an irreversible flow; the emailed link is the
+ * real confirmation. A failed deletion request surfaces a bare line of error
+ * text, so a throttled (429) or backend-down request doesn't look like it
  * worked.
  *
- * Shows the signed-in email itself, too (#90) — `AppNav`'s account
- * `Dropdown` trigger truncates a long address on a narrow screen (#119), so
- * this page is where a visitor can always read it in full.
+ * Shows the signed-in email in full, too (#90): `AppNav`'s account
+ * `Dropdown` trigger truncates a long address on a narrow screen (#119).
  */
 function Settings() {
   const { email, guide } = Route.useRouteContext();
@@ -71,6 +65,9 @@ function Settings() {
     <>
       <h1>Settings</h1>
       <p>Signed in as {email}</p>
+
+      <Agents />
+      <Sessions />
 
       {guide && <GettingPaid />}
 
@@ -113,6 +110,270 @@ function Settings() {
         </p>
       )}
 
+      {error && <p role="alert">{error}</p>}
+    </>
+  );
+}
+
+/** "December 9, 2026 at 1:12 PM", in the browser's own locale. */
+const DATE_TIME = new Intl.DateTimeFormat(undefined, {
+  dateStyle: "long",
+  timeStyle: "short",
+});
+
+function When({ iso }: { iso: string }) {
+  return <time dateTime={iso}>{DATE_TIME.format(new Date(iso))}</time>;
+}
+
+const LIST_FAILED = "We couldn't load this list. Try again in a few minutes.";
+const END_FAILED = "That didn't work. Try again in a few minutes.";
+
+/**
+ * One list on Settings that the User can end rows of: their agents or their
+ * sessions (#279). Loads from `GET {path}`, ends a row with `DELETE
+ * {path}/{id}`, holding the row's pending label for the usual 400ms
+ * (docs/adr/0013) before the row goes.
+ */
+function useEndableList<T extends { id: string }>(path: string, key: string) {
+  const [rows, setRows] = useState<T[] | null>(null);
+  const [pending, setPending] = useState<string[]>([]);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let current = true;
+    fetch(path)
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error())))
+      .then((body: Record<string, T[]>) => {
+        if (current) setRows(body[key]);
+      })
+      .catch(() => {
+        if (current) setError(LIST_FAILED);
+      });
+    return () => {
+      current = false;
+    };
+  }, [path, key]);
+
+  async function end(id: string) {
+    setError("");
+    setPending((p) => [...p, id]);
+    try {
+      const res = await withMinimumDuration(() =>
+        fetch(`${path}/${encodeURIComponent(id)}`, { method: "DELETE" }),
+      );
+      // Already gone (404) is what the User asked for.
+      if (res.ok || res.status === 404) {
+        setRows((r) => r?.filter((row) => row.id !== id) ?? r);
+      } else {
+        setError(END_FAILED);
+      }
+    } catch {
+      setError(CONNECTION_FAILED);
+    } finally {
+      setPending((p) => p.filter((x) => x !== id));
+    }
+  }
+
+  return { rows, pending, error, end };
+}
+
+function EndButton({
+  label,
+  pendingLabel,
+  pending,
+  onClick,
+}: {
+  label: string;
+  pendingLabel: string;
+  pending: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <Button
+      variant="secondary"
+      disabled={pending}
+      state={pending ? "pending" : "ready"}
+      onClick={onClick}
+    >
+      <Button.State name="ready">{label}</Button.State>
+      <Button.State name="pending">{pendingLabel}</Button.State>
+    </Button>
+  );
+}
+
+interface ConnectedAgent {
+  id: string;
+  name: string;
+  connectedAt: string;
+}
+
+/**
+ * The agents acting for the User (#279), with Disconnect on each, and the
+ * steps to connect Claude Code in a `Dialog` from beside the heading. Comes
+ * before Sessions, so the button isn't read as one more row action of the
+ * list above it (picked on branch `279-prototype-agents`).
+ */
+function Agents() {
+  const { rows, pending, error, end } = useEndableList<ConnectedAgent>(
+    "/api/agents",
+    "agents",
+  );
+  const [open, setOpen] = useState(false);
+
+  return (
+    <>
+      <div className="heading-row">
+        <h2>Agents</h2>
+        <Button variant="secondary" onClick={() => setOpen(true)}>
+          Connect Claude Code
+        </Button>
+      </div>
+      <p>Agents that can read and change your Dreamport data for you.</p>
+      {rows?.length === 0 && <p>No agents connected.</p>}
+      {rows && rows.length > 0 && (
+        <ul className="list">
+          {rows.map((agent) => (
+            <li key={agent.id} className="list-row">
+              <span className="list-row-name">
+                <strong>{agent.name}</strong>
+                <br />
+                <span className="text-sm">
+                  Connected <When iso={agent.connectedAt} />
+                </span>
+              </span>
+              <span className="list-row-action">
+                <EndButton
+                  label="Disconnect"
+                  pendingLabel="Disconnecting…"
+                  pending={pending.includes(agent.id)}
+                  onClick={() => void end(agent.id)}
+                />
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {error && <p role="alert">{error}</p>}
+
+      <Dialog open={open} onOpenChange={setOpen} title="Connect Claude Code">
+        <ConnectSteps />
+        <div className="button-group button-group--end">
+          <Button variant="primary" onClick={() => setOpen(false)}>
+            Done
+          </Button>
+        </div>
+      </Dialog>
+    </>
+  );
+}
+
+/** The command that adds this environment's MCP server to Claude Code. */
+function connectCommand() {
+  return `claude mcp add --transport http dreamport ${window.location.origin}/mcp`;
+}
+
+function ConnectSteps() {
+  return (
+    <ol>
+      <li>
+        In a terminal, add Dreamport to Claude Code:
+        <CommandField />
+      </li>
+      <li>
+        In Claude Code, run <code>/mcp</code>, choose dreamport, then choose
+        Authenticate
+      </li>
+      <li>Sign in to Dreamport in the browser that opens, then choose Allow</li>
+    </ol>
+  );
+}
+
+/** The command in a read-only field with Copy beside it (`.field-row`). */
+function CommandField() {
+  const [copied, setCopied] = useState(false);
+  const command = connectCommand();
+  return (
+    <div className="field-row">
+      <TextInput
+        id="connect-command"
+        label="Command"
+        readOnly
+        value={command}
+        onFocus={(e) => e.currentTarget.select()}
+      />
+      <Button
+        variant="secondary"
+        state={copied ? "copied" : "copy"}
+        onClick={() => {
+          void navigator.clipboard.writeText(command).then(() => {
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2000);
+          });
+        }}
+      >
+        <Button.State name="copy">Copy</Button.State>
+        <Button.State name="copied">Copied</Button.State>
+      </Button>
+    </div>
+  );
+}
+
+interface BrowserSession {
+  id: string;
+  device: string;
+  current: boolean;
+  signedInAt: string;
+  lastActiveAt: string;
+}
+
+/**
+ * Every browser the User is signed in on (#279), with Log Out on each but
+ * this one, which logs out from the account menu.
+ */
+function Sessions() {
+  const { rows, pending, error, end } = useEndableList<BrowserSession>(
+    "/api/sessions",
+    "sessions",
+  );
+
+  return (
+    <>
+      <h2>Sessions</h2>
+      <p>Browsers where you're signed in to Dreamport.</p>
+      {rows && (
+        <ul className="list">
+          {rows.map((session) => (
+            <li key={session.id} className="list-row">
+              <span className="list-row-name">
+                <strong>{session.device}</strong>
+                {session.current && " (this browser)"}
+                <br />
+                <span className="text-sm">
+                  {session.current ? (
+                    <>
+                      Signed in <When iso={session.signedInAt} />
+                    </>
+                  ) : (
+                    <>
+                      Last active <When iso={session.lastActiveAt} />
+                    </>
+                  )}
+                </span>
+              </span>
+              {!session.current && (
+                <span className="list-row-action">
+                  <EndButton
+                    label="Log Out"
+                    pendingLabel="Logging Out…"
+                    pending={pending.includes(session.id)}
+                    onClick={() => void end(session.id)}
+                  />
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
       {error && <p role="alert">{error}</p>}
     </>
   );

@@ -390,11 +390,16 @@ An agent such as Claude Code connects to a User's account over MCP at
 issue #278). The User signs in on Dreamport's own login page with the usual
 email code, then allows the agent on `/consent`.
 
-- **Where it's on.** `AGENTS_ENABLED` is `"true"` in `wrangler.jsonc`'s
-  `local`, `dev` and `staging` vars. Production doesn't set it, so there
-  `/mcp`, the discovery documents and every `/api/auth/oauth2/*` endpoint
-  answer 404. It stays that way until a User can see and disconnect their
-  agents (#279).
+- **Where it's on.** Everywhere: `AGENTS_ENABLED` is `"true"` in every
+  environment's vars in `wrangler.jsonc`. Without it, `/mcp`, the discovery
+  documents and every `/api/auth/oauth2/*` endpoint answer 404. Production
+  turned it on with #279, once a User could see and disconnect their agents.
+- **Disconnecting.** Settings lists the User's agents and browser sessions
+  (#279). Disconnect deletes the agent's consent and its tokens, and every
+  `/mcp` request checks that the consent still exists, so the agent's
+  unexpired access token stops working at once. Log Out on another session
+  deletes its row, but that browser keeps working for up to 5 minutes on its
+  session cookie cache (ADR 0020).
 - **Which agents.** Dreamport fetches an agent's client metadata document
   only from `claude.ai` (`CLIENT_METADATA_HOSTS` in
   `src/worker/agents.ts`), so Claude Code and claude.ai can connect and

@@ -52,6 +52,10 @@ export const TEST_EMAILS = {
   agentAlice: "delivered+agent-alice@resend.dev",
   /** A second User, whose token must never answer as Alice. */
   agentBob: "delivered+agent-bob@resend.dev",
+  /** Lists and disconnects her agent on Settings (#279). */
+  agentCarol: "delivered+agent-carol@resend.dev",
+  /** Another User, who must never see or disconnect Carol's agent. */
+  agentDave: "delivered+agent-dave@resend.dev",
 
   // --- Seam 1: Turnstile gate on the send endpoint (#23) ---
   /** Send whose Turnstile token passes verification; a code is issued. */
@@ -94,6 +98,12 @@ export const TEST_EMAILS = {
   // --- Seam 1: sign out (#26) ---
   /** Signs in, signs out, then checks the old session cookie is dead. */
   signOut: "delivered+sign-out@resend.dev",
+
+  // --- Seam 1: Settings' Sessions (#279) ---
+  /** Signs in on two browsers and logs one out from the other. */
+  sessionsOwner: "delivered+sessions-owner@resend.dev",
+  /** Another User, who must never see or end the owner's sessions. */
+  sessionsOther: "delivered+sessions-other@resend.dev",
 
   // --- Seam 1: delete account (#26) ---
   /** `/delete-user` with a valid session: 200, link recorded, User still present. */

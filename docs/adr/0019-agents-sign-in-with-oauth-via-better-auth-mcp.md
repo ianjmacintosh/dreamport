@@ -91,3 +91,13 @@ for that agent. That cuts a disconnected agent off at once.
   2026-07-28 `server/discover`.
 - Agents are off in production through `AGENTS_ENABLED`, which only
   `local`, `dev` and `staging` set.
+
+## As built (#279)
+
+- Settings lists the agents (one per consent) and ends one with `DELETE
+/api/agents/:id`, which deletes the consent and the agent's access and
+  refresh tokens.
+- `/mcp` checks the consent after `requireMcpAuth` verifies the token, keyed
+  on the token's `sub` and `client_id` (or `azp`). A disconnected agent gets
+  the 401 an expired token gets, so it goes back through sign-in.
+- Agents are on in production too.
