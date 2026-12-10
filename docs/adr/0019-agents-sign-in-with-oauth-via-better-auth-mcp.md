@@ -66,8 +66,9 @@ for that agent. That cuts a disconnected agent off at once.
   This has to be proven before the rest is built on it.
 - Other agents (Cursor, ChatGPT, …) can't connect until their metadata host
   joins the whitelist.
-- Every `/mcp` request costs one extra D1 query for the grant check. Whether
-  that's the industry norm is a follow-up on the disconnect issue (#279).
+- Every `/mcp` request costs one extra D1 query for the grant check. Kept
+  as is in #279: it works, and nobody has asked for it to be cheaper, so
+  comparing it with other ways to cut off an unexpired token was dropped.
 - The refresh token reuse window is 0, not `mcp()`'s 30-second default, which
   lets a stolen refresh token be swapped for a new one within the window.
 - Older MCP clients are rejected (`legacy: "reject"`). The MCP server uses the
@@ -91,3 +92,30 @@ for that agent. That cuts a disconnected agent off at once.
   2026-07-28 `server/discover`.
 - Agents are off in production through `AGENTS_ENABLED`, which only
   `local`, `dev` and `staging` set.
+
+## As built (#279)
+
+- Settings lists the agents with access: a consent plus a refresh token
+  that's neither revoked nor expired. A consent left without one (the agent
+  signed itself out, or went 30 days unused) is deleted as the list loads,
+  so that agent has to ask the User again. Revoke Now
+  (`DELETE /api/agents/:id`) deletes the consent and the agent's access and
+  refresh tokens.
+- `/mcp` checks the consent after `requireMcpAuth` verifies the token, keyed
+  on the token's `sub` and `client_id` (or `azp`). A revoked agent gets the
+  401 an expired token gets, so it goes back through sign-in.
+- Agents are on in production too.
+
+## As built (#274)
+
+- The agent reads through six tools: `whoami`, `list_products`,
+  `get_product` (its Ideas with their Tags, and its Journeys),
+  `get_journey`, `list_paths` and `get_path_version` (each Milestone's
+  Tasks and Worksheets). They live in `src/worker/mcp-tools.ts`.
+- Each tool calls the functions the app's own routes call, such as
+  `getProduct`, `loadJourney` and `getVersion`. So the owner check stays
+  where it already was, and another User's row reads as missing.
+- `list_paths` lists versions, not Paths. A version is what a Journey
+  follows, and an Added copy holds one `paths` row per User, so listing by
+  Path would hide which versions the User holds.
+- Answers are JSON in a text block, without an output schema.

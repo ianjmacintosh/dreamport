@@ -49,6 +49,11 @@
       // secret is the rollback, but see docs/deployment.md "Production
       // refuses mock email" — on this host it does not restore a working
       // login.
+      "vars": {
+        // Agents can connect over OAuth and `/mcp` (#278, docs/adr/0019),
+        // now that a User can see and disconnect them on Settings (#279).
+        "AGENTS_ENABLED": "true",
+      },
       "d1_databases": [
         {
           "binding": "DB",
@@ -134,8 +139,6 @@
         // and an env can't have a var and a secret of the same name.
         "GUIDE_EMAILS": "delivered+guide+e2e-test@resend.dev",
         // Agents can connect over OAuth and `/mcp` (#278, docs/adr/0019).
-        // Absent from production until a User can see and disconnect their
-        // agents (#279).
         "AGENTS_ENABLED": "true",
       },
       "d1_databases": [

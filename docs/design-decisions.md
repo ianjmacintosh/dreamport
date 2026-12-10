@@ -917,3 +917,32 @@ Add an entry only once a sign-off conversation resolves something repeatable
     can/can't permission list, a variant that led with where the request
     came from and a "didn't start this?" warning, and a three-step flow
     with a step count (#278).
+
+- Settings shows what can act as the User, Authorized Agents before
+  Sessions, between "Signed in as …" and Getting paid (#279):
+  - **Authorized Agents**: the h2 with "Connect Claude Code" beside it
+    (`.heading-row`), one line saying what an agent can do, then a `.list`
+    of agents, each its name in bold over two `.text-sm` lines, "Last
+    used {date}" (no time: it's only as exact as the agent's last token
+    refresh, about hourly) then "Auto-expires after 30 days of
+    inactivity", with Revoke Now. With none, "No authorized agents."
+  - It reads as a grant, the way Google's and GitHub's lists of apps with
+    access do, not as a session: an agent is listed while it has access,
+    and one that signs itself out or lapses drops off. "Revoke", not
+    "Disconnect".
+  - **Sessions**: one row per browser ("Chrome on macOS"), with Log Out on
+    each but this browser's, marked "(this browser)", which logs out from
+    the account menu.
+  - Revoke Now and Log Out act on one click with the usual pending label,
+    not the two-step reveal: either one can be undone by signing in again.
+  - A date and time on Settings names its time zone ("December 9, 2026 at
+    6:37 PM GMT-3"), in the browser's own.
+  - The steps to connect only ever appear in a `Dialog` from that button,
+    even with no agents: numbered steps, the command in a read-only
+    `TextInput` with Copy beside it (`.field-row`), Done bottom right.
+  - Agents comes first because a section's button beside its heading reads
+    as one more row action of a list just above it, and at the end of its
+    own section it sits against the next heading. Picked as "Agents First"
+    from a prototype on branch `279-prototype-agents`, over all of it on
+    the page, white cards with icons, steps in the empty list, one list of
+    browsers and agents together, and the button under the list.
