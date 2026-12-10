@@ -1,11 +1,12 @@
 import { requireMcpAuth } from "@better-auth/mcp";
-import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
+import { createMcpHandler } from "@modelcontextprotocol/server";
 import type { Context } from "hono";
 
 import { agentStillAllowed } from "./access";
 import { AGENT_SCOPE, agentsEnabled, MCP_PATH, requestOrigin } from "./agents";
 import { createAuth } from "./auth";
 import type { WorkerEnv } from "./env";
+import { mcpServer } from "./mcp-tools";
 
 // The MCP server agents call (#278, docs/adr/0019), and the documents they
 // discover it and its authorization server from. Mounted outside `/api/*`, so
@@ -82,33 +83,4 @@ function disconnected(origin: string): Response {
 export function mcpMethodNotAllowed(c: AgentContext) {
   if (!agentOrigin(c)) return notFound(c);
   return c.body(null, 405, { Allow: "POST" });
-}
-
-/** A fresh server per request, acting as the User the token was issued to. */
-function mcpServer(env: WorkerEnv, userId: string): McpServer {
-  const server = new McpServer({ name: "Dreamport", version: "1.0.0" });
-  server.registerTool(
-    "whoami",
-    { description: "Says which Dreamport account you're signed in as." },
-    async () => {
-      const user = await env.DB.prepare("SELECT email FROM user WHERE id = ?")
-        .bind(userId)
-        .first<{ email: string }>();
-      if (!user) {
-        return {
-          isError: true,
-          content: [{ type: "text", text: "This account no longer exists." }],
-        };
-      }
-      return {
-        content: [
-          {
-            type: "text",
-            text: `You're signed in to Dreamport as ${user.email}.`,
-          },
-        ],
-      };
-    },
-  );
-  return server;
 }
