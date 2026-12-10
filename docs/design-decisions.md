@@ -923,7 +923,8 @@ Add an entry only once a sign-off conversation resolves something repeatable
   - **Authorized Agents**: the h2 with "Connect Claude Code" beside it
     (`.heading-row`), one line saying what an agent can do, then a `.list`
     of agents, each its name in bold over two `.text-sm` lines, "Last
-    active: {date and time}" then "Auto-expires after 30 days of
+    used {date}" (no time: it's only as exact as the agent's last token
+    refresh, about hourly) then "Auto-expires after 30 days of
     inactivity", with Revoke Now. With none, "No authorized agents."
   - It reads as a grant, the way Google's and GitHub's lists of apps with
     access do, not as a session: an agent is listed while it has access,

@@ -130,8 +130,17 @@ const DATE_TIME = new Intl.DateTimeFormat(undefined, {
   timeZoneName: "short",
 });
 
-function When({ iso }: { iso: string }) {
-  return <time dateTime={iso}>{DATE_TIME.format(new Date(iso))}</time>;
+/** "December 9, 2026", for a time known only to within an hour or so. */
+const DATE = new Intl.DateTimeFormat(undefined, { dateStyle: "long" });
+
+function When({
+  iso,
+  format = DATE_TIME,
+}: {
+  iso: string;
+  format?: Intl.DateTimeFormat;
+}) {
+  return <time dateTime={iso}>{format.format(new Date(iso))}</time>;
 }
 
 const LIST_FAILED = "We couldn't load this list. Try again in a few minutes.";
@@ -249,7 +258,10 @@ function Agents() {
                 <strong>{agent.name}</strong>
                 <br />
                 <span className="text-sm">
-                  Last active: <When iso={agent.lastActiveAt} />
+                  {/* Only as exact as the agent's last token refresh, about
+                      hourly, so the date without a time (GitHub and others
+                      say "Last used" too). */}
+                  Last used <When iso={agent.lastActiveAt} format={DATE} />
                 </span>
                 <br />
                 <span className="text-sm">
