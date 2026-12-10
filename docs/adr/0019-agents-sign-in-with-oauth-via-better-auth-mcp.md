@@ -119,3 +119,25 @@ for that agent. That cuts a disconnected agent off at once.
   follows, and an Added copy holds one `paths` row per User, so listing by
   Path would hide which versions the User holds.
 - Answers are JSON in a text block, without an output schema.
+
+## As built (#275)
+
+- The agent changes the User's data through seven more tools:
+  `advance_journey`, `return_journey`, `set_task_done`, `get_worksheet`,
+  `fill_worksheet`, `add_idea` and `update_idea`. Each answers with what
+  the matching page reads, so the dashboard shows the change.
+- Every Journey tool finds its Product and Journey through one helper,
+  which `get_journey` uses too, so the owner check is in one place. Another
+  User's Product, Journey, Idea, Task or Worksheet is refused like a
+  missing one, and nothing changes.
+- `fill_worksheet` merges: only the fields it names change, and `""`
+  clears one. An agent filling in one field shouldn't wipe the others,
+  which the page's own save does since it sends every field. An unknown
+  field or an over-long answer refuses the whole call.
+- `update_idea` renames, replaces the whole Tag set, or both. An unknown
+  Tag refuses the call before anything is written.
+- The content rules live with the data, shared by the routes and the
+  tools: `parseIdeaName` in `ideas.ts`, `unknownTags` in `tags.ts`, and
+  `parseAnswers` and `mergeAnswers` in `worksheets.ts`.
+- Out of scope: deleting an Idea; starting, abandoning, resuming,
+  restarting or deleting a Journey; and editing a Product.
