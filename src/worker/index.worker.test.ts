@@ -746,6 +746,76 @@ describe("sign out (#26)", () => {
   });
 });
 
+describe("Settings' Sessions (#279)", () => {
+  interface Listed {
+    id: string;
+    current: boolean;
+  }
+  const list = async (cookie: string) =>
+    (
+      (await (
+        await fetchWorker("/api/sessions", { headers: { cookie } })
+      ).json()) as { sessions: Listed[] }
+    ).sessions;
+  const end = (cookie: string, id: string) =>
+    fetchWorker(`/api/sessions/${id}`, {
+      method: "DELETE",
+      headers: { origin: TRUSTED_ORIGIN, cookie },
+    });
+
+  it("lists every browser the User is signed in on, this one marked", async () => {
+    const here = await signIn(TEST_EMAILS.sessionsOwner);
+    await signIn(TEST_EMAILS.sessionsOwner);
+
+    const sessions = await list(here);
+
+    expect(sessions).toHaveLength(2);
+    expect(sessions.filter((s) => s.current)).toHaveLength(1);
+  });
+
+  it("logs another browser out, and not this one", async () => {
+    const here = await signIn(TEST_EMAILS.sessionsOwner);
+    await signIn(TEST_EMAILS.sessionsOwner);
+    const other = (await list(here)).find((s) => !s.current)!;
+    const userId = (await userIdFor(TEST_EMAILS.sessionsOwner))!.id;
+    const before = (await countSessions(userId))!.n;
+
+    const res = await end(here, other.id);
+
+    expect(res.status).toBe(204);
+    expect((await countSessions(userId))!.n).toBe(before - 1);
+    expect((await list(here)).map((s) => s.id)).not.toContain(other.id);
+  });
+
+  it("won't end this browser's own session, which logs out instead", async () => {
+    const here = await signIn(TEST_EMAILS.sessionsOwner);
+    const self = (await list(here)).find((s) => s.current)!;
+
+    const res = await end(here, self.id);
+
+    expect(res.status).toBe(400);
+    expect((await list(here)).map((s) => s.id)).toContain(self.id);
+  });
+
+  it("never shows or ends another User's session", async () => {
+    const owner = await signIn(TEST_EMAILS.sessionsOwner);
+    const other = await signIn(TEST_EMAILS.sessionsOther);
+    const ownersSession = (await list(owner)).find((s) => s.current)!.id;
+
+    const res = await end(other, ownersSession);
+
+    expect((await list(other)).map((s) => s.id)).not.toContain(ownersSession);
+    expect(res.status).toBe(404);
+    expect((await list(owner)).map((s) => s.id)).toContain(ownersSession);
+  });
+
+  it("needs a signed-in browser", async () => {
+    const res = await fetchWorker("/api/sessions");
+
+    expect(res.status).toBe(401);
+  });
+});
+
 // Better Auth's `/delete-user` + `/delete-user/callback` signal their happy
 // and refusal paths with a thrown `APIError` (302, 404). workerd's rejection
 // tracker flags the transient gap before the handler adopts it, even though
