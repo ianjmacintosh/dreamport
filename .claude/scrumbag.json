@@ -1,0 +1,9 @@
+{
+  "rulesPage": "Process-Specifics.md",
+  "wiki": "https://github.com/ianjmacintosh/dreamport.wiki.git",
+  "sprintPages": "PW*-Sprint-*.md",
+  "flowTable": "Flow-Metrics.md",
+  "board": { "owner": "ianjmacintosh", "project": 12 },
+  "timeZone": "America/Sao_Paulo",
+  "dailyScrum": { "minutes": 15 }
+}
