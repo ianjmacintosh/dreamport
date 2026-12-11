@@ -18,6 +18,16 @@ export interface Idea {
 /** Longest `name` the create endpoint accepts. Same cap as Products, own name. */
 export const IDEA_NAME_MAX_LENGTH = 200;
 
+/**
+ * The rule every way of naming an Idea shares (the routes and the agent's
+ * tools): a string, non-empty once trimmed, at most `IDEA_NAME_MAX_LENGTH`.
+ * Returns the trimmed name, or `null` if it doesn't fit.
+ */
+export function parseIdeaName(raw: unknown): string | null {
+  const name = typeof raw === "string" ? raw.trim() : "";
+  return name && name.length <= IDEA_NAME_MAX_LENGTH ? name : null;
+}
+
 /** A Product's own Ideas, oldest first. */
 export async function listIdeas(
   db: D1Database,

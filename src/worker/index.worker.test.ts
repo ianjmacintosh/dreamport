@@ -1246,6 +1246,7 @@ describe("/api/products (#88)", () => {
     expect(blank.status).toBe(400);
     const whitespace = await addProduct(cookie, "   ");
     expect(whitespace.status).toBe(400);
+    expect(await whitespace.json()).toEqual({ error: "name is required" });
 
     expect(await (await getProducts(cookie)).json()).toEqual({
       products: [],
@@ -1257,6 +1258,9 @@ describe("/api/products (#88)", () => {
 
     const tooLong = await addProduct(cookie, "x".repeat(201));
     expect(tooLong.status).toBe(400);
+    expect(await tooLong.json()).toEqual({
+      error: "name must be 200 characters or fewer",
+    });
 
     expect(await (await getProducts(cookie)).json()).toEqual({
       products: [],

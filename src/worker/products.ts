@@ -25,11 +25,33 @@ export interface Product {
 export const PRODUCT_NAME_MAX_LENGTH = 200;
 
 /**
+ * The rule every way of naming a Product shares (the route and the agent's
+ * tools): a string, non-empty once trimmed, at most `PRODUCT_NAME_MAX_LENGTH`.
+ * Returns the trimmed name, or `null` if it doesn't fit.
+ */
+export function parseProductName(raw: unknown): string | null {
+  const name = typeof raw === "string" ? raw.trim() : "";
+  return name && name.length <= PRODUCT_NAME_MAX_LENGTH ? name : null;
+}
+
+/**
  * Longest `description` the update endpoint accepts — room for a real
  * description rather than just a longer name (#112), still bounded for the
  * same reason as `PRODUCT_NAME_MAX_LENGTH`.
  */
 export const PRODUCT_DESCRIPTION_MAX_LENGTH = 2000;
+
+/**
+ * The rule every way of describing a Product shares (the route and the
+ * agent's tools): trimmed, at most `PRODUCT_DESCRIPTION_MAX_LENGTH`. Returns
+ * the trimmed text, `""` for none, or `null` if it's too long.
+ */
+export function parseProductDescription(raw: string): string | null {
+  const description = raw.trim();
+  return description.length <= PRODUCT_DESCRIPTION_MAX_LENGTH
+    ? description
+    : null;
+}
 
 /** A User's own Products, oldest first. */
 export async function listProducts(

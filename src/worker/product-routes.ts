@@ -7,6 +7,7 @@ import {
   deleteIdea,
   IDEA_NAME_MAX_LENGTH,
   listIdeas,
+  parseIdeaName,
   renameIdea,
 } from "./ideas";
 import {
@@ -31,10 +32,11 @@ import {
   deleteProduct,
   getProduct,
   type OwnedProduct,
+  parseProductDescription,
   PRODUCT_DESCRIPTION_MAX_LENGTH,
   updateProductDescription,
 } from "./products";
-import { listTags, listTagsByIdea, setIdeaTags } from "./tags";
+import { listTagsByIdea, setIdeaTags, unknownTags } from "./tags";
 import { parseAnswers } from "./worksheets";
 
 type ProductEnv = {
@@ -76,23 +78,20 @@ productRoutes.use(async (c, next) => {
 });
 
 /**
- * Parse and validate an Idea `name` from the request body — shared by
- * create (POST) and rename (PATCH) so both enforce the same rule: a
- * string, non-empty after trimming, at most `IDEA_NAME_MAX_LENGTH`.
- * Returns the trimmed name, or the 400 response to send instead.
+ * The Idea `name` in the request body, trimmed, or the 400 to send instead.
+ * Create (POST) and rename (PATCH) share it, so both hold to
+ * `parseIdeaName`'s rule.
  */
 async function readIdeaName(c: Context<ProductEnv>) {
   const body = await c.req.json().catch(() => null);
-  const name =
-    body && typeof body === "object" && typeof body.name === "string"
-      ? body.name.trim()
-      : "";
+  const name = parseIdeaName(
+    body && typeof body === "object" ? body.name : null,
+  );
   if (!name) {
-    return c.json({ error: "name is required" }, 400);
-  }
-  if (name.length > IDEA_NAME_MAX_LENGTH) {
     return c.json(
-      { error: `name must be ${IDEA_NAME_MAX_LENGTH} characters or fewer` },
+      {
+        error: `name is required, ${IDEA_NAME_MAX_LENGTH} characters or fewer`,
+      },
       400,
     );
   }
@@ -124,8 +123,8 @@ productRoutes.patch("/", async (c) => {
   ) {
     return c.json({ error: "description must be a string" }, 400);
   }
-  const description = body.description.trim();
-  if (description.length > PRODUCT_DESCRIPTION_MAX_LENGTH) {
+  const description = parseProductDescription(body.description);
+  if (description === null) {
     return c.json(
       {
         error: `description must be ${PRODUCT_DESCRIPTION_MAX_LENGTH} characters or fewer`,
@@ -238,8 +237,7 @@ productRoutes.put("/ideas/:id/tags", async (c) => {
   ) {
     return c.json({ error: "tags must be an array of tag names" }, 400);
   }
-  const catalog = new Set(await listTags(c.env.DB));
-  const unknown = submitted.filter((tag) => !catalog.has(tag));
+  const unknown = await unknownTags(c.env.DB, submitted);
   if (unknown.length > 0) {
     return c.json({ error: `Unknown tags: ${unknown.join(", ")}` }, 400);
   }
