@@ -182,3 +182,5 @@ Dreamport's own rules, not the plugin defaults:
   [Flow-Metrics](https://github.com/ianjmacintosh/dreamport/wiki/Flow-Metrics).
 - **Sprint pages:** one per sprint on the wiki, indexed on
   [Daily-Scrum-Notes](https://github.com/ianjmacintosh/dreamport/wiki/Daily-Scrum-Notes).
+- **Daily Scrum prep command:**
+  `~/scrumbag/scripts/daily-prep.py --wiki https://github.com/ianjmacintosh/dreamport.wiki.git --owner ianjmacintosh --project 12 --tz America/Sao_Paulo --rules Process-Specifics.md --sprint-pages 'PW*-Sprint-*.md'`
