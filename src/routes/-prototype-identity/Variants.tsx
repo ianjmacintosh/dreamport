@@ -10,6 +10,8 @@
 // seven Dream Sequence Milestones in one edge-to-edge band.
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
+import Footer from "../../components/Footer";
+
 import "./identity.css";
 
 // ── Shared content ──────────────────────────────────────────────
@@ -117,22 +119,6 @@ function Bar({ prefix }: { prefix: string }) {
         </a>
       </div>
     </header>
-  );
-}
-
-function FooterLinks({ prefix }: { prefix: string }) {
-  return (
-    <footer className={`${prefix}-footer`}>
-      <div className={`${prefix}-footer-inner`}>
-        <span className={`${prefix}-footer-mark`}>Dreamport</span>
-        <nav aria-label="Footer" className={`${prefix}-footer-links`}>
-          <a href="#about">About</a>
-          <a href="#privacy">Privacy Policy</a>
-          <a href="#terms">Terms of Service</a>
-        </nav>
-        <small>© 2026 Dreamport</small>
-      </div>
-    </footer>
   );
 }
 
@@ -509,6 +495,17 @@ function DreamWord({
 
 function MarkerPage({ treatment }: { treatment: keyof typeof TREATMENTS }) {
   return (
+    <>
+      <MarkerBody treatment={treatment} />
+      {/* The site's own signed-out footer, untouched: outside .idv so none
+          of the prototype's resets reach it. */}
+      <Footer variant="marketing" />
+    </>
+  );
+}
+
+function MarkerBody({ treatment }: { treatment: keyof typeof TREATMENTS }) {
+  return (
     <div className="idv idv-mk" data-palette="1">
       <div className="mk-top">
         <Bar prefix="mk" />
@@ -530,7 +527,6 @@ function MarkerPage({ treatment }: { treatment: keyof typeof TREATMENTS }) {
         <Features prefix="mk" />
         <PathSection prefix="mk" lede={PATH_LEDE} />
       </main>
-      <FooterLinks prefix="mk" />
     </div>
   );
 }

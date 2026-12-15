@@ -3,10 +3,9 @@
 
 .idv {
   overflow-x: clip;
-  grid-row: 1 / -1;
-  min-height: 100dvh;
+  grid-row: 1 / 3;
   display: grid;
-  grid-template-rows: auto 1fr auto;
+  grid-template-rows: auto 1fr;
   font-family: var(--font-body);
   --w: min(92vw, 64rem);
 }
@@ -493,4 +492,10 @@
   .mk-dream-text {
     color: transparent;
   }
+}
+
+/* The site's footer keeps a top margin for the cream app pages; here the
+   page above it is already done, so it sits flush. */
+.idv + .footer {
+  margin-top: 0;
 }
