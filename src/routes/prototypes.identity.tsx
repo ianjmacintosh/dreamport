@@ -1,27 +1,27 @@
 // PROTOTYPE — throwaway (#300). Lives on 300-prototype-visual-identity only;
 // never merge. Dreamport's visual identity, drawn as whole landing pages.
-// Round 4 combines Marker (Crimson & Sky, the dream reel inside the word)
-// with Sorcerer's sparks, four ways; the panel on the right tunes the spark
-// physics for all four. Outside every layout, so each variant brings its
-// own bar and footer.
-//   /prototypes/identity?v=1..4   keys: 1-4, ←/→, R replays
+// Round 5: Marker in Crimson & Sky, with five treatments for the dream reel
+// inside the word. Outside every layout, so each variant brings its own bar
+// and footer.
+//   /prototypes/identity?v=1..5   keys: 1-5, ←/→, R replays
 import { useCallback, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 
 import { Picker } from "./-prototype-identity/Picker";
-import { PhysicsPanel } from "./-prototype-identity/PhysicsPanel";
 import {
-  ButtonMagic,
-  Everywhere,
-  FromTheWord,
-  SparkBand,
+  AsIs,
+  Brightened,
+  Lifted,
+  ScreenOnSky,
+  SkyDuotone,
 } from "./-prototype-identity/Variants";
 
 const VARIANTS = [
-  { name: "Everywhere", Component: Everywhere },
-  { name: "From the Word", Component: FromTheWord },
-  { name: "Spark Band", Component: SparkBand },
-  { name: "Button Magic", Component: ButtonMagic },
+  { name: "As Is", Component: AsIs },
+  { name: "Screen on Sky", Component: ScreenOnSky },
+  { name: "Lifted", Component: Lifted },
+  { name: "Sky Duotone", Component: SkyDuotone },
+  { name: "Brightened", Component: Brightened },
 ];
 
 export const Route = createFileRoute("/prototypes/identity")({
@@ -46,7 +46,6 @@ function IdentityPrototype() {
   return (
     <>
       <Component key={`${v}-${mountKey}`} />
-      <PhysicsPanel />
       <Picker
         names={VARIANTS.map((x) => x.name)}
         current={v - 1}

@@ -1,23 +1,15 @@
-// PROTOTYPE — throwaway (#300). Round 4: Marker (Crimson & Sky, with the
-// dream reel inside the word) combined with Sorcerer's sparks, four ways.
-// The variants differ only in where the sparks may live:
-//   Everywhere    the whole hero; trail and click eruptions
-//   From the Word sparks drip off "dream"; point at it or click it for more
-//   Spark Band    the hero stays calm; a black night-sky band lower down
-//   Button Magic  only Start free sparks, and erupts when you send the form
+// PROTOTYPE — throwaway (#300). Round 5: Marker in Crimson & Sky with the
+// dream reel inside the word; the sparks are gone. Five ways to lighten the
+// reel so it holds its own against crimson:
+//   As Is          round 3's reel, untouched (the baseline)
+//   Screen on Sky  screen blend over sky blue
+//   Lifted         a 40% white wash
+//   Sky Duotone    the reel's light and shade, tinted sky blue
+//   Brightened     brightness and saturation pushed up
 // Shared skeleton from rounds 1-3: no eyebrows, unnumbered features, the
 // seven Dream Sequence Milestones in one edge-to-edge band.
-import {
-  useEffect,
-  useRef,
-  useState,
-  type CSSProperties,
-  type FormEvent,
-  type ReactNode,
-  type RefObject,
-} from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 
-import { getPhysics, useSparks, type Spawn } from "./sparks";
 import "./identity.css";
 
 // ── Shared content ──────────────────────────────────────────────
@@ -189,14 +181,6 @@ function PathSection({ prefix, lede }: { prefix: string; lede: string }) {
 
 const PATH_LEDE =
   "Seven Milestones from a rough idea to a business that grows. Open one to see where it takes you.";
-
-function seeded(seed: number) {
-  let s = seed;
-  return () => {
-    s = (s * 16807) % 2147483647;
-    return (s - 1) / 2147483646;
-  };
-}
 
 // ── 1. Marker ───────────────────────────────────────────────────
 
@@ -398,12 +382,57 @@ function drawReel(
   }
 }
 
+// How the reel is lightened before it's cut to the word, so it reads
+// against crimson. Each paints the finished frame onto `ctx` from `reel`,
+// an offscreen canvas holding the raw reel frame.
+type Treatment = (
+  ctx: CanvasRenderingContext2D,
+  reel: HTMLCanvasElement,
+  w: number,
+  h: number,
+) => void;
+
+const SKY = "#8fdcff";
+
+const TREATMENTS: Record<string, Treatment> = {
+  // Round 3's reel, untouched: the baseline to compare against.
+  asIs: (ctx, reel, w, h) => ctx.drawImage(reel, 0, 0, w, h),
+  // Screen over the sky blue: every dark goes sky, brights stay bright.
+  screen: (ctx, reel, w, h) => {
+    ctx.fillStyle = SKY;
+    ctx.fillRect(0, 0, w, h);
+    ctx.globalCompositeOperation = "screen";
+    ctx.drawImage(reel, 0, 0, w, h);
+  },
+  // A 40% white wash over the reel: pastel, like a faded print.
+  lifted: (ctx, reel, w, h) => {
+    ctx.drawImage(reel, 0, 0, w, h);
+    ctx.fillStyle = "rgb(255 255 255 / 40%)";
+    ctx.fillRect(0, 0, w, h);
+  },
+  // Sky duotone: the reel's light and shade, all in sky blue.
+  duotone: (ctx, reel, w, h) => {
+    ctx.fillStyle = SKY;
+    ctx.fillRect(0, 0, w, h);
+    ctx.globalCompositeOperation = "luminosity";
+    ctx.filter = "brightness(1.6) contrast(1.15)";
+    ctx.drawImage(reel, 0, 0, w, h);
+    ctx.filter = "none";
+  },
+  // The reel pushed brighter and more saturated, like an overexposed film.
+  brightened: (ctx, reel, w, h) => {
+    ctx.filter = "brightness(1.7) saturate(1.3) contrast(0.9)";
+    ctx.drawImage(reel, 0, 0, w, h);
+    ctx.filter = "none";
+  },
+};
+
 function DreamWord({
   word,
-  outerRef,
+  treatment,
 }: {
   word: string;
-  outerRef?: RefObject<HTMLSpanElement | null>;
+  treatment: keyof typeof TREATMENTS;
 }) {
   const spanRef = useRef<HTMLSpanElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -413,10 +442,14 @@ function DreamWord({
     const ctx = canvas?.getContext("2d");
     if (!span || !canvas || !ctx) return;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reel = document.createElement("canvas");
+    const rctx = reel.getContext("2d");
+    if (!rctx) return;
+    const paint = TREATMENTS[treatment];
     let raf = 0;
     const start = performance.now();
     function frame(now: number) {
-      if (!span || !canvas || !ctx) return;
+      if (!span || !canvas || !ctx || !rctx) return;
       const cs = getComputedStyle(span);
       const size = parseFloat(cs.fontSize);
       const pad = size * 0.2;
@@ -430,10 +463,16 @@ function DreamWord({
       canvas.style.width = `${w}px`;
       canvas.style.height = `${h}px`;
       canvas.style.left = canvas.style.top = `${-pad}px`;
+      if (reel.width !== canvas.width) reel.width = canvas.width;
+      if (reel.height !== canvas.height) reel.height = canvas.height;
+      rctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      rctx.globalCompositeOperation = "source-over";
+      rctx.clearRect(0, 0, w, h);
+      drawReel(rctx, w, h, still ? 1.5 : Math.max(0, now - start) / 1000);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.globalCompositeOperation = "source-over";
       ctx.clearRect(0, 0, w, h);
-      drawReel(ctx, w, h, still ? 1.5 : Math.max(0, now - start) / 1000);
+      paint(ctx, reel, w, h);
       // Keep only what falls inside the word's own letters.
       ctx.globalCompositeOperation = "destination-in";
       ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
@@ -455,165 +494,27 @@ function DreamWord({
       cancelled = true;
       cancelAnimationFrame(raf);
     };
-  }, [word]);
+  }, [word, treatment]);
   return (
-    <span
-      ref={(el) => {
-        spanRef.current = el;
-        if (outerRef) outerRef.current = el;
-      }}
-      className="mk-dream"
-    >
+    <span ref={spanRef} className="mk-dream">
       <span className="mk-dream-text">{word}</span>
       <canvas ref={canvasRef} className="mk-dream-reel" aria-hidden="true" />
     </span>
   );
 }
 
-// Sorcerer's night sky, reused by Spark Band.
-const SOR_BLUE = "#7ec8ff";
-const SOR_RED = "#e0262f";
+// ── Round 5: the reel's treatment ───────────────────────────────
+// Marker in Crimson & Sky, no sparks. The variants differ only in how the
+// reel inside "dream" is lightened to stand out against crimson.
 
-type StarKind = "four" | "five" | "six" | "dot";
-
-function starPoints(kind: StarKind) {
-  const n = kind === "five" ? 5 : 6;
-  const inner = kind === "five" ? 0.42 : 0.55;
-  return Array.from({ length: n * 2 }, (_, i) => {
-    const a = (Math.PI / n) * i - Math.PI / 2;
-    const r = i % 2 ? 12 * inner : 12;
-    return `${(12 + Math.cos(a) * r).toFixed(2)},${(12 + Math.sin(a) * r).toFixed(2)}`;
-  }).join(" ");
-}
-
-function SkyStar({ kind, style }: { kind: StarKind; style: CSSProperties }) {
-  return (
-    <svg
-      className="sor-star"
-      viewBox="0 0 24 24"
-      aria-hidden="true"
-      style={style}
-    >
-      {kind === "four" && (
-        <path d="M12 0C12.9 7.6 16.4 11.1 24 12 16.4 12.9 12.9 16.4 12 24 11.1 16.4 7.6 12.9 0 12 7.6 11.1 11.1 7.6 12 0Z" />
-      )}
-      {(kind === "five" || kind === "six") && (
-        <polygon points={starPoints(kind)} />
-      )}
-      {kind === "dot" && <circle cx="12" cy="12" r="5" />}
-    </svg>
-  );
-}
-
-const SKY = (() => {
-  const r = seeded(31);
-  const kinds: StarKind[] = ["four", "five", "six", "dot", "dot"];
-  return Array.from({ length: 46 }, () => {
-    const roll = r();
-    return {
-      kind: kinds[Math.floor(r() * kinds.length)],
-      x: r() * 100,
-      y: r() * 100,
-      size: 6 + Math.pow(r(), 2.5) * 26,
-      color: roll < 0.6 ? "#ffffff" : roll < 0.9 ? SOR_BLUE : SOR_RED,
-      delay: Math.round(r() * 5000),
-      dur: 3000 + Math.round(r() * 3000),
-    };
-  });
-})();
-
-// ── Round 4: Marker × Sorcerer ──────────────────────────────────
-// Crimson & Sky, the dream reel in the word, and Sorcerer's sparks. The
-// four variants differ only in where the sparks are allowed to live.
-
-// Red is invisible on crimson, so the hero's sparks are white, sky, gold, pink.
-const CRIMSON_SPARKS = [
-  "#ffffff",
-  "#ffffff",
-  "#8fdcff",
-  "#8fdcff",
-  "#fff3b0",
-  "#ffc2cf",
-];
-const NIGHT_SPARKS = [
-  "#ffffff",
-  "#ffffff",
-  SOR_BLUE,
-  SOR_BLUE,
-  SOR_RED,
-  "#fff3b0",
-];
-
-/**
- * Sparks follow the pointer while it moves over `targetRef`, and erupt
- * where it clicks if `burst` is set. Coordinates are relative to `hostRef`,
- * the element the spark canvas covers.
- */
-function usePointerSparks(
-  hostRef: RefObject<HTMLElement | null>,
-  targetRef: RefObject<HTMLElement | null>,
-  spawn: Spawn,
-  burst: boolean,
-) {
-  useEffect(() => {
-    const host = hostRef.current;
-    const target = targetRef.current;
-    if (!host || !target) return;
-    let prev: { x: number; y: number } | null = null;
-    let carry = 0;
-    const at = (e: PointerEvent) => {
-      const r = host.getBoundingClientRect();
-      return { x: e.clientX - r.left, y: e.clientY - r.top };
-    };
-    const move = (e: PointerEvent) => {
-      const p = at(e);
-      const d = prev ? Math.hypot(p.x - prev.x, p.y - prev.y) : 10;
-      prev = p;
-      carry += (getPhysics().trail * d) / 10;
-      const n = Math.floor(carry);
-      carry -= n;
-      if (n) spawn(p.x, p.y, "trail", n);
-    };
-    const down = (e: PointerEvent) => {
-      if (!burst) return;
-      const p = at(e);
-      spawn(p.x, p.y, "burst");
-    };
-    const leave = () => {
-      prev = null;
-    };
-    target.addEventListener("pointermove", move);
-    target.addEventListener("pointerdown", down);
-    target.addEventListener("pointerleave", leave);
-    return () => {
-      target.removeEventListener("pointermove", move);
-      target.removeEventListener("pointerdown", down);
-      target.removeEventListener("pointerleave", leave);
-    };
-  }, [hostRef, targetRef, spawn, burst]);
-}
-
-function MarkerPage({
-  topRef,
-  wordRef,
-  sparks,
-  onSent,
-  afterMain,
-}: {
-  topRef?: RefObject<HTMLDivElement | null>;
-  wordRef?: RefObject<HTMLSpanElement | null>;
-  sparks?: ReactNode;
-  onSent?: (button: HTMLElement) => void;
-  afterMain?: ReactNode;
-}) {
+function MarkerPage({ treatment }: { treatment: keyof typeof TREATMENTS }) {
   return (
     <div className="idv idv-mk" data-palette="1">
-      <div className="mk-top" ref={topRef}>
-        {sparks}
+      <div className="mk-top">
         <Bar prefix="mk" />
         <section className="mk-hero">
           <h1 className="mk-title">
-            It was all a <DreamWord word="dream" outerRef={wordRef} />.
+            It was all a <DreamWord word="dream" treatment={treatment} />.
           </h1>
           <div className="mk-intro">
             <p className="mk-lede">
@@ -621,7 +522,7 @@ function MarkerPage({
               Dreamport is a free place to put your product ideas in order. Your
               creativity is the only limit.
             </p>
-            <SignUp prefix="mk" cta="Start free" onSent={onSent} />
+            <SignUp prefix="mk" cta="Start free" />
           </div>
         </section>
       </div>
@@ -629,145 +530,13 @@ function MarkerPage({
         <Features prefix="mk" />
         <PathSection prefix="mk" lede={PATH_LEDE} />
       </main>
-      {afterMain}
       <FooterLinks prefix="mk" />
     </div>
   );
 }
 
-// 1. Everywhere: the whole hero is the sorcerer's sky.
-export function Everywhere() {
-  const top = useRef<HTMLDivElement>(null);
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const spawn = useSparks(top, canvas, CRIMSON_SPARKS);
-  usePointerSparks(top, top, spawn, true);
-  return (
-    <MarkerPage
-      topRef={top}
-      sparks={<canvas ref={canvas} className="mk-sparks" aria-hidden="true" />}
-    />
-  );
-}
-
-// 2. From the Word: sparks drip off "dream" like a lit sparkler; point at
-// the word and they follow, click it and it erupts. The rest stays still.
-export function FromTheWord() {
-  const top = useRef<HTMLDivElement>(null);
-  const word = useRef<HTMLSpanElement>(null);
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const spawn = useSparks(top, canvas, CRIMSON_SPARKS);
-  usePointerSparks(top, word, spawn, true);
-  useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const id = window.setInterval(() => {
-      const host = top.current;
-      const w = word.current;
-      if (!host || !w) return;
-      const h = host.getBoundingClientRect();
-      const r = w.getBoundingClientRect();
-      spawn(
-        r.left - h.left + Math.random() * r.width,
-        r.top - h.top + r.height * (0.25 + Math.random() * 0.5),
-        "drip",
-        2,
-      );
-    }, 45);
-    return () => window.clearInterval(id);
-  }, [spawn]);
-  return (
-    <MarkerPage
-      topRef={top}
-      wordRef={word}
-      sparks={<canvas ref={canvas} className="mk-sparks" aria-hidden="true" />}
-    />
-  );
-}
-
-// 3. Spark Band: Marker's hero stays exactly as it was; Sorcerer's black
-// sky becomes a closing band near the bottom of the page.
-export function SparkBand() {
-  const band = useRef<HTMLElement>(null);
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const spawn = useSparks(band, canvas, NIGHT_SPARKS);
-  usePointerSparks(band, band, spawn, true);
-  return (
-    <MarkerPage
-      afterMain={
-        <section className="mk-band" ref={band}>
-          <div className="sor-sky" aria-hidden="true">
-            {SKY.map((s, i) => (
-              <SkyStar
-                key={i}
-                kind={s.kind}
-                style={{
-                  left: `${s.x}%`,
-                  top: `${s.y}%`,
-                  width: s.size,
-                  height: s.size,
-                  fill: s.color,
-                  animationDelay: `${s.delay}ms`,
-                  animationDuration: `${s.dur}ms`,
-                }}
-              />
-            ))}
-          </div>
-          <canvas ref={canvas} className="mk-sparks" aria-hidden="true" />
-          <div className="mk-band-inner">
-            <h2>Point at the sky. Make something happen.</h2>
-            <p className="mk-band-lede">
-              Every Product on Dreamport started as somebody’s idea. Yours is
-              next.
-            </p>
-            <SignUp prefix="mkb" cta="Start free" />
-          </div>
-        </section>
-      }
-    />
-  );
-}
-
-// 4. Button Magic: nothing moves until the pointer reaches Start free.
-// Over the button, sparks pour off it; sending the form makes it erupt.
-export function ButtonMagic() {
-  const top = useRef<HTMLDivElement>(null);
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const spawn = useSparks(top, canvas, CRIMSON_SPARKS);
-  useEffect(() => {
-    const host = top.current;
-    if (!host) return;
-    let carry = 0;
-    let prev: { x: number; y: number } | null = null;
-    const move = (e: PointerEvent) => {
-      if (!(e.target as HTMLElement).closest(".mk-button")) {
-        prev = null;
-        return;
-      }
-      const r = host.getBoundingClientRect();
-      const p = { x: e.clientX - r.left, y: e.clientY - r.top };
-      if (!prev) spawn(p.x, p.y, "burst", Math.round(getPhysics().burst / 8));
-      const d = prev ? Math.hypot(p.x - prev.x, p.y - prev.y) : 10;
-      prev = p;
-      carry += (getPhysics().trail * Math.max(d, 4)) / 10;
-      const n = Math.floor(carry);
-      carry -= n;
-      if (n) spawn(p.x, p.y, "trail", n);
-    };
-    host.addEventListener("pointermove", move);
-    return () => host.removeEventListener("pointermove", move);
-  }, [spawn]);
-  return (
-    <MarkerPage
-      topRef={top}
-      sparks={<canvas ref={canvas} className="mk-sparks" aria-hidden="true" />}
-      onSent={(button) => {
-        const host = top.current;
-        if (!host) return;
-        const h = host.getBoundingClientRect();
-        const b = button.getBoundingClientRect();
-        const x = b.left - h.left + b.width / 2;
-        const y = b.top - h.top + b.height / 2;
-        spawn(x, y, "burst", getPhysics().burst * 2);
-      }}
-    />
-  );
-}
+export const AsIs = () => <MarkerPage treatment="asIs" />;
+export const ScreenOnSky = () => <MarkerPage treatment="screen" />;
+export const Lifted = () => <MarkerPage treatment="lifted" />;
+export const SkyDuotone = () => <MarkerPage treatment="duotone" />;
+export const Brightened = () => <MarkerPage treatment="brightened" />;
