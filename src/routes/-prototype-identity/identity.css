@@ -2,6 +2,7 @@
    prefix so none leaks into another or into the app. */
 
 .idv {
+  overflow-x: clip;
   grid-row: 1 / -1;
   min-height: 100dvh;
   display: grid;
@@ -186,26 +187,40 @@
   max-width: 40rem;
 }
 
-[class$="-path-list"] {
+.idv [class$="-path-list"] {
+  /* One band across the whole window, edge to edge; on a phone it scrolls
+     sideways and snaps to each Milestone. */
   list-style: none;
+  margin-inline: calc(50% - 50vw);
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
-  gap: var(--space-3);
-  align-items: start;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(10.5rem, 1fr);
+  gap: 2px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+}
+
+[class$="-path-list"] li {
+  display: grid;
+  scroll-snap-align: start;
 }
 
 [class$="-path-list"] details {
-  border-radius: 1rem;
-  padding: var(--space-3) var(--space-4);
+  padding: var(--space-5) var(--space-4) var(--space-6);
 }
 
 [class$="-path-list"] summary {
   display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: var(--space-3);
+  grid-template-columns: 1fr auto;
+  grid-template-areas:
+    "num plus"
+    "name name";
+  row-gap: var(--space-4);
+  align-items: start;
   font-weight: 700;
+  font-size: var(--text-lg);
+  line-height: 1.25;
   cursor: pointer;
   list-style: none;
 }
@@ -215,6 +230,7 @@
 }
 
 [class$="-path-list"] summary::after {
+  grid-area: plus;
   content: "+";
   font-size: 1.4em;
   line-height: 1;
@@ -226,10 +242,15 @@
 }
 
 [class$="-path-list"] details p {
-  padding-top: var(--space-2);
+  padding-top: var(--space-3);
+}
+
+[class$="-path-name"] {
+  grid-area: name;
 }
 
 [class$="-path-num"] {
+  grid-area: num;
   display: inline-grid;
   place-items: center;
   width: 1.9rem;
@@ -259,17 +280,37 @@
 }
 
 /* ══ 1. Marker ══════════════════════════════════════════════════
-   Cobalt #2230d6  the top of the page   White text on it (~9.1:1)
-   Acid   #c6ff3d  the marker ring, the CTA, the footer
-   Ink    #0b0f3a  text on white and on lime (~17:1 on lime)          */
+   Three palettes to compare (the picker at the top). White text on each
+   --mk-bg: cobalt ~9.1:1, crimson ~6.6:1, emerald ~6.9:1. */
 
 .idv-mk {
+  --mk-bg: #2230d6;
+  --mk-accent: #c6ff3d;
+  --mk-on-accent: #0b0f3a;
+  --mk-tint: #eef0ff;
+  --mk-ink: #0b0f3a;
   background: #ffffff;
-  color: #0b0f3a;
+  color: var(--mk-ink);
+}
+
+.idv-mk[data-palette="1"] {
+  --mk-bg: #c8102e;
+  --mk-accent: #8fdcff;
+  --mk-on-accent: #0a1633;
+  --mk-tint: #fff0f2;
+  --mk-ink: #2a0610;
+}
+
+.idv-mk[data-palette="2"] {
+  --mk-bg: #006b4f;
+  --mk-accent: #ff8fc8;
+  --mk-on-accent: #2a0618;
+  --mk-tint: #e9f8f2;
+  --mk-ink: #062b20;
 }
 
 .mk-top {
-  background: #2230d6;
+  background: var(--mk-bg);
   color: #ffffff;
 }
 
@@ -301,36 +342,33 @@
   color: #ffffff;
 }
 
-.mk-ringed {
+.mk-dream {
   position: relative;
   display: inline-block;
 }
 
-.mk-ringed svg {
+/* The word starts as white type; a wipe then turns it into the reel. */
+.mk-dream-text {
+  animation: mk-text-out 300ms ease-out 1700ms forwards;
+}
+
+.mk-dream-reel {
   position: absolute;
-  left: -7%;
-  top: 50%;
-  width: 111%;
   max-width: none;
-  height: auto;
-  transform: translateY(-46%);
-  overflow: visible;
   pointer-events: none;
+  clip-path: inset(0 100% 0 0);
+  animation: mk-wipe 1000ms cubic-bezier(0.77, 0, 0.175, 1) 700ms forwards;
 }
 
-.mk-ringed path {
-  fill: none;
-  stroke: #c6ff3d;
-  stroke-width: 5;
-  stroke-linecap: round;
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  animation: mk-draw 900ms cubic-bezier(0.23, 1, 0.32, 1) 350ms forwards;
-}
-
-@keyframes mk-draw {
+@keyframes mk-wipe {
   to {
-    stroke-dashoffset: 0;
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes mk-text-out {
+  to {
+    color: transparent;
   }
 }
 
@@ -356,13 +394,13 @@
 
 .mk-input:focus-visible,
 .mk-button:focus-visible {
-  outline: 2px solid #c6ff3d;
+  outline: 2px solid var(--mk-accent);
   outline-offset: 2px;
 }
 
 .mk-button {
-  background: #c6ff3d;
-  color: #0b0f3a;
+  background: var(--mk-accent);
+  color: var(--mk-on-accent);
   border-radius: 0;
 }
 
@@ -372,12 +410,12 @@
 
 .mk-sent {
   border-radius: 0;
-  border-left: 4px solid #c6ff3d;
+  border-left: 4px solid var(--mk-accent);
   background: rgb(255 255 255 / 10%);
 }
 
 .mk-feature {
-  border-top: 2px solid #0b0f3a;
+  border-top: 2px solid var(--mk-ink);
   padding-top: var(--space-4);
 }
 
@@ -387,23 +425,23 @@
 }
 
 .mk-path-list details {
-  border-radius: 0;
-  background: #eef0ff;
+  background: var(--mk-tint);
 }
 
 .mk-path-list details[open] {
-  background: #c6ff3d;
+  background: var(--mk-accent);
+  color: var(--mk-on-accent);
 }
 
 .mk-path-num {
-  background: #2230d6;
+  background: var(--mk-bg);
   color: #ffffff;
   border-radius: 0;
 }
 
 .mk-footer {
-  background: #c6ff3d;
-  color: #0b0f3a;
+  background: var(--mk-accent);
+  color: var(--mk-on-accent);
 }
 
 .mk-footer-mark {
@@ -419,7 +457,7 @@
 
 /* ══ 2. Daylight Stars ══════════════════════════════════════════
    Noon   #1aa6ff → #e9fbff  the sky       Navy #06223d  text on it
-   Flare  #ff3d14  stars, CTA (navy text ~4.6:1)
+   Flare  #ff1f5a  stars    Rose #d4144a  CTA, numbers (white ~5:1)
    Ground #0f3d32  the page below the sky  Bone #f4f1e6  text (~11:1) */
 
 .idv-day {
@@ -438,7 +476,7 @@
       rgb(255 255 255 / 25%) 5.6rem,
       transparent 9rem
     ),
-    linear-gradient(180deg, #1aa6ff 0%, #5cc8ff 45%, #b8ecff 85%, #e9fbff 100%);
+    linear-gradient(180deg, #1aa6ff 0%, #5cc8ff 45%, #b8ecff 85%, #cdeeff 100%);
 }
 
 .day-bar-button {
@@ -477,8 +515,8 @@
 }
 
 .day-button {
-  background: #ff3d14;
-  color: #06223d;
+  background: #d4144a;
+  color: #ffffff;
 }
 
 .day-sent {
@@ -507,7 +545,7 @@
 }
 
 .day-star {
-  fill: #ff3d14;
+  fill: #ff1f5a;
   opacity: 0;
   transform-box: fill-box;
   transform-origin: center;
@@ -532,7 +570,7 @@
 }
 
 .day-feature {
-  border-top: 3px solid #ff3d14;
+  border-top: 3px solid #ff1f5a;
   padding-top: var(--space-4);
 }
 
@@ -550,8 +588,8 @@
 }
 
 .day-path-num {
-  background: #ff3d14;
-  color: #06223d;
+  background: #d4144a;
+  color: #ffffff;
 }
 
 .day-footer {
@@ -672,15 +710,7 @@
 }
 
 .ka-path-num {
-  background: conic-gradient(
-    #ff2e7e,
-    #ff8a00,
-    #e6ff00,
-    #00e0a0,
-    #00a8ff,
-    #8a4dff,
-    #ff2e7e
-  );
+  background: #ffffff;
   color: #06050d;
   font-weight: 700;
 }
@@ -690,53 +720,68 @@
   color: #c9c5df;
 }
 
-/* ══ 4. Starfall ════════════════════════════════════════════════
-   White #ffffff  page        Ink #14121f  text, CTA (~18:1)
-   Sparkles in five loud colours: #ff2e7e #00a8ff #ff8a00 #6bd100 #8a4dff */
+/* ══ 4. Sorcerer ════════════════════════════════════════════════
+   Fantasia's apprentice. Night #000000 hero, white text (21:1)
+   Hat  #7ec8ff  light blue     Robe #e0262f  CTA (white ~4.6:1)
+   Gloves white; the page below is white with black text.            */
 
-.idv-sf {
+.idv-sor {
   background: #ffffff;
-  color: #14121f;
+  color: #0b0b0f;
 }
 
-.sf-top {
+.sor-top {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  padding-bottom: calc(var(--space-10) * 2);
+  color: #ffffff;
+  background: radial-gradient(
+    ellipse 90% 60% at 50% 115%,
+    #10284a 0%,
+    #000000 70%
+  );
+  padding-bottom: calc(var(--space-10) * 2.5);
 }
 
-.sf-field {
+.sor-sky {
   position: absolute;
   inset: 0;
-  z-index: -1;
+  z-index: -2;
 }
 
-.sf-sparkle {
+.sor-star {
   position: absolute;
   transform-origin: center;
-  opacity: 0;
-  animation: sf-twinkle 3000ms ease-in-out infinite;
+  animation: sor-twinkle 4000ms ease-in-out infinite;
 }
 
-@keyframes sf-twinkle {
+@keyframes sor-twinkle {
   0%,
   100% {
-    opacity: 0.25;
-    transform: scale(0.35) rotate(0deg);
+    opacity: 0.35;
+    transform: scale(0.7);
   }
   50% {
     opacity: 1;
-    transform: scale(1) rotate(30deg);
+    transform: scale(1);
   }
 }
 
-.sf-bar-button {
-  background: #14121f;
-  color: #ffffff;
+.sor-sparks {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  pointer-events: none;
 }
 
-.sf-hero {
+.sor-bar-button {
+  background: #7ec8ff;
+  color: #000000;
+}
+
+.sor-hero {
   width: var(--w);
   margin-inline: auto;
   display: grid;
@@ -746,89 +791,77 @@
   padding-top: calc(var(--space-10) * 1.5);
 }
 
-.sf-title {
-  color: #14121f;
+.sor-title {
+  color: #ffffff;
   max-width: 13ch;
-  text-shadow:
-    0 0 24px #ffffff,
-    0 0 48px #ffffff;
 }
 
-.sf-lede {
+.sor-lede {
   max-width: 36rem;
-  color: #34314a;
-  background: rgb(255 255 255 / 80%);
-  border-radius: 1rem;
+  color: #d7dbe6;
 }
 
-.sf-signup {
+.sor-signup {
   text-align: start;
   width: min(100%, 32rem);
-  padding: var(--space-4);
-  border-radius: 1.5rem;
-  background: rgb(255 255 255 / 85%);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
 }
 
-.sf-input {
-  background: #ffffff;
-  border-color: #14121f;
-  color: #14121f;
-}
-
-.sf-input:focus-visible,
-.sf-button:focus-visible {
-  outline: 2px solid #8a4dff;
-  outline-offset: 2px;
-}
-
-.sf-button {
-  background: #14121f;
+.sor-input {
+  background: #000000;
+  border-color: #ffffff;
   color: #ffffff;
 }
 
-.sf-help {
-  color: #4a4760;
+.sor-input::placeholder {
+  color: #9aa0b0;
 }
 
-.sf-sent {
-  background: #f4f1fb;
+.sor-input:focus-visible,
+.sor-button:focus-visible {
+  outline: 2px solid #7ec8ff;
+  outline-offset: 2px;
 }
 
-.sf-feature p,
-.sf-path-lede {
-  color: #4a4760;
+.sor-button {
+  background: #e0262f;
+  color: #ffffff;
 }
 
-.sf-path-list details {
-  box-shadow: inset 0 0 0 1.5px #ebe8f2;
+.sor-help {
+  color: #c4c8d4;
 }
 
-.sf-path-list li:nth-child(5n + 1) .sf-path-num {
-  background: #ff2e7e;
-}
-.sf-path-list li:nth-child(5n + 2) .sf-path-num {
-  background: #00a8ff;
-}
-.sf-path-list li:nth-child(5n + 3) .sf-path-num {
-  background: #ff8a00;
-}
-.sf-path-list li:nth-child(5n + 4) .sf-path-num {
-  background: #6bd100;
-}
-.sf-path-list li:nth-child(5n + 5) .sf-path-num {
-  background: #8a4dff;
+.sor-sent {
+  background: rgb(126 200 255 / 15%);
 }
 
-.sf-path-num {
-  color: #14121f;
+.sor-feature {
+  border-top: 3px solid #0b0b0f;
+  padding-top: var(--space-4);
+}
+
+.sor-feature p,
+.sor-path-lede {
+  color: #3d3f4a;
+}
+
+.sor-path-list details {
+  background: #eaf6ff;
+}
+
+.sor-path-list details[open] {
+  background: #7ec8ff;
+}
+
+.sor-path-num {
+  background: #e0262f;
+  color: #ffffff;
   font-weight: 700;
 }
 
-.sf-footer {
-  background: #14121f;
-  color: #cfccdc;
+.sor-footer {
+  background: #000000;
+  color: #c4c8d4;
 }
 
 /* ── Reduced motion: every variant lands on its final frame ───── */
@@ -839,12 +872,16 @@
     animation: none !important;
     transition: none !important;
   }
-  .mk-ringed path,
   .day-line {
     stroke-dashoffset: 0;
   }
-  .day-star,
-  .sf-sparkle {
+  .day-star {
     opacity: 1;
+  }
+  .mk-dream-reel {
+    clip-path: none;
+  }
+  .mk-dream-text {
+    color: transparent;
   }
 }

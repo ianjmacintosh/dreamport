@@ -9,11 +9,15 @@ export function Picker({
   current,
   onChange,
   onReplay,
+  position,
+  keys = true,
 }: {
   names: string[];
   current: number;
   onChange: (i: number) => void;
-  onReplay: () => void;
+  onReplay?: () => void;
+  position?: "top";
+  keys?: boolean;
 }) {
   const items = useRef<(HTMLButtonElement | null)[]>([]);
   const [highlight, setHighlight] = useState({ width: 0, left: 0 });
@@ -38,6 +42,7 @@ export function Picker({
   }, []);
 
   useEffect(() => {
+    if (!keys) return;
     function onKey(e: KeyboardEvent) {
       const t = e.target as HTMLElement;
       if (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable)
@@ -48,17 +53,18 @@ export function Picker({
       else if (e.key === "ArrowRight") onChange((current + 1) % names.length);
       else if (e.key === "ArrowLeft")
         onChange((current - 1 + names.length) % names.length);
-      else if (e.key === "r" || e.key === "R") onReplay();
+      else if ((e.key === "r" || e.key === "R") && onReplay) onReplay();
     }
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [current, names.length, onChange, onReplay]);
+  }, [current, keys, names.length, onChange, onReplay]);
 
   return (
     <nav
       className="proto-picker"
       aria-label="Prototype variants"
       data-ready={ready ? "" : undefined}
+      data-position={position}
     >
       <span
         className="proto-picker-highlight"
@@ -83,15 +89,19 @@ export function Picker({
           {name}
         </button>
       ))}
-      <span className="proto-picker-divider" aria-hidden="true" />
-      <button
-        type="button"
-        className="proto-picker-item proto-picker-replay"
-        aria-label="Replay animation (R)"
-        onClick={onReplay}
-      >
-        ↻
-      </button>
+      {onReplay && (
+        <>
+          <span className="proto-picker-divider" aria-hidden="true" />
+          <button
+            type="button"
+            className="proto-picker-item proto-picker-replay"
+            aria-label="Replay animation (R)"
+            onClick={onReplay}
+          >
+            ↻
+          </button>
+        </>
+      )}
     </nav>
   );
 }
