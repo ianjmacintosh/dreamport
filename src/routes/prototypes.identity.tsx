@@ -1,59 +1,43 @@
 // PROTOTYPE — throwaway (#300). Lives on 300-prototype-visual-identity only;
-// never merge. Round 2. Dreamport's visual identity (a palette to replace Solarized
-// Light and the violet → magenta bar, plus a signature motif), four ways,
-// each drawn as a whole landing page so the palette is judged on a bar, a
-// hero, a form, cards and a footer at once. Outside every layout, so each
-// variant brings its own bar and footer.
-//   /prototypes/identity?v=1..4&p=1..3   keys: 1-4, ←/→, R replays
-//   p picks Marker's palette, from the second picker at the top.
+// never merge. Dreamport's visual identity, drawn as whole landing pages.
+// Round 4 combines Marker (Crimson & Sky, the dream reel inside the word)
+// with Sorcerer's sparks, four ways; the panel on the right tunes the spark
+// physics for all four. Outside every layout, so each variant brings its
+// own bar and footer.
+//   /prototypes/identity?v=1..4   keys: 1-4, ←/→, R replays
 import { useCallback, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 
 import { Picker } from "./-prototype-identity/Picker";
+import { PhysicsPanel } from "./-prototype-identity/PhysicsPanel";
 import {
-  DaylightStars,
-  Kaleidoscope,
-  Marker,
-  Sorcerer,
+  ButtonMagic,
+  Everywhere,
+  FromTheWord,
+  SparkBand,
 } from "./-prototype-identity/Variants";
 
-const MARKER_PALETTES = [
-  "Cobalt & Lime",
-  "Crimson & Sky",
-  "Emerald & Flamingo",
-];
-
 const VARIANTS = [
-  { name: "Marker", Component: Marker },
-  { name: "Daylight Stars", Component: DaylightStars },
-  { name: "Kaleidoscope", Component: Kaleidoscope },
-  { name: "Sorcerer", Component: Sorcerer },
+  { name: "Everywhere", Component: Everywhere },
+  { name: "From the Word", Component: FromTheWord },
+  { name: "Spark Band", Component: SparkBand },
+  { name: "Button Magic", Component: ButtonMagic },
 ];
 
 export const Route = createFileRoute("/prototypes/identity")({
-  validateSearch: (s: Record<string, unknown>): { v: number; p: number } => {
+  validateSearch: (s: Record<string, unknown>): { v: number } => {
     const v = Number(s.v);
-    const p = Number(s.p);
-    return {
-      v: v >= 1 && v <= VARIANTS.length ? v : 1,
-      p: p >= 1 && p <= MARKER_PALETTES.length ? p : 1,
-    };
+    return { v: v >= 1 && v <= VARIANTS.length ? v : 1 };
   },
   component: IdentityPrototype,
 });
 
 function IdentityPrototype() {
-  const { v, p } = Route.useSearch();
+  const { v } = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
   const [mountKey, setMountKey] = useState(0);
   const choose = useCallback(
-    (i: number) =>
-      void navigate({ search: (s) => ({ ...s, v: i + 1 }), replace: true }),
-    [navigate],
-  );
-  const choosePalette = useCallback(
-    (i: number) =>
-      void navigate({ search: (s) => ({ ...s, p: i + 1 }), replace: true }),
+    (i: number) => void navigate({ search: { v: i + 1 }, replace: true }),
     [navigate],
   );
   const replay = useCallback(() => setMountKey((k) => k + 1), []);
@@ -61,16 +45,8 @@ function IdentityPrototype() {
 
   return (
     <>
-      <Component key={`${v}-${mountKey}`} palette={p - 1} />
-      {v === 1 && (
-        <Picker
-          position="top"
-          keys={false}
-          names={MARKER_PALETTES}
-          current={p - 1}
-          onChange={choosePalette}
-        />
-      )}
+      <Component key={`${v}-${mountKey}`} />
+      <PhysicsPanel />
       <Picker
         names={VARIANTS.map((x) => x.name)}
         current={v - 1}

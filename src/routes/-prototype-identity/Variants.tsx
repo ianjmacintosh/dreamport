@@ -1,23 +1,23 @@
-// PROTOTYPE — throwaway (#300). Round 2. Four visual identities for
-// Dreamport, each drawn as the signed-out landing page. Round 1's favourite
-// (All a Dream) set the shared skeleton: a big headline, three features
-// that aren't numbered, and all seven Dream Sequence Milestones, each one
-// opening to show what it gets you. No eyebrow labels anywhere.
-//   Marker          editorial type; a hand-drawn ring circles a word
-//   Daylight Stars  surreal: a constellation in a bright noon sky
-//   Kaleidoscope    a generative loop of flowers, crystals, rockets, orbits
-//   Sorcerer        Fantasia's palette; sparks follow the pointer and erupt
-//
-// Round 3: Marker's ring became a dream reel inside the word, the free Path
-// runs edge to edge as one band, Starfall became Sorcerer.
+// PROTOTYPE — throwaway (#300). Round 4: Marker (Crimson & Sky, with the
+// dream reel inside the word) combined with Sorcerer's sparks, four ways.
+// The variants differ only in where the sparks may live:
+//   Everywhere    the whole hero; trail and click eruptions
+//   From the Word sparks drip off "dream"; point at it or click it for more
+//   Spark Band    the hero stays calm; a black night-sky band lower down
+//   Button Magic  only Start free sparks, and erupts when you send the form
+// Shared skeleton from rounds 1-3: no eyebrows, unnumbered features, the
+// seven Dream Sequence Milestones in one edge-to-edge band.
 import {
   useEffect,
   useRef,
   useState,
   type CSSProperties,
   type FormEvent,
+  type ReactNode,
+  type RefObject,
 } from "react";
 
+import { getPhysics, useSparks, type Spawn } from "./sparks";
 import "./identity.css";
 
 // ── Shared content ──────────────────────────────────────────────
@@ -63,10 +63,20 @@ const MILESTONES = [
   { name: "Growth", outcome: "Find your growth path" },
 ];
 
-function SignUp({ prefix, cta }: { prefix: string; cta: string }) {
+function SignUp({
+  prefix,
+  cta,
+  onSent,
+}: {
+  prefix: string;
+  cta: string;
+  onSent?: (button: HTMLElement) => void;
+}) {
   const [sent, setSent] = useState<string | null>(null);
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    const button = e.currentTarget.querySelector<HTMLElement>("button");
+    if (button) onSent?.(button);
     const email = new FormData(e.currentTarget).get("email");
     setSent(typeof email === "string" && email ? email : "you@example.com");
   }
@@ -388,7 +398,13 @@ function drawReel(
   }
 }
 
-function DreamWord({ word }: { word: string }) {
+function DreamWord({
+  word,
+  outerRef,
+}: {
+  word: string;
+  outerRef?: RefObject<HTMLSpanElement | null>;
+}) {
   const spanRef = useRef<HTMLSpanElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
@@ -431,360 +447,30 @@ function DreamWord({ word }: { word: string }) {
       ctx.fillText(word, pad, baseline);
       if (!still) raf = requestAnimationFrame(frame);
     }
+    let cancelled = false;
     void document.fonts.ready.then(() => {
-      raf = requestAnimationFrame(frame);
+      if (!cancelled) raf = requestAnimationFrame(frame);
     });
-    return () => cancelAnimationFrame(raf);
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(raf);
+    };
   }, [word]);
   return (
-    <span ref={spanRef} className="mk-dream">
+    <span
+      ref={(el) => {
+        spanRef.current = el;
+        if (outerRef) outerRef.current = el;
+      }}
+      className="mk-dream"
+    >
       <span className="mk-dream-text">{word}</span>
       <canvas ref={canvasRef} className="mk-dream-reel" aria-hidden="true" />
     </span>
   );
 }
 
-export function Marker({ palette = 0 }: { palette?: number }) {
-  return (
-    <div className="idv idv-mk" data-palette={palette}>
-      <div className="mk-top">
-        <Bar prefix="mk" />
-        <section className="mk-hero">
-          <h1 className="mk-title">
-            It was all a <DreamWord word="dream" />.
-          </h1>
-          <div className="mk-intro">
-            <p className="mk-lede">
-              Then you wrote it down, broke it into steps, and built it.
-              Dreamport is a free place to put your product ideas in order. Your
-              creativity is the only limit.
-            </p>
-            <SignUp prefix="mk" cta="Start free" />
-          </div>
-        </section>
-      </div>
-      <main className="mk-main">
-        <Features prefix="mk" />
-        <PathSection prefix="mk" lede={PATH_LEDE} />
-      </main>
-      <FooterLinks prefix="mk" />
-    </div>
-  );
-}
-
-// ── 2. Daylight Stars ───────────────────────────────────────────
-
-// Seven stars, one per Milestone, climbing left to right across the sky.
-const DAY_STARS = [
-  { x: 40, y: 250 },
-  { x: 170, y: 205 },
-  { x: 290, y: 235 },
-  { x: 420, y: 150 },
-  { x: 560, y: 175 },
-  { x: 690, y: 90 },
-  { x: 840, y: 40 },
-];
-
-const DAY_DUST = (() => {
-  const r = seeded(11);
-  return Array.from({ length: 40 }, () => ({
-    x: r() * 880,
-    y: r() * 290,
-    s: 2 + r() * 4,
-  }));
-})();
-
-function StarShape({ x, y, s }: { x: number; y: number; s: number }) {
-  // A five-point star centred on (x, y), outer radius s.
-  const pts = Array.from({ length: 10 }, (_, i) => {
-    const a = (Math.PI / 5) * i - Math.PI / 2;
-    const rad = i % 2 ? s * 0.45 : s;
-    return `${(x + Math.cos(a) * rad).toFixed(1)},${(y + Math.sin(a) * rad).toFixed(1)}`;
-  }).join(" ");
-  return <polygon points={pts} />;
-}
-
-export function DaylightStars() {
-  const d = DAY_STARS.map((p, i) => `${i ? "L" : "M"}${p.x} ${p.y}`).join(" ");
-  return (
-    <div className="idv idv-day">
-      <div className="day-sky">
-        <Bar prefix="day" />
-        <section className="day-hero">
-          <h1 className="day-title">Dream with your eyes open</h1>
-          <p className="day-lede">
-            Dreamport is a free place to put your product ideas in order, then
-            follow them, star by star, to something real.
-          </p>
-          <SignUp prefix="day" cta="Start free" />
-        </section>
-        <svg
-          className="day-constellation"
-          viewBox="0 0 880 300"
-          aria-hidden="true"
-        >
-          <g className="day-dust">
-            {DAY_DUST.map((p, i) => (
-              <StarShape key={i} x={p.x} y={p.y} s={p.s} />
-            ))}
-          </g>
-          <path d={d} className="day-line" pathLength={1} />
-          {DAY_STARS.map((p, i) => (
-            <g
-              key={i}
-              className="day-star"
-              style={{ animationDelay: `${250 + i * 160}ms` }}
-            >
-              <StarShape x={p.x} y={p.y} s={i === 6 ? 26 : 16} />
-            </g>
-          ))}
-        </svg>
-      </div>
-      <main className="day-main">
-        <Features prefix="day" />
-        <PathSection
-          prefix="day"
-          lede="Seven Milestones, one for each star in the sky above. Open one to see where it takes you."
-        />
-      </main>
-      <FooterLinks prefix="day" />
-    </div>
-  );
-}
-
-// ── 3. Kaleidoscope ─────────────────────────────────────────────
-
-const SEGMENTS = 12;
-
-function drawWedge(ctx: CanvasRenderingContext2D, R: number, t: number) {
-  const wedge = (Math.PI * 2) / SEGMENTS;
-  const hue = (t * 25) % 360;
-
-  // Warp: stars streaming out from the centre.
-  for (let k = 0; k < 14; k++) {
-    const p = (t * (0.12 + hash(k) * 0.1) + hash(k + 40)) % 1;
-    const a = wedge * hash(k + 80);
-    const r = R * p * p;
-    ctx.strokeStyle = `hsl(0 0% 100% / ${0.9 * p})`;
-    ctx.lineWidth = 1 + p * 2;
-    ctx.beginPath();
-    ctx.moveTo(Math.cos(a) * r * 0.92, Math.sin(a) * r * 0.92);
-    ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
-    ctx.stroke();
-  }
-
-  // Flowers: big petals blooming and turning, out along the wedge.
-  for (let k = 0; k < 6; k++) {
-    const r = R * (0.1 + k * 0.14);
-    const a = wedge * (0.25 + 0.5 * (0.5 + 0.5 * Math.sin(t * 0.5 + k)));
-    const bloom = 0.55 + 0.45 * Math.sin(t * 1.1 + k * 1.7);
-    ctx.save();
-    ctx.translate(Math.cos(a) * r, Math.sin(a) * r);
-    ctx.rotate(t * 0.5 + k);
-    ctx.fillStyle = `hsl(${(hue + k * 60) % 360} 100% 58% / 0.85)`;
-    for (let p = 0; p < 7; p++) {
-      ctx.rotate((Math.PI * 2) / 7);
-      ctx.beginPath();
-      ctx.ellipse(
-        R * 0.05 * bloom,
-        0,
-        R * 0.055 * bloom,
-        R * 0.02,
-        0,
-        0,
-        Math.PI * 2,
-      );
-      ctx.fill();
-    }
-    ctx.fillStyle = "#fff";
-    ctx.beginPath();
-    ctx.arc(0, 0, R * 0.012, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-  }
-
-  // Crystals: filled hexagons that grow, flare, and start again.
-  for (let k = 0; k < 4; k++) {
-    const phase = (t * 0.3 + k / 4) % 1;
-    const r = R * (0.2 + k * 0.2);
-    const a = wedge * 0.55;
-    const size = R * 0.16 * phase;
-    ctx.save();
-    ctx.translate(Math.cos(a) * r, Math.sin(a) * r);
-    ctx.rotate(phase * 1.5);
-    ctx.beginPath();
-    for (let v = 0; v <= 6; v++) {
-      const va = (Math.PI / 3) * v;
-      if (v) ctx.lineTo(Math.cos(va) * size, Math.sin(va) * size);
-      else ctx.moveTo(size, 0);
-    }
-    ctx.fillStyle = `hsl(${(hue + 170 + k * 35) % 360} 100% 60% / ${0.45 * (1 - phase)})`;
-    ctx.fill();
-    ctx.strokeStyle = `hsl(${(hue + 170 + k * 35) % 360} 100% 80% / ${1 - phase})`;
-    ctx.lineWidth = Math.max(1.5, R * 0.005);
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  // Supernovas: a burst of rays somewhere in the wedge every few seconds.
-  const nova = (t * 0.28) % 1;
-  const na = wedge * 0.4;
-  const nr = R * 0.45;
-  ctx.save();
-  ctx.translate(Math.cos(na) * nr, Math.sin(na) * nr);
-  ctx.strokeStyle = `hsl(${(hue + 300) % 360} 100% 70% / ${1 - nova})`;
-  ctx.lineWidth = Math.max(2, R * 0.006);
-  for (let ray = 0; ray < 9; ray++) {
-    const ra = (Math.PI * 2 * ray) / 9;
-    ctx.beginPath();
-    ctx.moveTo(Math.cos(ra) * R * 0.02, Math.sin(ra) * R * 0.02);
-    ctx.lineTo(Math.cos(ra) * R * 0.2 * nova, Math.sin(ra) * R * 0.2 * nova);
-    ctx.stroke();
-  }
-  ctx.restore();
-
-  // Rockets: climbing out from the centre with a fat, glowing trail.
-  const launch = (t * 0.22) % 1;
-  const ra = wedge * 0.18;
-  const rr = R * (0.05 + launch * 0.95);
-  const tipX = Math.cos(ra) * rr;
-  const tipY = Math.sin(ra) * rr;
-  const grad = ctx.createLinearGradient(tipX * 0.3, tipY * 0.3, tipX, tipY);
-  grad.addColorStop(0, "hsl(20 100% 55% / 0)");
-  grad.addColorStop(1, `hsl(${(hue + 40) % 360} 100% 65%)`);
-  ctx.strokeStyle = grad;
-  ctx.lineWidth = Math.max(3, R * 0.014);
-  ctx.lineCap = "round";
-  ctx.beginPath();
-  ctx.moveTo(tipX * 0.3, tipY * 0.3);
-  ctx.lineTo(tipX, tipY);
-  ctx.stroke();
-  ctx.fillStyle = "#fff";
-  ctx.beginPath();
-  ctx.arc(tipX, tipY, Math.max(2.5, R * 0.01), 0, Math.PI * 2);
-  ctx.fill();
-
-  // Orbits: planets on rings, like a diagram in a science textbook.
-  for (let k = 0; k < 3; k++) {
-    const r = R * (0.35 + k * 0.22);
-    const a = (t * (0.2 + k * 0.09) + k) % wedge;
-    ctx.fillStyle = `hsl(${(hue + 90 + k * 70) % 360} 100% 65%)`;
-    ctx.beginPath();
-    ctx.arc(Math.cos(a) * r, Math.sin(a) * r, R * 0.018, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = "hsl(0 0% 100% / 0.25)";
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.arc(0, 0, r, 0, wedge);
-    ctx.stroke();
-  }
-}
-
-function KaleidoCanvas() {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const canvas = ref.current;
-    const ctx = canvas?.getContext("2d");
-    if (!canvas || !ctx) return;
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let raf = 0;
-    const start = performance.now();
-
-    function frame(now: number) {
-      if (!canvas || !ctx) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const w = canvas.clientWidth;
-      const h = canvas.clientHeight;
-      if (canvas.width !== Math.round(w * dpr)) {
-        canvas.width = Math.round(w * dpr);
-      }
-      if (canvas.height !== Math.round(h * dpr)) {
-        canvas.height = Math.round(h * dpr);
-      }
-      const t = still ? 14 : (now - start) / 1000 + 14;
-      const R = Math.hypot(w, h) / 2;
-      const wedge = (Math.PI * 2) / SEGMENTS;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.globalCompositeOperation = "source-over";
-      // Deep space with drifting nebulae of hot colour behind the scope.
-      ctx.fillStyle = "#0a0420";
-      ctx.fillRect(0, 0, w, h);
-      const nebulae: [number, number, string][] = [
-        [0.2 + 0.1 * Math.sin(t * 0.3), 0.3, "255 30 140"],
-        [0.8, 0.25 + 0.1 * Math.cos(t * 0.25), "0 200 255"],
-        [0.6 + 0.1 * Math.cos(t * 0.2), 0.85, "255 140 0"],
-      ];
-      for (const [nx, ny, rgb] of nebulae) {
-        const ng = ctx.createRadialGradient(
-          nx * w,
-          ny * h,
-          0,
-          nx * w,
-          ny * h,
-          R * 0.7,
-        );
-        ng.addColorStop(0, `rgb(${rgb} / 0.55)`);
-        ng.addColorStop(1, `rgb(${rgb} / 0)`);
-        ctx.fillStyle = ng;
-        ctx.fillRect(0, 0, w, h);
-      }
-      ctx.globalCompositeOperation = "lighter";
-      ctx.translate(w / 2, h / 2);
-      ctx.rotate(t * 0.05);
-      for (let i = 0; i < SEGMENTS; i++) {
-        ctx.save();
-        ctx.rotate(i * wedge);
-        if (i % 2) {
-          ctx.rotate(wedge);
-          ctx.scale(1, -1);
-        }
-        ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.arc(0, 0, R, 0, wedge);
-        ctx.closePath();
-        ctx.clip();
-        drawWedge(ctx, R, t);
-        ctx.restore();
-      }
-      if (!still) raf = requestAnimationFrame(frame);
-    }
-    raf = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(raf);
-  }, []);
-  return <canvas ref={ref} className="ka-canvas" aria-hidden="true" />;
-}
-
-export function Kaleidoscope() {
-  return (
-    <div className="idv idv-ka">
-      <div className="ka-stage">
-        <KaleidoCanvas />
-        <Bar prefix="ka" />
-        <section className="ka-hero">
-          <h1 className="ka-title">
-            Make something that didn’t exist yesterday
-          </h1>
-          <p className="ka-lede">
-            Dreamport is a free place to put your product ideas in order, and a
-            Path to follow from the first spark to paying customers.
-          </p>
-          <SignUp prefix="ka" cta="Start free" />
-        </section>
-      </div>
-      <main className="ka-main">
-        <Features prefix="ka" />
-        <PathSection prefix="ka" lede={PATH_LEDE} />
-      </main>
-      <FooterLinks prefix="ka" />
-    </div>
-  );
-}
-
-// ── 4. Sorcerer ─────────────────────────────────────────────────
-// Fantasia's apprentice: a light-blue hat, a red robe, white gloves, black
-// and white. Stars of several shapes hang in a black sky; wave the pointer
-// and sparks trail it, click (or tap) and they erupt.
-
+// Sorcerer's night sky, reused by Spark Band.
 const SOR_BLUE = "#7ec8ff";
 const SOR_RED = "#e0262f";
 
@@ -836,179 +522,252 @@ const SKY = (() => {
   });
 })();
 
-type Spark = {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  life: number;
-  max: number;
-  size: number;
-  color: string;
-  star: boolean;
-};
+// ── Round 4: Marker × Sorcerer ──────────────────────────────────
+// Crimson & Sky, the dream reel in the word, and Sorcerer's sparks. The
+// four variants differ only in where the sparks are allowed to live.
 
-function Sparkler() {
-  const ref = useRef<HTMLCanvasElement>(null);
+// Red is invisible on crimson, so the hero's sparks are white, sky, gold, pink.
+const CRIMSON_SPARKS = [
+  "#ffffff",
+  "#ffffff",
+  "#8fdcff",
+  "#8fdcff",
+  "#fff3b0",
+  "#ffc2cf",
+];
+const NIGHT_SPARKS = [
+  "#ffffff",
+  "#ffffff",
+  SOR_BLUE,
+  SOR_BLUE,
+  SOR_RED,
+  "#fff3b0",
+];
+
+/**
+ * Sparks follow the pointer while it moves over `targetRef`, and erupt
+ * where it clicks if `burst` is set. Coordinates are relative to `hostRef`,
+ * the element the spark canvas covers.
+ */
+function usePointerSparks(
+  hostRef: RefObject<HTMLElement | null>,
+  targetRef: RefObject<HTMLElement | null>,
+  spawn: Spawn,
+  burst: boolean,
+) {
   useEffect(() => {
-    const canvas = ref.current;
-    const host = canvas?.parentElement;
-    const ctx = canvas?.getContext("2d");
-    if (!canvas || !host || !ctx) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const sparks: Spark[] = [];
-    const colors = [
-      "#ffffff",
-      "#ffffff",
-      SOR_BLUE,
-      SOR_BLUE,
-      SOR_RED,
-      "#fff3b0",
-    ];
-    let raf = 0;
-    let last = 0;
+    const host = hostRef.current;
+    const target = targetRef.current;
+    if (!host || !target) return;
     let prev: { x: number; y: number } | null = null;
-
-    function spawn(x: number, y: number, n: number, speed: number) {
-      for (let i = 0; i < n && sparks.length < 500; i++) {
-        const a = Math.random() * Math.PI * 2;
-        const v = speed * (0.3 + Math.random() * 0.7);
-        sparks.push({
-          x,
-          y,
-          vx: Math.cos(a) * v,
-          vy: Math.sin(a) * v - speed * 0.3,
-          life: 0,
-          max: 0.5 + Math.random() * 0.8,
-          size: 2 + Math.random() * 6,
-          color: colors[Math.floor(Math.random() * colors.length)],
-          star: Math.random() < 0.45,
-        });
-      }
-      if (!raf) {
-        last = performance.now();
-        raf = requestAnimationFrame(frame);
-      }
-    }
-
-    function drawStar(x: number, y: number, s: number) {
-      if (!ctx) return;
-      ctx.beginPath();
-      ctx.moveTo(x, y - s);
-      ctx.quadraticCurveTo(x, y, x + s, y);
-      ctx.quadraticCurveTo(x, y, x, y + s);
-      ctx.quadraticCurveTo(x, y, x - s, y);
-      ctx.quadraticCurveTo(x, y, x, y - s);
-      ctx.fill();
-    }
-
-    function frame(now: number) {
-      if (!canvas || !ctx || !host) return;
-      const dt = Math.min(0.05, (now - last) / 1000);
-      last = now;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const w = host.clientWidth;
-      const h = host.clientHeight;
-      if (canvas.width !== Math.round(w * dpr))
-        canvas.width = Math.round(w * dpr);
-      if (canvas.height !== Math.round(h * dpr))
-        canvas.height = Math.round(h * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, w, h);
-      ctx.globalCompositeOperation = "lighter";
-      for (let i = sparks.length - 1; i >= 0; i--) {
-        const p = sparks[i];
-        p.life += dt;
-        if (p.life >= p.max) {
-          sparks.splice(i, 1);
-          continue;
-        }
-        p.vy += 520 * dt;
-        p.vx *= 1 - 1.8 * dt;
-        p.vy *= 1 - 1.8 * dt;
-        p.x += p.vx * dt;
-        p.y += p.vy * dt;
-        const k = 1 - p.life / p.max;
-        ctx.globalAlpha = k;
-        ctx.fillStyle = p.color;
-        if (p.star) drawStar(p.x, p.y, p.size * (0.6 + k));
-        else {
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, p.size * 0.35 * k + 0.5, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-      ctx.globalAlpha = 1;
-      raf = sparks.length ? requestAnimationFrame(frame) : 0;
-    }
-
-    function local(e: PointerEvent) {
-      const r = host!.getBoundingClientRect();
+    let carry = 0;
+    const at = (e: PointerEvent) => {
+      const r = host.getBoundingClientRect();
       return { x: e.clientX - r.left, y: e.clientY - r.top };
-    }
-    function onMove(e: PointerEvent) {
-      const p = local(e);
-      const dist = prev ? Math.hypot(p.x - prev.x, p.y - prev.y) : 0;
-      prev = p;
-      spawn(p.x, p.y, Math.min(8, 1 + Math.round(dist / 6)), 140);
-    }
-    function onDown(e: PointerEvent) {
-      const p = local(e);
-      spawn(p.x, p.y, 70, 520);
-    }
-    function onLeave() {
-      prev = null;
-    }
-    host.addEventListener("pointermove", onMove);
-    host.addEventListener("pointerdown", onDown);
-    host.addEventListener("pointerleave", onLeave);
-    return () => {
-      cancelAnimationFrame(raf);
-      host.removeEventListener("pointermove", onMove);
-      host.removeEventListener("pointerdown", onDown);
-      host.removeEventListener("pointerleave", onLeave);
     };
-  }, []);
-  return <canvas ref={ref} className="sor-sparks" aria-hidden="true" />;
+    const move = (e: PointerEvent) => {
+      const p = at(e);
+      const d = prev ? Math.hypot(p.x - prev.x, p.y - prev.y) : 10;
+      prev = p;
+      carry += (getPhysics().trail * d) / 10;
+      const n = Math.floor(carry);
+      carry -= n;
+      if (n) spawn(p.x, p.y, "trail", n);
+    };
+    const down = (e: PointerEvent) => {
+      if (!burst) return;
+      const p = at(e);
+      spawn(p.x, p.y, "burst");
+    };
+    const leave = () => {
+      prev = null;
+    };
+    target.addEventListener("pointermove", move);
+    target.addEventListener("pointerdown", down);
+    target.addEventListener("pointerleave", leave);
+    return () => {
+      target.removeEventListener("pointermove", move);
+      target.removeEventListener("pointerdown", down);
+      target.removeEventListener("pointerleave", leave);
+    };
+  }, [hostRef, targetRef, spawn, burst]);
 }
 
-export function Sorcerer() {
+function MarkerPage({
+  topRef,
+  wordRef,
+  sparks,
+  onSent,
+  afterMain,
+}: {
+  topRef?: RefObject<HTMLDivElement | null>;
+  wordRef?: RefObject<HTMLSpanElement | null>;
+  sparks?: ReactNode;
+  onSent?: (button: HTMLElement) => void;
+  afterMain?: ReactNode;
+}) {
   return (
-    <div className="idv idv-sor">
-      <div className="sor-top">
-        <div className="sor-sky" aria-hidden="true">
-          {SKY.map((s, i) => (
-            <SkyStar
-              key={i}
-              kind={s.kind}
-              style={{
-                left: `${s.x}%`,
-                top: `${s.y}%`,
-                width: s.size,
-                height: s.size,
-                fill: s.color,
-                animationDelay: `${s.delay}ms`,
-                animationDuration: `${s.dur}ms`,
-              }}
-            />
-          ))}
-        </div>
-        <Sparkler />
-        <Bar prefix="sor" />
-        <section className="sor-hero">
-          <h1 className="sor-title">Every product starts as a glimmer</h1>
-          <p className="sor-lede">
-            Dreamport is a free place to put your product ideas in order: write
-            them down, sort them out, and follow a Path to something real.
-          </p>
-          <SignUp prefix="sor" cta="Start free" />
+    <div className="idv idv-mk" data-palette="1">
+      <div className="mk-top" ref={topRef}>
+        {sparks}
+        <Bar prefix="mk" />
+        <section className="mk-hero">
+          <h1 className="mk-title">
+            It was all a <DreamWord word="dream" outerRef={wordRef} />.
+          </h1>
+          <div className="mk-intro">
+            <p className="mk-lede">
+              Then you wrote it down, broke it into steps, and built it.
+              Dreamport is a free place to put your product ideas in order. Your
+              creativity is the only limit.
+            </p>
+            <SignUp prefix="mk" cta="Start free" onSent={onSent} />
+          </div>
         </section>
       </div>
-      <main className="sor-main">
-        <Features prefix="sor" />
-        <PathSection prefix="sor" lede={PATH_LEDE} />
+      <main className="mk-main">
+        <Features prefix="mk" />
+        <PathSection prefix="mk" lede={PATH_LEDE} />
       </main>
-      <FooterLinks prefix="sor" />
+      {afterMain}
+      <FooterLinks prefix="mk" />
     </div>
+  );
+}
+
+// 1. Everywhere: the whole hero is the sorcerer's sky.
+export function Everywhere() {
+  const top = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const spawn = useSparks(top, canvas, CRIMSON_SPARKS);
+  usePointerSparks(top, top, spawn, true);
+  return (
+    <MarkerPage
+      topRef={top}
+      sparks={<canvas ref={canvas} className="mk-sparks" aria-hidden="true" />}
+    />
+  );
+}
+
+// 2. From the Word: sparks drip off "dream" like a lit sparkler; point at
+// the word and they follow, click it and it erupts. The rest stays still.
+export function FromTheWord() {
+  const top = useRef<HTMLDivElement>(null);
+  const word = useRef<HTMLSpanElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const spawn = useSparks(top, canvas, CRIMSON_SPARKS);
+  usePointerSparks(top, word, spawn, true);
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const id = window.setInterval(() => {
+      const host = top.current;
+      const w = word.current;
+      if (!host || !w) return;
+      const h = host.getBoundingClientRect();
+      const r = w.getBoundingClientRect();
+      spawn(
+        r.left - h.left + Math.random() * r.width,
+        r.top - h.top + r.height * (0.25 + Math.random() * 0.5),
+        "drip",
+        2,
+      );
+    }, 45);
+    return () => window.clearInterval(id);
+  }, [spawn]);
+  return (
+    <MarkerPage
+      topRef={top}
+      wordRef={word}
+      sparks={<canvas ref={canvas} className="mk-sparks" aria-hidden="true" />}
+    />
+  );
+}
+
+// 3. Spark Band: Marker's hero stays exactly as it was; Sorcerer's black
+// sky becomes a closing band near the bottom of the page.
+export function SparkBand() {
+  const band = useRef<HTMLElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const spawn = useSparks(band, canvas, NIGHT_SPARKS);
+  usePointerSparks(band, band, spawn, true);
+  return (
+    <MarkerPage
+      afterMain={
+        <section className="mk-band" ref={band}>
+          <div className="sor-sky" aria-hidden="true">
+            {SKY.map((s, i) => (
+              <SkyStar
+                key={i}
+                kind={s.kind}
+                style={{
+                  left: `${s.x}%`,
+                  top: `${s.y}%`,
+                  width: s.size,
+                  height: s.size,
+                  fill: s.color,
+                  animationDelay: `${s.delay}ms`,
+                  animationDuration: `${s.dur}ms`,
+                }}
+              />
+            ))}
+          </div>
+          <canvas ref={canvas} className="mk-sparks" aria-hidden="true" />
+          <div className="mk-band-inner">
+            <h2>Point at the sky. Make something happen.</h2>
+            <p className="mk-band-lede">
+              Every Product on Dreamport started as somebody’s idea. Yours is
+              next.
+            </p>
+            <SignUp prefix="mkb" cta="Start free" />
+          </div>
+        </section>
+      }
+    />
+  );
+}
+
+// 4. Button Magic: nothing moves until the pointer reaches Start free.
+// Over the button, sparks pour off it; sending the form makes it erupt.
+export function ButtonMagic() {
+  const top = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const spawn = useSparks(top, canvas, CRIMSON_SPARKS);
+  useEffect(() => {
+    const host = top.current;
+    if (!host) return;
+    let carry = 0;
+    let prev: { x: number; y: number } | null = null;
+    const move = (e: PointerEvent) => {
+      if (!(e.target as HTMLElement).closest(".mk-button")) {
+        prev = null;
+        return;
+      }
+      const r = host.getBoundingClientRect();
+      const p = { x: e.clientX - r.left, y: e.clientY - r.top };
+      if (!prev) spawn(p.x, p.y, "burst", Math.round(getPhysics().burst / 8));
+      const d = prev ? Math.hypot(p.x - prev.x, p.y - prev.y) : 10;
+      prev = p;
+      carry += (getPhysics().trail * Math.max(d, 4)) / 10;
+      const n = Math.floor(carry);
+      carry -= n;
+      if (n) spawn(p.x, p.y, "trail", n);
+    };
+    host.addEventListener("pointermove", move);
+    return () => host.removeEventListener("pointermove", move);
+  }, [spawn]);
+  return (
+    <MarkerPage
+      topRef={top}
+      sparks={<canvas ref={canvas} className="mk-sparks" aria-hidden="true" />}
+      onSent={(button) => {
+        const host = top.current;
+        if (!host) return;
+        const h = host.getBoundingClientRect();
+        const b = button.getBoundingClientRect();
+        const x = b.left - h.left + b.width / 2;
+        const y = b.top - h.top + b.height / 2;
+        spawn(x, y, "burst", getPhysics().burst * 2);
+      }}
+    />
   );
 }
