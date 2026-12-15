@@ -289,7 +289,7 @@
 
 /* ══ 1. Marker ══════════════════════════════════════════════════
    Three palettes to compare (the picker at the top). White text on each
-   --mk-bg: cobalt ~9.1:1, crimson ~6.6:1, emerald ~6.9:1. */
+   --mk-bg: cobalt ~9.1:1, crimson ~5.9:1, emerald ~6.9:1. */
 
 .idv-mk {
   --mk-bg: #2230d6;
