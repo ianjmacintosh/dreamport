@@ -1,5 +1,5 @@
 // PROTOTYPE — throwaway (#300). Lives on 300-prototype-visual-identity only;
-// never merge. Dreamport's visual identity (a palette to replace Solarized
+// never merge. Round 2. Dreamport's visual identity (a palette to replace Solarized
 // Light and the violet → magenta bar, plus a signature motif), four ways,
 // each drawn as a whole landing page so the palette is judged on a bar, a
 // hero, a form, cards and a footer at once. Outside every layout, so each
@@ -10,17 +10,17 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 
 import { Picker } from "./-prototype-identity/Picker";
 import {
-  AllADream,
-  Cloudland,
-  NightSky,
-  Twinkle,
+  DaylightStars,
+  Kaleidoscope,
+  Marker,
+  Starfall,
 } from "./-prototype-identity/Variants";
 
 const VARIANTS = [
-  { name: "Night Sky", Component: NightSky },
-  { name: "Cloudland", Component: Cloudland },
-  { name: "Twinkle", Component: Twinkle },
-  { name: "All a Dream", Component: AllADream },
+  { name: "Marker", Component: Marker },
+  { name: "Daylight Stars", Component: DaylightStars },
+  { name: "Kaleidoscope", Component: Kaleidoscope },
+  { name: "Starfall", Component: Starfall },
 ];
 
 export const Route = createFileRoute("/prototypes/identity")({
