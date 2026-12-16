@@ -1,10 +1,12 @@
-// PROTOTYPE — throwaway (#300). Round 7: the footer, redesigned from
-// scratch, big and bold. Marker in Crimson & Sky with the Lifted dream reel
-// above each. Four structurally different footers:
-//   Wordmark Reel  DREAMPORT edge to edge with the dream reel inside it
-//   The Index      every link a full-width row of display type
-//   Tape           two slanted bands with slogans crawling across
-//   Curtain        the page lifts to reveal a dark stage underneath
+// PROTOTYPE — throwaway (#300). Round 8: the Wordmark Reel footer (picked
+// in round 7) on five grounds. Marker in Crimson & Sky with the Lifted dream
+// reel above each:
+//   White    round 7 as picked (the baseline)
+//   Ink      deep wine-black, white type, sky links
+//   Oxblood  a darker, quieter crimson, white type, sky links
+//   Blush    the pale pink of the Milestone band, ink type, crimson links
+//   Sky      the accent blue, ink type, oxblood links
+// Round 7's other footers (The Index, Tape, Curtain) are in commit 93b519f.
 // The reel treatments from round 5 stay in TREATMENTS for reference.
 // Shared skeleton from rounds 1-3: no eyebrows, unnumbered features, the
 // seven Dream Sequence Milestones in one edge-to-edge band.
@@ -502,9 +504,9 @@ const FOOT_LINKS = [
 
 // 1. Wordmark Reel: DREAMPORT edge to edge, cropped by the page's bottom
 // edge, the dream reel playing inside its letters.
-function WordmarkFooter() {
+function WordmarkFooter({ ground = "white" }: { ground?: string }) {
   return (
-    <footer className="fw">
+    <footer className="fw" data-ground={ground}>
       <div className="fw-top">
         <p className="fw-statement">Keep dreaming, keep building.</p>
         <nav aria-label="Footer" className="fw-links">
@@ -517,101 +519,24 @@ function WordmarkFooter() {
         <small className="fw-copy">© 2026 Dreamport</small>
       </div>
       <div className="fw-mark">
-        <DreamWord word="DREAMPORT" treatment="asIs" />
+        {/* On the dark grounds the fire's deep reds sink into the page;
+            the hero's white wash keeps every letter's edge. */}
+        <DreamWord
+          word="DREAMPORT"
+          treatment={
+            ground === "ink" || ground === "oxblood" ? "lifted" : "asIs"
+          }
+        />
       </div>
     </footer>
   );
 }
 
-// 2. The Index: the links are the design. Each one is a full-width row of
-// display type; hovering floods the row crimson.
-function IndexFooter() {
-  return (
-    <footer className="fi">
-      <nav aria-label="Footer">
-        {FOOT_LINKS.map((l) => (
-          <a key={l.label} href={l.href} className="fi-row">
-            <span>{l.label}</span>
-            <span className="fi-arrow" aria-hidden="true">
-              →
-            </span>
-          </a>
-        ))}
-      </nav>
-      <div className="fi-base">
-        <span className="fi-mark">DREAMPORT</span>
-        <span>Keep dreaming, keep building.</span>
-        <small>© 2026 Dreamport</small>
-      </div>
-    </footer>
-  );
-}
-
-// 3. Tape: two slanted bands cross the footer, slogans crawling in
-// opposite directions; the links sit underneath in big type.
-const TAPE_A = "DREAM IT ✶ WRITE IT DOWN ✶ BUILD IT ✶ SELL IT ✶ ";
-const TAPE_B = "IT WAS ALL A DREAM ✶ YOUR CREATIVITY IS THE ONLY LIMIT ✶ ";
-
-function TapeFooter() {
-  return (
-    <footer className="ft">
-      <div className="ft-tapes" aria-hidden="true">
-        <div className="ft-tape ft-tape-a">
-          <div className="ft-crawl">
-            <span>{TAPE_A.repeat(4)}</span>
-            <span>{TAPE_A.repeat(4)}</span>
-          </div>
-        </div>
-        <div className="ft-tape ft-tape-b">
-          <div className="ft-crawl ft-crawl-back">
-            <span>{TAPE_B.repeat(3)}</span>
-            <span>{TAPE_B.repeat(3)}</span>
-          </div>
-        </div>
-      </div>
-      <div className="ft-inner">
-        <nav aria-label="Footer" className="ft-links">
-          {FOOT_LINKS.map((l) => (
-            <a key={l.label} href={l.href}>
-              {l.label}
-            </a>
-          ))}
-        </nav>
-        <small>© 2026 Dreamport</small>
-      </div>
-    </footer>
-  );
-}
-
-// 4. Curtain: the footer waits underneath the page, pinned to the bottom
-// of the window; scrolling to the end lifts the page off it like a
-// curtain going up on a dark stage.
-function CurtainFooter() {
-  return (
-    <footer className="fc">
-      <div className="fc-inner">
-        <p className="fc-big">Sweet dreams.</p>
-        <nav aria-label="Footer" className="fc-links">
-          {FOOT_LINKS.map((l) => (
-            <a key={l.label} href={l.href}>
-              {l.label}
-            </a>
-          ))}
-        </nav>
-        <small>© 2026 Dreamport · Keep dreaming, keep building.</small>
-      </div>
-    </footer>
-  );
-}
-
-const FOOTERS = [WordmarkFooter, IndexFooter, TapeFooter, CurtainFooter];
-
-function MarkerPage({ footer }: { footer: number }) {
-  const Foot = FOOTERS[footer - 1];
+function MarkerPage({ ground }: { ground: string }) {
   return (
     <>
       <MarkerBody treatment="lifted" />
-      <Foot />
+      <WordmarkFooter ground={ground} />
     </>
   );
 }
@@ -643,7 +568,8 @@ function MarkerBody({ treatment }: { treatment: keyof typeof TREATMENTS }) {
   );
 }
 
-export const WordmarkReel = () => <MarkerPage footer={1} />;
-export const TheIndex = () => <MarkerPage footer={2} />;
-export const Tape = () => <MarkerPage footer={3} />;
-export const Curtain = () => <MarkerPage footer={4} />;
+export const White = () => <MarkerPage ground="white" />;
+export const Ink = () => <MarkerPage ground="ink" />;
+export const Oxblood = () => <MarkerPage ground="oxblood" />;
+export const Blush = () => <MarkerPage ground="blush" />;
+export const Sky = () => <MarkerPage ground="sky" />;
