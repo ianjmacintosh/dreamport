@@ -506,7 +506,7 @@ function WordmarkFooter() {
   return (
     <footer className="fw">
       <div className="fw-top">
-        <p className="fw-statement">Your creativity is the only limit.</p>
+        <p className="fw-statement">Keep dreaming, keep building.</p>
         <nav aria-label="Footer" className="fw-links">
           {FOOT_LINKS.map((l) => (
             <a key={l.label} href={l.href}>
@@ -540,7 +540,7 @@ function IndexFooter() {
       </nav>
       <div className="fi-base">
         <span className="fi-mark">DREAMPORT</span>
-        <span>Your creativity is the only limit.</span>
+        <span>Keep dreaming, keep building.</span>
         <small>© 2026 Dreamport</small>
       </div>
     </footer>
@@ -598,7 +598,7 @@ function CurtainFooter() {
             </a>
           ))}
         </nav>
-        <small>© 2026 Dreamport · Your creativity is the only limit.</small>
+        <small>© 2026 Dreamport · Keep dreaming, keep building.</small>
       </div>
     </footer>
   );

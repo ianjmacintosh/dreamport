@@ -542,6 +542,7 @@
   font-size: clamp(2rem, 4.5vw, 3.5rem);
   line-height: 1;
   letter-spacing: -0.03em;
+  text-wrap: balance;
 }
 
 .fw-links {
