@@ -761,12 +761,12 @@ const CHROME: Record<Shot["kind"], { title: string; label: string }> = {
   analytics: {
     title: "Loaf · Analytics",
     label:
-      "Example analytics for Loaf: 6 bakeries live, 91% of orders placed without help, weekly preorders rising from 41 to 112 over eight weeks; Fika is the largest, then Morning Rise, Sweet Crumb and three others",
+      "Example analytics for Loaf: 3 bakeries live, 91% of orders placed without help, weekly preorders rising from 41 to 112 over eight weeks; Fika is the largest, then Morning Rise, then Sweet Crumb",
   },
   survey: {
     title: "Loaf · Survey results",
     label:
-      "Example survey results for Loaf: of 13 bakery owners, 46% would be very disappointed without it, 38% somewhat, 15% not",
+      "Example survey results for Loaf: of 52 customers, 46% would be very disappointed without it, 38% somewhat, 15% not",
   },
   revenue: {
     title: "Loaf · Revenue",
@@ -780,33 +780,32 @@ const CHROME: Record<Shot["kind"], { title: string; label: string }> = {
 // 20 doorsteps, so about $4 a loaf) and the card fees (2.9% + 30¢ = $1.17).
 // Frame 4: Fika's loaves for tomorrow, 24 × $30 = $720, half each.
 const BAKE_LIST = [
-  { item: "Country sourdough", qty: 14, total: "$420" },
-  { item: "Seeded rye", qty: 6, total: "$180" },
-  { item: "Olive loaf", qty: 4, total: "$120" },
+  { item: "White", qty: 14, total: "$420" },
+  { item: "Oatmeal Raisin", qty: 6, total: "$180" },
+  { item: "18-Grain", qty: 4, total: "$120" },
 ];
 
 // Frame 5: 8 weeks of preorders, rising, split by bakery (bottom to top,
 // fixed order). Colours pass the dataviz validator on white: crimson, blue,
-// dark amber; the other three bakeries fold into a neutral grey.
+// dark amber.
 const BAKERIES = [
   { name: "Fika", color: "#c8102e" },
   { name: "Morning Rise", color: "#2f7fd0" },
   { name: "Sweet Crumb", color: "#b06a00" },
-  { name: "3 others", color: "#a89a9e" },
 ];
 const WEEKLY_ORDERS = [
-  [17, 10, 8, 6],
-  [19, 12, 9, 8],
-  [21, 13, 10, 8],
-  [24, 15, 12, 10],
-  [27, 17, 14, 12],
-  [32, 21, 17, 14],
-  [37, 24, 19, 17],
-  [42, 28, 22, 20],
+  [18, 13, 10],
+  [21, 15, 12],
+  [23, 16, 13],
+  [27, 19, 15],
+  [31, 22, 17],
+  [37, 26, 21],
+  [42, 31, 24],
+  [48, 36, 28],
 ];
 const WEEK_MAX = 112;
 
-// 13 bakery owners: 6 / 5 / 2.
+// 52 customers: 24 / 20 / 8.
 const SURVEY = [
   { answer: "Very disappointed", pct: 46 },
   { answer: "Somewhat disappointed", pct: 38 },
@@ -822,7 +821,7 @@ const NOVEMBER = [
 ];
 
 const RACHEL_QUOTE =
-  "“Baking a ton of bread at 5 AM knowing there's a good chance I'll have to throw a lot of it away”";
+  "“Hard part? Baking a ton of bread at 4 AM knowing there's a good chance I'll have to throw a lot of it away”";
 // A message thread: the founder asks, Rachel answers. Real Talk is about
 // listening, so the founder only asks questions. The whole thread is
 // Ian's words.
@@ -834,7 +833,7 @@ const THREAD: { from: "me" | "rachel"; text: string; time: string }[] = [
   },
   {
     from: "rachel",
-    text: "Baking a ton of bread at 5 AM knowing there's a good chance I'll have to throw a lot of it away",
+    text: "Hard part? Baking a ton of bread at 4 AM knowing there's a good chance I'll have to throw a lot of it away",
     time: "6:20",
   },
   { from: "me", text: "How do you know how much to bake?", time: "6:21" },
@@ -1097,7 +1096,7 @@ function ShotBody({ shot }: { shot: Shot }) {
         <div className="dm-an" aria-hidden="true">
           <div className="dm-tiles">
             <div>
-              <span className="dm-big">6</span>
+              <span className="dm-big">3</span>
               <span>bakeries live</span>
             </div>
             <div>
@@ -1156,7 +1155,7 @@ function ShotBody({ shot }: { shot: Shot }) {
               <strong>{r.pct}%</strong>
             </div>
           ))}
-          <p className="dm-note">13 bakery owners</p>
+          <p className="dm-note">52 customers</p>
         </div>
       );
     case "revenue":
