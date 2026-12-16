@@ -1,29 +1,21 @@
 // PROTOTYPE — throwaway (#300). Lives on 300-prototype-visual-identity only;
 // never merge. Dreamport's visual identity, drawn as whole landing pages.
-// Round 12: the footage in full colour, five heroes; the top picker sets
-// the footage's look everywhere it plays (Max Punch by default). Outside every layout, so
+// Round 13: three forms of Dream Sequence's frame 2 (Real Talk); the top
+// picker sets the footage's look (Punchy picked). Outside every layout, so
 // each variant brings its own bar and footer.
-//   /prototypes/identity?v=1..5&reel=1..4   keys: 1-5, ←/→, R replays
+//   /prototypes/identity?v=1..3&reel=1..4   keys: 1-3, ←/→, R replays
 //   (the top picker sets the reel's look: mouse only)
 import { useCallback, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 
 import { Picker } from "./-prototype-identity/Picker";
 import { REEL_LOOKS, ReelLookContext } from "./-prototype-identity/reelLook";
-import {
-  HairlineV,
-  Letterbox,
-  LightScrim,
-  MarkerBlocks,
-  NightScrim,
-} from "./-prototype-identity/Variants";
+import { Notebook, Scene, SceneNotes } from "./-prototype-identity/Variants";
 
 const VARIANTS = [
-  { name: "Hairline", Component: HairlineV },
-  { name: "Night Scrim", Component: NightScrim },
-  { name: "Light Scrim", Component: LightScrim },
-  { name: "Marker Blocks", Component: MarkerBlocks },
-  { name: "Letterbox", Component: Letterbox },
+  { name: "Scene", Component: Scene },
+  { name: "Scene + Notes", Component: SceneNotes },
+  { name: "Notebook", Component: Notebook },
 ];
 
 export const Route = createFileRoute("/prototypes/identity")({
@@ -31,8 +23,8 @@ export const Route = createFileRoute("/prototypes/identity")({
     const v = Number(s.v);
     const reel = Number(s.reel);
     return {
-      // Defaults are the picks: Light Scrim (3) and Punchy (3).
-      v: v >= 1 && v <= VARIANTS.length ? v : 3,
+      // Punchy (3) is the picked look.
+      v: v >= 1 && v <= VARIANTS.length ? v : 1,
       reel: reel >= 1 && reel <= REEL_LOOKS.length ? reel : 3,
     };
   },

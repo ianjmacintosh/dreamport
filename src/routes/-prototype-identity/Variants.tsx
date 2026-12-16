@@ -1,15 +1,13 @@
-// PROTOTYPE — throwaway (#300). Round 12: the footage in full colour.
-// Dream Sequence is Big Numerals, Tilted; the footer is Wordmark Reel on
-// Ink. The top picker sets the footage's look everywhere it plays. Heroes:
-//   Hairline       footage inside "dream", a true 1px white outline
-//   Night Scrim    footage fills the hero, heavy ink gradient (round 11)
-//   Light Scrim    footage fills the hero, ink only right behind the text
-//   Marker Blocks  footage fills the hero untouched; the text sits on
-//                  solid crimson blocks, line by line
-//   Letterbox      footage as an unobstructed band; the text below, on
-//                  crimson
-// Round 11's Letters, Hard Shadow and Crimson Screen are in commit
-// 7a028e5.
+// PROTOTYPE — throwaway (#300). Round 13: frame 2 of Dream Sequence (Real
+// Talk) as a drawing of the conversation. Hero is Light Scrim, footage
+// Punchy, Dream Sequence Big Numerals Tilted, footer Wordmark Reel on Ink
+// (all picked). Three forms of frame 2:
+//   Scene          the drawing alone, Rachel's words in a speech bubble
+//   Scene + Notes  the drawing over the Dreamport fields her words become
+//   Notebook       the founder's notebook page, her words in handwriting,
+//                  the drawing small in the corner
+// Round 12's other heroes (Hairline, Night Scrim, Marker Blocks,
+// Letterbox) are in commit 64cfe2e; the hero code still supports them.
 
 import {
   useContext,
@@ -693,7 +691,10 @@ type Shot =
       tasks?: { title: string; done?: boolean }[];
       fields: Field[];
     }
-  | { kind: "app" | "analytics" | "survey" | "revenue" };
+  | { kind: "talk" | "app" | "analytics" | "survey" | "revenue" };
+
+/** Round 13: how frame 2 shows the Real Talk conversation. */
+export type Talk = "scene" | "scene-notes" | "notebook";
 
 const PROBLEM: Field = {
   name: "Problem",
@@ -717,21 +718,8 @@ const SHOTS: Shot[] = [
       },
     ],
   },
-  {
-    kind: "worksheet",
-    tasks: [
-      { title: "Complete the Product Summary", done: true },
-      { title: "Talk to 5 potential customers" },
-    ],
-    fields: [
-      { name: "Customer", value: "Rachel Andersen, Fika Bakery" },
-      {
-        name: "Problem",
-        value:
-          "“Every morning I'm baking all this bread and there's days where I have to throw most of it away when I close”",
-      },
-    ],
-  },
+  { kind: "talk" },
+
   {
     kind: "worksheet",
     fields: [
@@ -758,46 +746,272 @@ const SHOTS: Shot[] = [
 ];
 
 const CHROME: Record<Shot["kind"], { title: string; label: string }> = {
+  talk: {
+    title: "Loaf › Product Summary",
+    label:
+      "Illustration: the founder takes notes in a notebook while Rachel Andersen of Fika Bakery, in a chef's hat and holding a mixing bowl, explains her problem",
+  },
   worksheet: {
     title: "Loaf › Product Summary",
     label: "Example Product Summary in Dreamport",
   },
   app: {
     title: "loaf.app/fika",
-    label: "Example first version of the Loaf app: a preorder page",
+    label:
+      "Example first version of Loaf: a bakery's preorder page, $25 for two sourdough loaves and four cardamom buns",
   },
   analytics: {
     title: "Loaf · Analytics",
     label:
-      "Example analytics for Loaf: 37 paying customers, 91% of orders placed without help, weekly orders rising from 41 to 112 over eight weeks",
+      "Example analytics for Loaf: 6 bakeries live, 91% of orders placed without help, weekly preorders rising from 41 to 112 over eight weeks",
   },
   survey: {
     title: "Loaf · Survey results",
     label:
-      "Example survey results for Loaf: 46% would be very disappointed without it, 38% somewhat, 16% not disappointed, from 52 responses",
+      "Example survey results for Loaf: of 13 bakery owners, 46% would be very disappointed without it, 38% somewhat, 15% not",
   },
   revenue: {
     title: "Loaf · Revenue",
     label:
-      "Example revenue summary for Loaf: $3,912 a month from 163 subscribers, broken down by channel",
+      "Example revenue summary for Loaf: $3,912 a month, its 10% of preorders at 41 bakeries, broken down by the channel that brought each bakery",
   },
 };
 
 // 8 weeks of orders, rising: Observe & Refine's small paying group.
 const WEEKLY_ORDERS = [41, 48, 52, 61, 70, 84, 97, 112];
 
+// 13 bakery owners: 6 / 5 / 2.
 const SURVEY = [
   { answer: "Very disappointed", pct: 46 },
   { answer: "Somewhat disappointed", pct: 38 },
-  { answer: "Not disappointed", pct: 16 },
+  { answer: "Not disappointed", pct: 15 },
 ];
 
-// 163 subscribers at $24 = $3,912 a month.
+// Loaf keeps 10% of every preorder: $3,912 a month is its cut of
+// $39,120 in preorders across 41 bakeries.
 const CHANNELS = [
-  { channel: "Walk-ins", subs: 78, cost: "$4", kept: "88%" },
-  { channel: "Bakery referrals", subs: 55, cost: "$0", kept: "91%" },
-  { channel: "Instagram ads", subs: 30, cost: "$31", kept: "62%" },
+  { channel: "Walk-ins", subs: 22, cost: "$40", kept: "95%" },
+  { channel: "Bakery referrals", subs: 14, cost: "$0", kept: "100%" },
+  { channel: "Instagram ads", subs: 5, cost: "$310", kept: "60%" },
 ];
+
+const RACHEL_QUOTE =
+  "“Every morning I'm baking all this bread and there's days where I have to throw most of it away when I close”";
+
+// Flat drawing in the page's palette: the founder (left, notebook and pen)
+// listens to Rachel (right, toque, mixing bowl, behind her counter).
+function TalkScene({ bubble }: { bubble?: string }) {
+  const ink = "#2a0610";
+  return (
+    <svg
+      className="dm-scene"
+      viewBox="0 0 360 260"
+      role="img"
+      aria-label="The founder takes notes while Rachel, a baker in a chef's hat holding a mixing bowl, talks"
+    >
+      <rect width="360" height="260" fill="#fff0f2" />
+      {/* Shelf of loaves behind the counter. */}
+      <line x1="196" y1="92" x2="360" y2="92" stroke={ink} strokeWidth="3" />
+      {[214, 246, 310, 342].map((x) => (
+        <ellipse
+          key={x}
+          cx={x}
+          cy="82"
+          rx="14"
+          ry="9"
+          fill="#d9a066"
+          stroke={ink}
+          strokeWidth="2"
+        />
+      ))}
+
+      {/* Rachel. */}
+      <g stroke={ink} strokeWidth="2.5" strokeLinejoin="round">
+        <path
+          d="M238 214 L246 150 Q276 136 306 150 L314 214 Z"
+          fill="#ffffff"
+        />
+        <rect x="262" y="160" width="28" height="54" fill="#c8102e" />
+        <circle cx="276" cy="122" r="21" fill="#c98b6b" />
+        <circle cx="263" cy="86" r="12" fill="#ffffff" />
+        <circle cx="276" cy="79" r="14" fill="#ffffff" />
+        <circle cx="289" cy="86" r="12" fill="#ffffff" />
+        <rect x="257" y="90" width="38" height="13" fill="#ffffff" />
+      </g>
+      <circle cx="268" cy="121" r="2" fill={ink} />
+      <circle cx="281" cy="121" r="2" fill={ink} />
+      <path
+        d="M268 131 Q274 136 281 131"
+        fill="none"
+        stroke={ink}
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+
+      {/* Counter. */}
+      <rect x="196" y="206" width="164" height="54" fill="#7a0a1c" />
+      <line x1="196" y1="206" x2="360" y2="206" stroke={ink} strokeWidth="3" />
+
+      {/* Mixing bowl and whisk on the counter, her arms around it. */}
+      <g stroke={ink} strokeLinecap="round">
+        <line x1="250" y1="160" x2="246" y2="192" strokeWidth="12" />
+        <line
+          x1="250"
+          y1="160"
+          x2="246"
+          y2="192"
+          stroke="#ffffff"
+          strokeWidth="7"
+        />
+        <line x1="302" y1="160" x2="304" y2="190" strokeWidth="12" />
+        <line
+          x1="302"
+          y1="160"
+          x2="304"
+          y2="190"
+          stroke="#ffffff"
+          strokeWidth="7"
+        />
+        <line x1="290" y1="198" x2="312" y2="168" strokeWidth="3" />
+      </g>
+      <path
+        d="M236 192 A40 22 0 0 0 316 192 Z"
+        fill="#8fdcff"
+        stroke={ink}
+        strokeWidth="2.5"
+        strokeLinejoin="round"
+      />
+
+      {/* The founder. */}
+      <g stroke={ink} strokeWidth="2.5" strokeLinejoin="round">
+        <path d="M44 260 L54 168 Q92 150 130 168 L140 260 Z" fill="#8fdcff" />
+        <circle cx="92" cy="128" r="22" fill="#8a5a44" />
+        <path
+          d="M70 124 Q70 100 94 102 Q116 104 114 124 Q104 112 86 114 Q76 116 70 124 Z"
+          fill={ink}
+        />
+      </g>
+      <circle cx="99" cy="128" r="2" fill={ink} />
+      <circle cx="110" cy="128" r="2" fill={ink} />
+      <g stroke={ink} strokeLinecap="round">
+        <line x1="118" y1="176" x2="128" y2="204" strokeWidth="12" />
+        <line
+          x1="118"
+          y1="176"
+          x2="128"
+          y2="204"
+          stroke="#8fdcff"
+          strokeWidth="7"
+        />
+      </g>
+
+      {/* Notebook, open, pen at work. */}
+      <g transform="rotate(-12 140 200)">
+        <rect
+          x="112"
+          y="176"
+          width="58"
+          height="44"
+          fill="#ffffff"
+          stroke={ink}
+          strokeWidth="2.5"
+        />
+        <line
+          x1="141"
+          y1="176"
+          x2="141"
+          y2="220"
+          stroke={ink}
+          strokeWidth="1.5"
+        />
+        {[186, 194, 202, 210].map((y) => (
+          <line
+            key={y}
+            x1="146"
+            y1={y}
+            x2="164"
+            y2={y}
+            stroke="#c8102e"
+            strokeWidth="1.5"
+          />
+        ))}
+        <line
+          x1="160"
+          y1="206"
+          x2="178"
+          y2="186"
+          stroke={ink}
+          strokeWidth="3"
+          strokeLinecap="round"
+        />
+      </g>
+
+      {bubble && (
+        <g>
+          <rect
+            x="24"
+            y="10"
+            width="196"
+            height="70"
+            rx="10"
+            fill="#ffffff"
+            stroke={ink}
+            strokeWidth="2.5"
+          />
+          <path
+            d="M196 78 L250 118 L180 78"
+            fill="#ffffff"
+            stroke={ink}
+            strokeWidth="2.5"
+            strokeLinejoin="round"
+          />
+          <rect x="178" y="72" width="22" height="7" fill="#ffffff" />
+          <foreignObject x="32" y="14" width="180" height="62">
+            <p className="dm-bubble">{bubble}</p>
+          </foreignObject>
+        </g>
+      )}
+    </svg>
+  );
+}
+
+function TalkShot({ talk }: { talk: Talk }) {
+  const label = CHROME.talk.label;
+  if (talk === "notebook") {
+    // The founder's own notebook page: Rachel's words in handwriting, the
+    // conversation drawn small in the corner.
+    return (
+      <figure className="dm dm-notebook" aria-label={label}>
+        <div className="dm-page">
+          <p className="dm-hand dm-hand-h">Rachel Andersen — Fika Bakery</p>
+          <p className="dm-hand">{RACHEL_QUOTE}</p>
+          <p className="dm-hand dm-hand-mark">→ guessing, every single day</p>
+          <div className="dm-page-art">
+            <TalkScene />
+          </div>
+        </div>
+      </figure>
+    );
+  }
+  return (
+    <figure className="dm dm-talk" aria-label={label}>
+      <TalkScene bubble="“…there's days where I have to throw most of it away when I close”" />
+      {talk === "scene-notes" && (
+        <div className="dm-body">
+          <p className="dm-crumb">{CHROME.talk.title}</p>
+          <div className="dm-field">
+            <span className="dm-key">Customer</span>
+            <p className="dm-val">Rachel Andersen, Fika Bakery</p>
+          </div>
+          <div className="dm-field">
+            <span className="dm-key">Problem</span>
+            <p className="dm-val">{RACHEL_QUOTE}</p>
+          </div>
+        </div>
+      )}
+    </figure>
+  );
+}
 
 function ShotBody({ shot }: { shot: Shot }) {
   switch (shot.kind) {
@@ -824,6 +1038,8 @@ function ShotBody({ shot }: { shot: Shot }) {
           ))}
         </>
       );
+    case "talk":
+      return null;
     case "app":
       // Deliberately plain, Bootstrap-ish: the smallest thing that takes
       // a real payment.
@@ -836,19 +1052,20 @@ function ShotBody({ shot }: { shot: Shot }) {
           <div className="dm-app-card">
             <p className="dm-app-h">Order for tomorrow</p>
             <div className="dm-app-row">
-              <span>Country sourdough</span>
-              <span className="dm-app-qty">2</span>
+              <span>Country sourdough × 2</span>
+              <span className="dm-app-qty">$11.00</span>
             </div>
             <div className="dm-app-row">
-              <span>Cardamom bun</span>
-              <span className="dm-app-qty">4</span>
+              <span>Cardamom bun × 4</span>
+              <span className="dm-app-qty">$14.00</span>
             </div>
             <div className="dm-app-row">
               <span>Pickup</span>
               <span className="dm-app-qty">7–9am</span>
             </div>
-            <span className="dm-app-btn">Subscribe · $24/month</span>
+            <span className="dm-app-btn">Preorder · $25.00</span>
           </div>
+          <p className="dm-app-foot">Powered by Loaf</p>
         </div>
       );
     case "analytics":
@@ -856,15 +1073,15 @@ function ShotBody({ shot }: { shot: Shot }) {
         <div className="dm-an" aria-hidden="true">
           <div className="dm-tiles">
             <div>
-              <span className="dm-big">37</span>
-              <span>paying customers</span>
+              <span className="dm-big">6</span>
+              <span>bakeries live</span>
             </div>
             <div>
               <span className="dm-big">91%</span>
               <span>orders placed without help</span>
             </div>
           </div>
-          <p className="dm-chart-title">Orders per week</p>
+          <p className="dm-chart-title">Preorders per week</p>
           <div className="dm-bars">
             {WEEKLY_ORDERS.map((n, i) => (
               <span
@@ -897,7 +1114,7 @@ function ShotBody({ shot }: { shot: Shot }) {
               <strong>{r.pct}%</strong>
             </div>
           ))}
-          <p className="dm-note">52 responses</p>
+          <p className="dm-note">13 bakery owners</p>
         </div>
       );
     case "revenue":
@@ -905,13 +1122,13 @@ function ShotBody({ shot }: { shot: Shot }) {
         <div className="dm-rev" aria-hidden="true">
           <div>
             <span className="dm-big">$3,912</span>
-            <span>a month · 163 subscribers</span>
+            <span>a month · Loaf's 10% of preorders at 41 bakeries</span>
           </div>
           <table>
             <thead>
               <tr>
                 <th>Channel</th>
-                <th>New</th>
+                <th>Bakeries</th>
                 <th>Cost each</th>
                 <th>Kept 3 mo</th>
               </tr>
@@ -932,7 +1149,8 @@ function ShotBody({ shot }: { shot: Shot }) {
   }
 }
 
-function MiniShot({ shot }: { shot: Shot }) {
+function MiniShot({ shot, talk }: { shot: Shot; talk: Talk }) {
+  if (shot.kind === "talk") return <TalkShot talk={talk} />;
   const chrome = CHROME[shot.kind];
   return (
     <figure className="dm" data-kind={shot.kind} aria-label={chrome.label}>
@@ -953,7 +1171,13 @@ function MiniShot({ shot }: { shot: Shot }) {
 // numeral, the name in display type, its "done when" line, and a mini
 // mockup where there's real product to show. `look` is this round's
 // variable: how the mockup sits in the row.
-function BigNumerals({ look }: { look: "card" | "tilt" | "bleed" }) {
+function BigNumerals({
+  look,
+  talk = "scene",
+}: {
+  look: "card" | "tilt" | "bleed";
+  talk?: Talk;
+}) {
   return (
     <section className="ds ds-big" data-look={look}>
       <SeqHead />
@@ -967,7 +1191,7 @@ function BigNumerals({ look }: { look: "card" | "tilt" | "bleed" }) {
               <h3>{m.name}</h3>
               <p>{m.doneWhen}</p>
             </div>
-            {SHOTS[i] && <MiniShot shot={SHOTS[i]} />}
+            {SHOTS[i] && <MiniShot shot={SHOTS[i]} talk={talk} />}
           </li>
         ))}
       </ol>
@@ -1030,20 +1254,18 @@ function MarkerBody({
   );
 }
 
-const SEQUENCE = <BigNumerals look="tilt" />;
-
-export const HairlineV = () => (
-  <MarkerPage hero="hairline">{SEQUENCE}</MarkerPage>
+export const Scene = () => (
+  <MarkerPage hero="light">
+    <BigNumerals look="tilt" talk="scene" />
+  </MarkerPage>
 );
-export const NightScrim = () => (
-  <MarkerPage hero="scrim">{SEQUENCE}</MarkerPage>
+export const SceneNotes = () => (
+  <MarkerPage hero="light">
+    <BigNumerals look="tilt" talk="scene-notes" />
+  </MarkerPage>
 );
-export const LightScrim = () => (
-  <MarkerPage hero="light">{SEQUENCE}</MarkerPage>
-);
-export const MarkerBlocks = () => (
-  <MarkerPage hero="blocks">{SEQUENCE}</MarkerPage>
-);
-export const Letterbox = () => (
-  <MarkerPage hero="letterbox">{SEQUENCE}</MarkerPage>
+export const Notebook = () => (
+  <MarkerPage hero="light">
+    <BigNumerals look="tilt" talk="notebook" />
+  </MarkerPage>
 );

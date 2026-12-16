@@ -775,6 +775,13 @@
   color: #6c757d;
 }
 
+.ds .dm-app-foot {
+  margin: 0.5rem 0.9rem 0;
+  text-align: center;
+  font-size: 0.7rem;
+  color: #6c757d;
+}
+
 .dm-app-btn {
   margin-top: 0.2rem;
   padding: 0.4rem 0.6rem;
@@ -893,6 +900,78 @@
   font-weight: 700;
   color: #6b3a46;
   background: transparent;
+}
+
+/* 2. Real Talk, drawn. */
+.dm-scene {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: none;
+}
+
+.ds .dm-bubble {
+  margin: 0;
+  display: grid;
+  place-items: center;
+  height: 100%;
+  font-size: 13px;
+  line-height: 1.25;
+  font-weight: 700;
+  text-align: center;
+  color: var(--ink);
+}
+
+.dm-talk .dm-body {
+  border-top: 2px solid var(--ink);
+}
+
+/* Notebook: a ruled page, the founder's handwriting. */
+.dm-notebook {
+  background: #fffdf6;
+}
+
+.dm-page {
+  display: grid;
+  gap: 0.5rem;
+  padding: 1rem 1rem 1rem 2.6rem;
+  background:
+    linear-gradient(
+      to right,
+      transparent 1.9rem,
+      #e8a0ab 1.9rem,
+      #e8a0ab calc(1.9rem + 1px),
+      transparent calc(1.9rem + 1px)
+    ),
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0 1.55rem,
+      #c9dff0 1.55rem calc(1.55rem + 1px)
+    );
+}
+
+.ds .dm-hand {
+  margin: 0;
+  font-family: "Bradley Hand", "Segoe Print", "Comic Neue", cursive;
+  font-size: 1rem;
+  line-height: 1.55rem;
+  color: #1d2a5c;
+}
+
+.ds .dm-hand-h {
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.ds .dm-hand-mark {
+  color: var(--crimson);
+}
+
+.dm-page-art {
+  justify-self: end;
+  width: 55%;
+  border: 2px solid var(--ink);
+  transform: rotate(3deg);
 }
 
 /* Side Card: flat, in its column. (The default above.) */
