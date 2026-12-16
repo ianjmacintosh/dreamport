@@ -407,6 +407,51 @@ const TREATMENTS: Record<string, Treatment> = {
   },
 };
 
+// The footage: a saved Pexels clip (video 29859376), served from
+// public/prototype-identity/ and kept out of git (23 MB). One muted,
+// looping video feeds every word on the page. Until it can play — or if
+// the file isn't there — the drawn scenes above stand in.
+const REEL_SRC = "/prototype-identity/reel.mp4";
+let sharedVideo: HTMLVideoElement | null = null;
+
+function reelVideo() {
+  if (!sharedVideo) {
+    const v = document.createElement("video");
+    v.src = REEL_SRC;
+    v.muted = true;
+    v.loop = true;
+    v.playsInline = true;
+    v.preload = "auto";
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+      void v.play().catch(() => {});
+    sharedVideo = v;
+  }
+  return sharedVideo;
+}
+
+// Fill w×h with the video, cropped from the centre (like object-fit: cover).
+function drawCover(
+  ctx: CanvasRenderingContext2D,
+  v: HTMLVideoElement,
+  w: number,
+  h: number,
+) {
+  const scale = Math.max(w / v.videoWidth, h / v.videoHeight);
+  const sw = w / scale;
+  const sh = h / scale;
+  ctx.drawImage(
+    v,
+    (v.videoWidth - sw) / 2,
+    (v.videoHeight - sh) / 2,
+    sw,
+    sh,
+    0,
+    0,
+    w,
+    h,
+  );
+}
+
 function DreamWord({
   word,
   treatment,
@@ -448,7 +493,9 @@ function DreamWord({
       rctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       rctx.globalCompositeOperation = "source-over";
       rctx.clearRect(0, 0, w, h);
-      drawReel(rctx, w, h, still ? 1.5 : Math.max(0, now - start) / 1000);
+      const video = reelVideo();
+      if (video.readyState >= 2) drawCover(rctx, video, w, h);
+      else drawReel(rctx, w, h, still ? 1.5 : Math.max(0, now - start) / 1000);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.globalCompositeOperation = "source-over";
       ctx.clearRect(0, 0, w, h);
@@ -464,7 +511,10 @@ function DreamWord({
       const desc = m.fontBoundingBoxDescent;
       const baseline = pad + (span.offsetHeight - (asc + desc)) / 2 + asc;
       ctx.fillText(word, pad, baseline);
-      if (!still) raf = requestAnimationFrame(frame);
+      // Reduced motion: one still frame, but wait for the footage first.
+      // (A video that errored, e.g. missing or undecodable, never comes.)
+      const waiting = reelVideo().readyState < 2 && !reelVideo().error;
+      if (!still || waiting) raf = requestAnimationFrame(frame);
     }
     let cancelled = false;
     void document.fonts.ready.then(() => {
