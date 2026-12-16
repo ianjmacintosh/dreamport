@@ -17,8 +17,8 @@ import {
 } from "./-prototype-identity/Variants";
 
 const VARIANTS = [
-  { name: "Green Thread", Component: GreenThread },
   { name: "Blue Thread", Component: BlueThread },
+  { name: "Green Thread", Component: GreenThread },
   { name: "Linocut", Component: LinocutV },
 ];
 
@@ -27,7 +27,7 @@ export const Route = createFileRoute("/prototypes/identity")({
     const v = Number(s.v);
     const reel = Number(s.reel);
     return {
-      // Punchy (3) is the picked look.
+      // Picks: Blue Thread (1) and the Punchy look (3).
       v: v >= 1 && v <= VARIANTS.length ? v : 1,
       reel: reel >= 1 && reel <= REEL_LOOKS.length ? reel : 3,
     };

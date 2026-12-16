@@ -1,8 +1,8 @@
 // PROTOTYPE — throwaway (#300). Round 14: frame 2 of Dream Sequence (Real
 // Talk), not a cartoon. Hero is Light Scrim, footage Punchy, Dream
 // Sequence Big Numerals Tilted, footer Wordmark Reel on Ink (all picked).
+//   Blue Thread   a chat thread, blue sent bubbles on white (picked)
 //   Green Thread  a chat thread, green sent bubbles on a warm ground
-//   Blue Thread   a chat thread, blue sent bubbles on white
 //   Linocut       black-and-white print: solid silhouettes, carved
 //                 details, Rachel's words as a caption
 // Round 13's Scene, Scene + Notes and Notebook are in commit 279da32.
@@ -733,7 +733,7 @@ const SHOTS: Shot[] = [
       },
       {
         name: "Costs",
-        value: "A domain, card fees, and two hours a week of my time.",
+        value: "Payment processor fees, delivery drivers",
       },
     ],
   },
@@ -1215,7 +1215,7 @@ function MiniShot({ shot, talk }: { shot: Shot; talk: Talk }) {
 // variable: how the mockup sits in the row.
 function BigNumerals({
   look,
-  talk = "green",
+  talk = "blue",
 }: {
   look: "card" | "tilt" | "bleed";
   talk?: Talk;
