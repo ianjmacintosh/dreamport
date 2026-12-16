@@ -1,11 +1,14 @@
-// PROTOTYPE — throwaway (#300). Round 10: Big Numerals (picked in round
-// 9) with each Milestone's "done when" line and, on the four Milestones
-// that have real product, a mini mockup of it. Three ways to place the
-// mockup in the row:
-//   Side Card   a flat card in a third column
-//   Tilted      the card rotated and lifted off the page, overlapping the rules
-//   Edge Bleed  a wider window that runs off the right edge of the screen
-// Round 9's Staircase, The Road and Reel Counter are in commit a2945a4.
+// PROTOTYPE — throwaway (#300). Round 11: the hero with real footage.
+// Dream Sequence is fixed to Big Numerals, Tilted (picked in round 10);
+// the footer is Wordmark Reel on Ink. The top picker sets the footage's
+// look (Max Punch picked). Five heroes:
+//   Letters        the footage inside "dream", as it was
+//   Hairline       the same, with a 1px white outline on every letter
+//   Hard Shadow    the same, with a hard ink shadow like the Tilted cards
+//   Crimson Screen the footage fills the hero, multiplied into crimson
+//   Night Scrim    the footage fills the hero in full colour, an ink
+//                  gradient behind the text
+// Round 10's Side Card and Edge Bleed are in commit 28b5915.
 
 import {
   useContext,
@@ -458,9 +461,15 @@ function drawCover(
 function DreamWord({
   word,
   treatment,
+  hairline = false,
+  shadow,
 }: {
   word: string;
   treatment: keyof typeof TREATMENTS;
+  /** A 1px white outline drawn around every letter, over the footage. */
+  hairline?: boolean;
+  /** A CSS drop-shadow() added after the reel look's own filter. */
+  shadow?: string;
 }) {
   const look = useContext(ReelLookContext);
   const spanRef = useRef<HTMLSpanElement>(null);
@@ -523,6 +532,13 @@ function DreamWord({
       const desc = m.fontBoundingBoxDescent;
       const baseline = pad + (span.offsetHeight - (asc + desc)) / 2 + asc;
       ctx.fillText(word, pad, baseline);
+      if (hairline) {
+        // Centred on the glyph edge, so a 2px line shows 1px outside.
+        ctx.globalCompositeOperation = "source-over";
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = "#ffffff";
+        ctx.strokeText(word, pad, baseline);
+      }
       // Reduced motion: one still frame, but wait for the footage first.
       // (A video that errored, e.g. missing or undecodable, never comes.)
       const waiting = reelVideo().readyState < 2 && !reelVideo().error;
@@ -536,7 +552,7 @@ function DreamWord({
       cancelled = true;
       cancelAnimationFrame(raf);
     };
-  }, [word, treatment, look]);
+  }, [word, treatment, look, hairline]);
   return (
     <span ref={spanRef} className="mk-dream">
       <span className="mk-dream-text">{word}</span>
@@ -544,7 +560,12 @@ function DreamWord({
         ref={canvasRef}
         className="mk-dream-reel"
         aria-hidden="true"
-        style={{ filter: look.filter }}
+        style={{
+          filter:
+            [look.filter === "none" ? "" : look.filter, shadow ?? ""]
+              .join(" ")
+              .trim() || "none",
+        }}
       />
     </span>
   );
@@ -588,10 +609,44 @@ function WordmarkFooter() {
   );
 }
 
-function MarkerPage({ children }: { children: ReactNode }) {
+// The whole hero's background as the footage. Muted, looping, decorative;
+// under reduced motion it holds its first frame.
+function HeroVideo() {
+  const look = useContext(ReelLookContext);
+  const ref = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    const v = ref.current;
+    if (!v) return;
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+      void v.play().catch(() => {});
+  }, []);
+  return (
+    <video
+      ref={ref}
+      className="mk-hero-video"
+      src={REEL_SRC}
+      muted
+      loop
+      playsInline
+      preload="auto"
+      aria-hidden="true"
+      style={{ filter: look.filter }}
+    />
+  );
+}
+
+function MarkerPage({
+  hero = "letters",
+  children,
+}: {
+  hero?: Hero;
+  children: ReactNode;
+}) {
   return (
     <>
-      <MarkerBody treatment="lifted">{children}</MarkerBody>
+      <MarkerBody treatment="lifted" hero={hero}>
+        {children}
+      </MarkerBody>
       <WordmarkFooter />
     </>
   );
@@ -736,20 +791,41 @@ function BigNumerals({ look }: { look: "card" | "tilt" | "bleed" }) {
   );
 }
 
+type Hero = "letters" | "hairline" | "shadow" | "crimson" | "scrim";
+
 function MarkerBody({
   treatment,
+  hero,
   children,
 }: {
   treatment: keyof typeof TREATMENTS;
+  hero: Hero;
   children: ReactNode;
 }) {
+  const fullBleed = hero === "crimson" || hero === "scrim";
   return (
     <div className="idv idv-mk" data-palette="1">
-      <div className="mk-top">
+      <div className="mk-top" data-hero={hero}>
+        {fullBleed && <HeroVideo />}
         <Bar prefix="mk" />
         <section className="mk-hero">
           <h1 className="mk-title">
-            It was all a <DreamWord word="dream" treatment={treatment} />.
+            It was all a{" "}
+            {fullBleed ? (
+              "dream"
+            ) : (
+              <DreamWord
+                word="dream"
+                treatment={treatment}
+                hairline={hero === "hairline"}
+                shadow={
+                  hero === "shadow"
+                    ? "drop-shadow(6px 6px 0 #2a0610)"
+                    : undefined
+                }
+              />
+            )}
+            .
           </h1>
           <div className="mk-intro">
             <p className="mk-lede">
@@ -769,18 +845,18 @@ function MarkerBody({
   );
 }
 
-export const SideCard = () => (
-  <MarkerPage>
-    <BigNumerals look="card" />
-  </MarkerPage>
+const SEQUENCE = <BigNumerals look="tilt" />;
+
+export const Letters = () => <MarkerPage hero="letters">{SEQUENCE}</MarkerPage>;
+export const Hairline = () => (
+  <MarkerPage hero="hairline">{SEQUENCE}</MarkerPage>
 );
-export const Tilted = () => (
-  <MarkerPage>
-    <BigNumerals look="tilt" />
-  </MarkerPage>
+export const HardShadow = () => (
+  <MarkerPage hero="shadow">{SEQUENCE}</MarkerPage>
 );
-export const EdgeBleed = () => (
-  <MarkerPage>
-    <BigNumerals look="bleed" />
-  </MarkerPage>
+export const CrimsonScreen = () => (
+  <MarkerPage hero="crimson">{SEQUENCE}</MarkerPage>
+);
+export const NightScrim = () => (
+  <MarkerPage hero="scrim">{SEQUENCE}</MarkerPage>
 );

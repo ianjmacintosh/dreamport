@@ -767,3 +767,55 @@
     box-shadow: -6px 6px 0 var(--ink);
   }
 }
+
+/* ══ Round 11: the hero with real footage ════════════════════════ */
+
+.mk-hero-video {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+}
+
+/* Crimson Screen: the footage multiplied into crimson. Multiply can only
+   darken, so nothing in the hero gets lighter than #c8102e and white text
+   keeps at least its 5.9:1. */
+.mk-top[data-hero="crimson"] {
+  background: transparent;
+}
+
+.mk-top[data-hero="crimson"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--mk-bg);
+  mix-blend-mode: multiply;
+}
+
+/* Night Scrim: the footage in full colour; ink rises from the bottom-left,
+   behind the headline and form, and thins out toward the top right. */
+.mk-top[data-hero="scrim"] {
+  background: #2a0610;
+}
+
+.mk-top[data-hero="scrim"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    to top right,
+    rgb(42 6 16 / 92%) 0%,
+    rgb(42 6 16 / 80%) 45%,
+    rgb(42 6 16 / 25%) 100%
+  );
+}
+
+/* Both full-bleed heroes: the headline needs no reel, so it's just white. */
+.mk-top:is([data-hero="crimson"], [data-hero="scrim"]) .mk-title {
+  text-shadow: 0 2px 24px rgb(0 0 0 / 25%);
+}

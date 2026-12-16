@@ -1,21 +1,29 @@
 // PROTOTYPE — throwaway (#300). Lives on 300-prototype-visual-identity only;
 // never merge. Dreamport's visual identity, drawn as whole landing pages.
-// Round 10: Big Numerals Dream Sequence with mini product mockups, three
-// ways to place them. Outside every layout, so
+// Round 11: the hero with real footage, five ways; the top picker sets the
+// footage's look (Max Punch by default). Outside every layout, so
 // each variant brings its own bar and footer.
-//   /prototypes/identity?v=1..3&reel=1..4   keys: 1-3, ←/→, R replays
+//   /prototypes/identity?v=1..5&reel=1..4   keys: 1-5, ←/→, R replays
 //   (the top picker sets the reel's look: mouse only)
 import { useCallback, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 
 import { Picker } from "./-prototype-identity/Picker";
 import { REEL_LOOKS, ReelLookContext } from "./-prototype-identity/reelLook";
-import { EdgeBleed, SideCard, Tilted } from "./-prototype-identity/Variants";
+import {
+  CrimsonScreen,
+  HardShadow,
+  Hairline,
+  Letters,
+  NightScrim,
+} from "./-prototype-identity/Variants";
 
 const VARIANTS = [
-  { name: "Side Card", Component: SideCard },
-  { name: "Tilted", Component: Tilted },
-  { name: "Edge Bleed", Component: EdgeBleed },
+  { name: "Letters", Component: Letters },
+  { name: "Hairline", Component: Hairline },
+  { name: "Hard Shadow", Component: HardShadow },
+  { name: "Crimson Screen", Component: CrimsonScreen },
+  { name: "Night Scrim", Component: NightScrim },
 ];
 
 export const Route = createFileRoute("/prototypes/identity")({
@@ -24,7 +32,7 @@ export const Route = createFileRoute("/prototypes/identity")({
     const reel = Number(s.reel);
     return {
       v: v >= 1 && v <= VARIANTS.length ? v : 1,
-      reel: reel >= 1 && reel <= REEL_LOOKS.length ? reel : 1,
+      reel: reel >= 1 && reel <= REEL_LOOKS.length ? reel : 4,
     };
   },
   component: IdentityPrototype,
