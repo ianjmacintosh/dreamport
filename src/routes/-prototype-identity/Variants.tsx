@@ -712,7 +712,7 @@ const SHOTS: Shot[] = [
       {
         name: "Solution",
         value:
-          "Regulars preorder the night before, so the bakery bakes exactly what sells.",
+          "Customers pre-order bread, get it delivered (on time) the next morning",
       },
     ],
   },
@@ -725,11 +725,11 @@ const SHOTS: Shot[] = [
       {
         name: "Value Proposition",
         value:
-          "Today they guess how much to bake. With Loaf, regulars order the night before.",
+          "Bakers pay me to handle pre-orders, payments, and delivery management.",
       },
       {
         name: "Unfair Advantage",
-        value: "Six years behind a bakery counter. The owners already know me.",
+        value: "I'm friends with most of the major bakers in my area",
       },
       {
         name: "Costs",
@@ -754,14 +754,14 @@ const CHROME: Record<Shot["kind"], { title: string; label: string }> = {
     label: "Example Product Summary in Dreamport",
   },
   app: {
-    title: "loaf.app/fika",
+    title: "loaf.app/dashboard",
     label:
-      "Example first version of Loaf: a bakery's preorder page, $25 for two sourdough loaves and four cardamom buns",
+      "Example first version of Loaf: Fika Bakery's dashboard for tomorrow, 38 orders, $377 in sales, $37.70 to Loaf, $339.30 to the bakery",
   },
   analytics: {
     title: "Loaf · Analytics",
     label:
-      "Example analytics for Loaf: 6 bakeries live, 91% of orders placed without help, weekly preorders rising from 41 to 112 over eight weeks",
+      "Example analytics for Loaf: 6 bakeries live, 91% of orders placed without help, weekly preorders rising from 41 to 112 over eight weeks; Fika is the largest, then Morning Rise, Sweet Crumb and three others",
   },
   survey: {
     title: "Loaf · Survey results",
@@ -771,12 +771,38 @@ const CHROME: Record<Shot["kind"], { title: string; label: string }> = {
   revenue: {
     title: "Loaf · Revenue",
     label:
-      "Example revenue summary for Loaf: $3,912 a month, its 10% of preorders at 41 bakeries, broken down by the channel that brought each bakery",
+      "Example revenue summary for Loaf: September to November, fees from bakers rose from $2,180 to $3,912 against driver costs of $1,560 to $2,140, for a November profit of $1,772",
   },
 };
 
-// 8 weeks of orders, rising: Observe & Refine's small paying group.
-const WEEKLY_ORDERS = [41, 48, 52, 61, 70, 84, 97, 112];
+// Frame 4: Fika's orders for tomorrow. $377.00 in sales; Loaf keeps 10%
+// ($37.70), Fika keeps $339.30.
+const BAKE_LIST = [
+  { item: "Country sourdough", qty: 24, total: "$132.00" },
+  { item: "Cardamom bun", qty: 52, total: "$182.00" },
+  { item: "Seeded rye", qty: 9, total: "$63.00" },
+];
+
+// Frame 5: 8 weeks of preorders, rising, split by bakery (bottom to top,
+// fixed order). Colours pass the dataviz validator on white: crimson, blue,
+// dark amber; the other three bakeries fold into a neutral grey.
+const BAKERIES = [
+  { name: "Fika", color: "#c8102e" },
+  { name: "Morning Rise", color: "#2f7fd0" },
+  { name: "Sweet Crumb", color: "#b06a00" },
+  { name: "3 others", color: "#a89a9e" },
+];
+const WEEKLY_ORDERS = [
+  [17, 10, 8, 6],
+  [19, 12, 9, 8],
+  [21, 13, 10, 8],
+  [24, 15, 12, 10],
+  [27, 17, 14, 12],
+  [32, 21, 17, 14],
+  [37, 24, 19, 17],
+  [42, 28, 22, 20],
+];
+const WEEK_MAX = 112;
 
 // 13 bakery owners: 6 / 5 / 2.
 const SURVEY = [
@@ -785,35 +811,34 @@ const SURVEY = [
   { answer: "Not disappointed", pct: 15 },
 ];
 
-// Loaf keeps 10% of every preorder: $3,912 a month is its cut of
-// $39,120 in preorders across 41 bakeries.
-const CHANNELS = [
-  { channel: "Walk-ins", subs: 22, cost: "$40", kept: "95%" },
-  { channel: "Bakery referrals", subs: 14, cost: "$0", kept: "100%" },
-  { channel: "Instagram ads", subs: 5, cost: "$310", kept: "60%" },
+// Loaf's last three months: its 10% of preorders (from 41 bakeries by
+// November) against what it pays its delivery drivers.
+const MONTHS = [
+  { month: "Sep", fees: "$2,180", drivers: "−$1,560", net: "$620" },
+  { month: "Oct", fees: "$3,040", drivers: "−$1,890", net: "$1,150" },
+  { month: "Nov", fees: "$3,912", drivers: "−$2,140", net: "$1,772" },
 ];
 
 const RACHEL_QUOTE =
-  "“Every morning I'm baking all this bread and there's days where I have to throw most of it away when I close”";
-
+  "“Baking a ton of bread at 5 AM knowing there's a good chance I'll have to throw a lot of it away”";
 // A message thread: the founder asks, Rachel answers. Real Talk is about
-// listening, so the founder only asks questions. Rachel's first reply is
-// Ian's quote, verbatim; the rest of the thread is a placeholder.
+// listening, so the founder only asks questions. The whole thread is
+// Ian's words.
 const THREAD: { from: "me" | "rachel"; text: string; time: string }[] = [
   {
     from: "me",
-    text: "Thanks again for yesterday! What's the hardest part of your morning?",
+    text: "Thanks again for taking the time for an interview. I'll be quick. First, how do you handle bread orders? What's hard, what's easy?",
     time: "6:12",
   },
   {
     from: "rachel",
-    text: "Every morning I'm baking all this bread and there's days where I have to throw most of it away when I close",
+    text: "Baking a ton of bread at 5 AM knowing there's a good chance I'll have to throw a lot of it away",
     time: "6:20",
   },
-  { from: "me", text: "How do you decide how much to bake?", time: "6:21" },
+  { from: "me", text: "How do you know how much to bake?", time: "6:21" },
   {
     from: "rachel",
-    text: "Honestly? I guess. Same as last week, give or take.",
+    text: "I don't, I guess, but I'm getting better at guessing",
     time: "6:24",
   },
 ];
@@ -1025,31 +1050,44 @@ function ShotBody({ shot }: { shot: Shot }) {
     case "talk":
       return null;
     case "app":
-      // Deliberately plain, Bootstrap-ish: the smallest thing that takes
-      // a real payment.
+      // Deliberately plain, Bootstrap-ish: the first version, the baker's
+      // own view of tomorrow.
       return (
         <div className="dm-app" aria-hidden="true">
           <div className="dm-app-nav">
             <strong>Loaf</strong>
-            <span>Fika Bakery</span>
+            <span>Fika Bakery · Tomorrow</span>
+          </div>
+          <div className="dm-app-stats">
+            <div>
+              <span>Orders</span>
+              <strong>38</strong>
+            </div>
+            <div>
+              <span>You'll earn</span>
+              <strong>$339.30</strong>
+            </div>
+            <div>
+              <span>Loaf fee</span>
+              <strong>$37.70</strong>
+            </div>
           </div>
           <div className="dm-app-card">
-            <p className="dm-app-h">Order for tomorrow</p>
-            <div className="dm-app-row">
-              <span>Country sourdough × 2</span>
-              <span className="dm-app-qty">$11.00</span>
+            <p className="dm-app-h">Bake list</p>
+            {BAKE_LIST.map((b) => (
+              <div key={b.item} className="dm-app-row">
+                <span>
+                  {b.item} × {b.qty}
+                </span>
+                <span className="dm-app-qty">{b.total}</span>
+              </div>
+            ))}
+            <div className="dm-app-row dm-app-sum">
+              <span>Sales</span>
+              <span>$377.00</span>
             </div>
-            <div className="dm-app-row">
-              <span>Cardamom bun × 4</span>
-              <span className="dm-app-qty">$14.00</span>
-            </div>
-            <div className="dm-app-row">
-              <span>Pickup</span>
-              <span className="dm-app-qty">7–9am</span>
-            </div>
-            <span className="dm-app-btn">Preorder · $25.00</span>
+            <span className="dm-app-btn">Print bake list</span>
           </div>
-          <p className="dm-app-foot">Powered by Loaf</p>
         </div>
       );
     case "analytics":
@@ -1065,17 +1103,35 @@ function ShotBody({ shot }: { shot: Shot }) {
               <span>orders placed without help</span>
             </div>
           </div>
-          <p className="dm-chart-title">Preorders per week</p>
-          <div className="dm-bars">
-            {WEEKLY_ORDERS.map((n, i) => (
-              <span
-                key={i}
-                style={{ height: `${(n / 112) * 100}%` }}
-                data-last={i === WEEKLY_ORDERS.length - 1 || undefined}
-              >
-                {i === WEEKLY_ORDERS.length - 1 && <em>{n}</em>}
-              </span>
+          <p className="dm-chart-title">Preorders per week, by bakery</p>
+          <ul className="dm-legend">
+            {BAKERIES.map((k) => (
+              <li key={k.name}>
+                <span style={{ background: k.color }} />
+                {k.name}
+              </li>
             ))}
+          </ul>
+          <div className="dm-bars">
+            {WEEKLY_ORDERS.map((week, i) => {
+              const total = week.reduce((a, b) => a + b, 0);
+              const last = i === WEEKLY_ORDERS.length - 1;
+              return (
+                <span
+                  key={i}
+                  className="dm-stack"
+                  style={{ height: `${(total / WEEK_MAX) * 100}%` }}
+                >
+                  {last && <em>{total}</em>}
+                  {week.map((n, j) => (
+                    <span
+                      key={j}
+                      style={{ flexGrow: n, background: BAKERIES[j].color }}
+                    />
+                  ))}
+                </span>
+              );
+            })}
           </div>
           <div className="dm-axis">
             <span>8 weeks ago</span>
@@ -1105,25 +1161,27 @@ function ShotBody({ shot }: { shot: Shot }) {
       return (
         <div className="dm-rev" aria-hidden="true">
           <div>
-            <span className="dm-big">$3,912</span>
-            <span>a month · Loaf's 10% of preorders at 41 bakeries</span>
+            <span className="dm-big">$1,772</span>
+            <span>profit in November · 41 bakeries</span>
           </div>
           <table>
             <thead>
               <tr>
-                <th>Channel</th>
-                <th>Bakeries</th>
-                <th>Cost each</th>
-                <th>Kept 3 mo</th>
+                <th>Month</th>
+                <th>From bakers</th>
+                <th>Drivers</th>
+                <th>Profit</th>
               </tr>
             </thead>
             <tbody>
-              {CHANNELS.map((c) => (
-                <tr key={c.channel}>
-                  <td>{c.channel}</td>
-                  <td>{c.subs}</td>
-                  <td>{c.cost}</td>
-                  <td>{c.kept}</td>
+              {MONTHS.map((m) => (
+                <tr key={m.month}>
+                  <td>{m.month}</td>
+                  <td>{m.fees}</td>
+                  <td>{m.drivers}</td>
+                  <td>
+                    <strong>{m.net}</strong>
+                  </td>
                 </tr>
               ))}
             </tbody>
