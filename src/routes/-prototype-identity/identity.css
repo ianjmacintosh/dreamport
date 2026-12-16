@@ -494,8 +494,72 @@
   }
 }
 
-/* The site's footer keeps a top margin for the cream app pages; here the
-   page above it is already done, so it sits flush. */
-.idv + .footer {
+/* ══ Round 6: the footer ═══════════════════════════════════════
+   The site's own Footer variant="marketing", unchanged markup. Each variant
+   re-points its five --color-footer-dark-* tokens. All four: its content
+   column matches the hero's (--w, not --page-width), it sits flush under
+   the page, and its "Dreamport" is uppercase like the bar's wordmark.
+   Contrast for text and links on each ground is noted per variant. */
+
+.ftv {
+  --page-width: min(92vw, 64rem);
+}
+
+.ftv .footer {
   margin-top: 0;
+}
+
+.ftv .footer-content {
+  padding-inline: 0;
+}
+
+.ftv .footer-content--marketing > div:first-child h2 {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: var(--text-lg);
+}
+
+/* 1. Crimson Bookend: text #ffe3e8 4.9:1, links white 5.9:1. Sky only on
+   hover: as link text it's 3.9:1 on crimson, under AA. */
+.ftv[data-footer="1"] {
+  --color-footer-dark-bg: #c8102e;
+  --color-footer-dark-heading: #ffffff;
+  --color-footer-dark-text: #ffe3e8;
+  --color-footer-dark-link: #ffffff;
+  --color-footer-dark-link-hover: #8fdcff;
+}
+
+/* 2. Ink: text #e8c9cf 12.1:1, links sky 12.2:1. */
+.ftv[data-footer="2"] {
+  --color-footer-dark-bg: #2a0610;
+  --color-footer-dark-heading: #ffffff;
+  --color-footer-dark-text: #e8c9cf;
+  --color-footer-dark-link: #8fdcff;
+  --color-footer-dark-link-hover: #ffffff;
+}
+
+.ftv[data-footer="2"] .footer {
+  border-top: 6px solid #c8102e;
+}
+
+/* 3. Sky: text #5a1020 9.1:1, links ink 12.2:1. */
+.ftv[data-footer="3"] {
+  --color-footer-dark-bg: #8fdcff;
+  --color-footer-dark-heading: #2a0610;
+  --color-footer-dark-text: #5a1020;
+  --color-footer-dark-link: #2a0610;
+  --color-footer-dark-link-hover: #5a1020;
+}
+
+/* 4. Quiet: text #5c3a42 9.8:1, links crimson 5.9:1. */
+.ftv[data-footer="4"] {
+  --color-footer-dark-bg: #ffffff;
+  --color-footer-dark-heading: #2a0610;
+  --color-footer-dark-text: #5c3a42;
+  --color-footer-dark-link: #c8102e;
+  --color-footer-dark-link-hover: #2a0610;
+}
+
+.ftv[data-footer="4"] .footer-content {
+  border-top: 2px solid #2a0610;
 }

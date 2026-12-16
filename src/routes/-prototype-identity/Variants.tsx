@@ -1,11 +1,12 @@
-// PROTOTYPE — throwaway (#300). Round 5: Marker in Crimson & Sky with the
-// dream reel inside the word; the sparks are gone. Five ways to lighten the
-// reel so it holds its own against crimson:
-//   As Is          round 3's reel, untouched (the baseline)
-//   Screen on Sky  screen blend over sky blue
-//   Lifted         a 40% white wash
-//   Sky Duotone    the reel's light and shade, tinted sky blue
-//   Brightened     brightness and saturation pushed up
+// PROTOTYPE — throwaway (#300). Round 6: the footer. Marker in Crimson &
+// Sky with the Lifted dream reel (picked in round 5), and the site's own
+// signed-out footer recoloured four ways. Same markup in each; only its
+// colour tokens change, plus its column now lines up with the hero's:
+//   Crimson Bookend  the hero's crimson again at the bottom
+//   Ink              deep wine-black, sky links, a crimson top edge
+//   Sky              the accent blue as the ground
+//   Quiet            white, crimson links, ruled like the feature columns
+// The reel treatments from round 5 stay in TREATMENTS for reference.
 // Shared skeleton from rounds 1-3: no eyebrows, unnumbered features, the
 // seven Dream Sequence Milestones in one edge-to-edge band.
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -493,13 +494,15 @@ function DreamWord({
 // Marker in Crimson & Sky, no sparks. The variants differ only in how the
 // reel inside "dream" is lightened to stand out against crimson.
 
-function MarkerPage({ treatment }: { treatment: keyof typeof TREATMENTS }) {
+function MarkerPage({ footer }: { footer: number }) {
   return (
     <>
-      <MarkerBody treatment={treatment} />
-      {/* The site's own signed-out footer, untouched: outside .idv so none
-          of the prototype's resets reach it. */}
-      <Footer variant="marketing" />
+      <MarkerBody treatment="lifted" />
+      {/* The site's own signed-out footer, markup untouched: each variant
+          only re-points its --color-footer-dark-* tokens (identity.css). */}
+      <div className="ftv" data-footer={footer}>
+        <Footer variant="marketing" />
+      </div>
     </>
   );
 }
@@ -531,8 +534,7 @@ function MarkerBody({ treatment }: { treatment: keyof typeof TREATMENTS }) {
   );
 }
 
-export const AsIs = () => <MarkerPage treatment="asIs" />;
-export const ScreenOnSky = () => <MarkerPage treatment="screen" />;
-export const Lifted = () => <MarkerPage treatment="lifted" />;
-export const SkyDuotone = () => <MarkerPage treatment="duotone" />;
-export const Brightened = () => <MarkerPage treatment="brightened" />;
+export const CrimsonBookend = () => <MarkerPage footer={1} />;
+export const Ink = () => <MarkerPage footer={2} />;
+export const Sky = () => <MarkerPage footer={3} />;
+export const Quiet = () => <MarkerPage footer={4} />;
