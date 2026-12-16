@@ -1,13 +1,11 @@
-// PROTOTYPE — throwaway (#300). Round 13: frame 2 of Dream Sequence (Real
-// Talk) as a drawing of the conversation. Hero is Light Scrim, footage
-// Punchy, Dream Sequence Big Numerals Tilted, footer Wordmark Reel on Ink
-// (all picked). Three forms of frame 2:
-//   Scene          the drawing alone, Rachel's words in a speech bubble
-//   Scene + Notes  the drawing over the Dreamport fields her words become
-//   Notebook       the founder's notebook page, her words in handwriting,
-//                  the drawing small in the corner
-// Round 12's other heroes (Hairline, Night Scrim, Marker Blocks,
-// Letterbox) are in commit 64cfe2e; the hero code still supports them.
+// PROTOTYPE — throwaway (#300). Round 14: frame 2 of Dream Sequence (Real
+// Talk), not a cartoon. Hero is Light Scrim, footage Punchy, Dream
+// Sequence Big Numerals Tilted, footer Wordmark Reel on Ink (all picked).
+//   Green Thread  a chat thread, green sent bubbles on a warm ground
+//   Blue Thread   a chat thread, blue sent bubbles on white
+//   Linocut       black-and-white print: solid silhouettes, carved
+//                 details, Rachel's words as a caption
+// Round 13's Scene, Scene + Notes and Notebook are in commit 279da32.
 
 import {
   useContext,
@@ -694,7 +692,7 @@ type Shot =
   | { kind: "talk" | "app" | "analytics" | "survey" | "revenue" };
 
 /** Round 13: how frame 2 shows the Real Talk conversation. */
-export type Talk = "scene" | "scene-notes" | "notebook";
+export type Talk = "green" | "blue" | "linocut";
 
 const PROBLEM: Field = {
   name: "Problem",
@@ -749,7 +747,7 @@ const CHROME: Record<Shot["kind"], { title: string; label: string }> = {
   talk: {
     title: "Loaf › Product Summary",
     label:
-      "Illustration: the founder takes notes in a notebook while Rachel Andersen of Fika Bakery, in a chef's hat and holding a mixing bowl, explains her problem",
+      "A conversation between the founder and Rachel Andersen of Fika Bakery about her problem",
   },
   worksheet: {
     title: "Loaf › Product Summary",
@@ -798,217 +796,203 @@ const CHANNELS = [
 const RACHEL_QUOTE =
   "“Every morning I'm baking all this bread and there's days where I have to throw most of it away when I close”";
 
-// Flat drawing in the page's palette: the founder (left, notebook and pen)
-// listens to Rachel (right, toque, mixing bowl, behind her counter).
-function TalkScene({ bubble }: { bubble?: string }) {
-  const ink = "#2a0610";
+// A message thread: the founder asks, Rachel answers. Real Talk is about
+// listening, so the founder only asks questions. Rachel's first reply is
+// Ian's quote, verbatim; the rest of the thread is a placeholder.
+const THREAD: { from: "me" | "rachel"; text: string; time: string }[] = [
+  {
+    from: "me",
+    text: "Thanks again for yesterday! What's the hardest part of your morning?",
+    time: "6:12",
+  },
+  {
+    from: "rachel",
+    text: "Every morning I'm baking all this bread and there's days where I have to throw most of it away when I close",
+    time: "6:20",
+  },
+  { from: "me", text: "How do you decide how much to bake?", time: "6:21" },
+  {
+    from: "rachel",
+    text: "Honestly? I guess. Same as last week, give or take.",
+    time: "6:24",
+  },
+];
+
+function ChatThread({ look }: { look: "green" | "blue" }) {
+  return (
+    <div className="dm-chat" data-look={look}>
+      <div className="dm-chat-head">
+        <span className="dm-chat-avatar" aria-hidden="true">
+          R
+        </span>
+        <span>
+          <strong>Rachel Andersen</strong>
+          <small>Fika Bakery</small>
+        </span>
+      </div>
+      <ol className="dm-chat-list">
+        {THREAD.map((m, i) => (
+          <li key={i} data-from={m.from}>
+            <span className="dm-chat-text">{m.text}</span>
+            <small>{m.time}</small>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+// Black and white, like a linocut print: solid black figures with details
+// carved out in white, hatching on the counter. The founder (left, notebook
+// open) listens; Rachel (right, toque, mixing bowl) talks.
+function Linocut() {
+  const head =
+    "M70 98 C68 72 92 60 112 68 C124 74 127 86 125 96 L134 108 L125 112 C125 122 119 131 108 133 L107 148 L72 152 C66 132 64 116 70 98 Z";
   return (
     <svg
       className="dm-scene"
-      viewBox="0 0 360 260"
+      viewBox="0 0 360 250"
       role="img"
-      aria-label="The founder takes notes while Rachel, a baker in a chef's hat holding a mixing bowl, talks"
+      aria-label="Black and white print: the founder writes in a notebook while Rachel, a baker in a chef's hat holding a mixing bowl, talks across her counter"
     >
-      <rect width="360" height="260" fill="#fff0f2" />
-      {/* Shelf of loaves behind the counter. */}
-      <line x1="196" y1="92" x2="360" y2="92" stroke={ink} strokeWidth="3" />
-      {[214, 246, 310, 342].map((x) => (
-        <ellipse
-          key={x}
-          cx={x}
-          cy="82"
-          rx="14"
-          ry="9"
-          fill="#d9a066"
-          stroke={ink}
-          strokeWidth="2"
-        />
+      <defs>
+        <pattern
+          id="dm-hatch"
+          width="7"
+          height="7"
+          patternUnits="userSpaceOnUse"
+          patternTransform="rotate(45)"
+        >
+          <rect width="7" height="7" fill="#ffffff" />
+          <rect width="3" height="7" fill="#000000" />
+        </pattern>
+      </defs>
+      <rect width="360" height="250" fill="#ffffff" />
+      {/* Shelf and loaves, carved scores. */}
+      <rect x="196" y="72" width="164" height="5" fill="#000000" />
+      {[214, 344].map((x) => (
+        <g key={x}>
+          <ellipse cx={x} cy="62" rx="15" ry="10" fill="#000000" />
+          <path
+            d={`M${x - 8} 60 l5 -4 M${x - 1} 62 l5 -4 M${x + 6} 64 l5 -4`}
+            stroke="#ffffff"
+            strokeWidth="2"
+            strokeLinecap="round"
+          />
+        </g>
       ))}
 
-      {/* Rachel. */}
-      <g stroke={ink} strokeWidth="2.5" strokeLinejoin="round">
-        <path
-          d="M238 214 L246 150 Q276 136 306 150 L314 214 Z"
-          fill="#ffffff"
-        />
-        <rect x="262" y="160" width="28" height="54" fill="#c8102e" />
-        <circle cx="276" cy="122" r="21" fill="#c98b6b" />
-        <circle cx="263" cy="86" r="12" fill="#ffffff" />
-        <circle cx="276" cy="79" r="14" fill="#ffffff" />
-        <circle cx="289" cy="86" r="12" fill="#ffffff" />
-        <rect x="257" y="90" width="38" height="13" fill="#ffffff" />
-      </g>
-      <circle cx="268" cy="121" r="2" fill={ink} />
-      <circle cx="281" cy="121" r="2" fill={ink} />
+      {/* The founder: silhouette, white notebook. */}
       <path
-        d="M268 131 Q274 136 281 131"
+        d="M36 250 C36 190 52 162 92 150 C128 154 150 176 154 204 L156 250 Z"
+        fill="#000000"
+      />
+      <path d={head} fill="#000000" />
+      <path
+        d="M74 100 C78 82 96 76 110 80"
+        stroke="#ffffff"
+        strokeWidth="2.5"
         fill="none"
-        stroke={ink}
-        strokeWidth="2"
         strokeLinecap="round"
       />
-
-      {/* Counter. */}
-      <rect x="196" y="206" width="164" height="54" fill="#7a0a1c" />
-      <line x1="196" y1="206" x2="360" y2="206" stroke={ink} strokeWidth="3" />
-
-      {/* Mixing bowl and whisk on the counter, her arms around it. */}
-      <g stroke={ink} strokeLinecap="round">
-        <line x1="250" y1="160" x2="246" y2="192" strokeWidth="12" />
-        <line
-          x1="250"
-          y1="160"
-          x2="246"
-          y2="192"
-          stroke="#ffffff"
-          strokeWidth="7"
-        />
-        <line x1="302" y1="160" x2="304" y2="190" strokeWidth="12" />
-        <line
-          x1="302"
-          y1="160"
-          x2="304"
-          y2="190"
-          stroke="#ffffff"
-          strokeWidth="7"
-        />
-        <line x1="290" y1="198" x2="312" y2="168" strokeWidth="3" />
-      </g>
-      <path
-        d="M236 192 A40 22 0 0 0 316 192 Z"
-        fill="#8fdcff"
-        stroke={ink}
-        strokeWidth="2.5"
-        strokeLinejoin="round"
-      />
-
-      {/* The founder. */}
-      <g stroke={ink} strokeWidth="2.5" strokeLinejoin="round">
-        <path d="M44 260 L54 168 Q92 150 130 168 L140 260 Z" fill="#8fdcff" />
-        <circle cx="92" cy="128" r="22" fill="#8a5a44" />
-        <path
-          d="M70 124 Q70 100 94 102 Q116 104 114 124 Q104 112 86 114 Q76 116 70 124 Z"
-          fill={ink}
-        />
-      </g>
-      <circle cx="99" cy="128" r="2" fill={ink} />
-      <circle cx="110" cy="128" r="2" fill={ink} />
-      <g stroke={ink} strokeLinecap="round">
-        <line x1="118" y1="176" x2="128" y2="204" strokeWidth="12" />
-        <line
-          x1="118"
-          y1="176"
-          x2="128"
-          y2="204"
-          stroke="#8fdcff"
-          strokeWidth="7"
-        />
-      </g>
-
-      {/* Notebook, open, pen at work. */}
-      <g transform="rotate(-12 140 200)">
+      <g transform="rotate(-14 150 196)">
         <rect
-          x="112"
-          y="176"
-          width="58"
-          height="44"
+          x="122"
+          y="174"
+          width="54"
+          height="40"
           fill="#ffffff"
-          stroke={ink}
-          strokeWidth="2.5"
+          stroke="#000000"
+          strokeWidth="3"
         />
         <line
-          x1="141"
-          y1="176"
-          x2="141"
-          y2="220"
-          stroke={ink}
-          strokeWidth="1.5"
+          x1="149"
+          y1="174"
+          x2="149"
+          y2="214"
+          stroke="#000000"
+          strokeWidth="2"
         />
-        {[186, 194, 202, 210].map((y) => (
+        {[184, 192, 200].map((y) => (
           <line
             key={y}
-            x1="146"
+            x1="154"
             y1={y}
-            x2="164"
+            x2="170"
             y2={y}
-            stroke="#c8102e"
+            stroke="#000000"
             strokeWidth="1.5"
           />
         ))}
         <line
-          x1="160"
+          x1="166"
           y1="206"
-          x2="178"
-          y2="186"
-          stroke={ink}
-          strokeWidth="3"
+          x2="186"
+          y2="184"
+          stroke="#000000"
+          strokeWidth="4"
           strokeLinecap="round"
         />
       </g>
 
-      {bubble && (
-        <g>
-          <rect
-            x="24"
-            y="10"
-            width="196"
-            height="70"
-            rx="10"
-            fill="#ffffff"
-            stroke={ink}
-            strokeWidth="2.5"
-          />
-          <path
-            d="M196 78 L250 118 L180 78"
-            fill="#ffffff"
-            stroke={ink}
-            strokeWidth="2.5"
-            strokeLinejoin="round"
-          />
-          <rect x="178" y="72" width="22" height="7" fill="#ffffff" />
-          <foreignObject x="32" y="14" width="180" height="62">
-            <p className="dm-bubble">{bubble}</p>
-          </foreignObject>
-        </g>
-      )}
+      {/* Rachel: the founder's profile, mirrored; a white toque and apron. */}
+      <path
+        d="M216 250 C216 186 236 162 270 150 C304 160 324 186 324 250 Z"
+        fill="#000000"
+      />
+      <path d={head} fill="#000000" transform="translate(360 0) scale(-1 1)" />
+      <g stroke="#000000" strokeWidth="3" fill="#ffffff">
+        <circle cx="252" cy="58" r="13" />
+        <circle cx="266" cy="50" r="15" />
+        <circle cx="281" cy="58" r="13" />
+        <rect x="246" y="62" width="40" height="16" />
+      </g>
+      <path d="M252 168 L290 168 L294 250 L248 250 Z" fill="#ffffff" />
+
+      {/* Counter, hatched; the bowl on it, carved white. */}
+      <rect x="196" y="204" width="164" height="46" fill="url(#dm-hatch)" />
+      <rect x="196" y="200" width="164" height="6" fill="#000000" />
+      <path
+        d="M230 200 A42 24 0 0 0 314 200 Z"
+        fill="#ffffff"
+        stroke="#000000"
+        strokeWidth="3"
+      />
+      <path
+        d="M240 206 Q272 220 304 206"
+        stroke="#000000"
+        strokeWidth="2"
+        fill="none"
+      />
+      <line
+        x1="296"
+        y1="198"
+        x2="318"
+        y2="166"
+        stroke="#000000"
+        strokeWidth="4"
+        strokeLinecap="round"
+      />
     </svg>
   );
 }
 
 function TalkShot({ talk }: { talk: Talk }) {
   const label = CHROME.talk.label;
-  if (talk === "notebook") {
-    // The founder's own notebook page: Rachel's words in handwriting, the
-    // conversation drawn small in the corner.
+  if (talk === "linocut") {
     return (
-      <figure className="dm dm-notebook" aria-label={label}>
-        <div className="dm-page">
-          <p className="dm-hand dm-hand-h">Rachel Andersen — Fika Bakery</p>
-          <p className="dm-hand">{RACHEL_QUOTE}</p>
-          <p className="dm-hand dm-hand-mark">→ guessing, every single day</p>
-          <div className="dm-page-art">
-            <TalkScene />
-          </div>
-        </div>
+      <figure className="dm dm-lino" aria-label={label}>
+        <Linocut />
+        <figcaption className="dm-lino-cap">
+          <p>{RACHEL_QUOTE}</p>
+          <small>Rachel Andersen, Fika Bakery</small>
+        </figcaption>
       </figure>
     );
   }
   return (
-    <figure className="dm dm-talk" aria-label={label}>
-      <TalkScene bubble="“…there's days where I have to throw most of it away when I close”" />
-      {talk === "scene-notes" && (
-        <div className="dm-body">
-          <p className="dm-crumb">{CHROME.talk.title}</p>
-          <div className="dm-field">
-            <span className="dm-key">Customer</span>
-            <p className="dm-val">Rachel Andersen, Fika Bakery</p>
-          </div>
-          <div className="dm-field">
-            <span className="dm-key">Problem</span>
-            <p className="dm-val">{RACHEL_QUOTE}</p>
-          </div>
-        </div>
-      )}
+    <figure className="dm dm-phone" aria-label={label}>
+      <ChatThread look={talk} />
     </figure>
   );
 }
@@ -1173,7 +1157,7 @@ function MiniShot({ shot, talk }: { shot: Shot; talk: Talk }) {
 // variable: how the mockup sits in the row.
 function BigNumerals({
   look,
-  talk = "scene",
+  talk = "green",
 }: {
   look: "card" | "tilt" | "bleed";
   talk?: Talk;
@@ -1254,18 +1238,18 @@ function MarkerBody({
   );
 }
 
-export const Scene = () => (
+export const GreenThread = () => (
   <MarkerPage hero="light">
-    <BigNumerals look="tilt" talk="scene" />
+    <BigNumerals look="tilt" talk="green" />
   </MarkerPage>
 );
-export const SceneNotes = () => (
+export const BlueThread = () => (
   <MarkerPage hero="light">
-    <BigNumerals look="tilt" talk="scene-notes" />
+    <BigNumerals look="tilt" talk="blue" />
   </MarkerPage>
 );
-export const Notebook = () => (
+export const LinocutV = () => (
   <MarkerPage hero="light">
-    <BigNumerals look="tilt" talk="notebook" />
+    <BigNumerals look="tilt" talk="linocut" />
   </MarkerPage>
 );

@@ -1,6 +1,6 @@
 // PROTOTYPE — throwaway (#300). Lives on 300-prototype-visual-identity only;
 // never merge. Dreamport's visual identity, drawn as whole landing pages.
-// Round 13: three forms of Dream Sequence's frame 2 (Real Talk); the top
+// Round 14: three forms of Dream Sequence's frame 2 (Real Talk); the top
 // picker sets the footage's look (Punchy picked). Outside every layout, so
 // each variant brings its own bar and footer.
 //   /prototypes/identity?v=1..3&reel=1..4   keys: 1-3, ←/→, R replays
@@ -10,12 +10,16 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 
 import { Picker } from "./-prototype-identity/Picker";
 import { REEL_LOOKS, ReelLookContext } from "./-prototype-identity/reelLook";
-import { Notebook, Scene, SceneNotes } from "./-prototype-identity/Variants";
+import {
+  BlueThread,
+  GreenThread,
+  LinocutV,
+} from "./-prototype-identity/Variants";
 
 const VARIANTS = [
-  { name: "Scene", Component: Scene },
-  { name: "Scene + Notes", Component: SceneNotes },
-  { name: "Notebook", Component: Notebook },
+  { name: "Green Thread", Component: GreenThread },
+  { name: "Blue Thread", Component: BlueThread },
+  { name: "Linocut", Component: LinocutV },
 ];
 
 export const Route = createFileRoute("/prototypes/identity")({
