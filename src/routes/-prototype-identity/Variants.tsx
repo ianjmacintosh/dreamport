@@ -1,16 +1,19 @@
-// PROTOTYPE — throwaway (#300). Round 8: the Wordmark Reel footer (picked
-// in round 7) on five grounds. Marker in Crimson & Sky with the Lifted dream
-// reel above each:
-//   White    round 7 as picked (the baseline)
-//   Ink      deep wine-black, white type, sky links
-//   Oxblood  a darker, quieter crimson, white type, sky links
-//   Blush    the pale pink of the Milestone band, ink type, crimson links
-//   Sky      the accent blue, ink type, oxblood links
-// Round 7's other footers (The Index, Tape, Curtain) are in commit 93b519f.
-// The reel treatments from round 5 stay in TREATMENTS for reference.
-// Shared skeleton from rounds 1-3: no eyebrows, unnumbered features, the
-// seven Dream Sequence Milestones in one edge-to-edge band.
-import { useEffect, useRef, useState, type FormEvent } from "react";
+// PROTOTYPE — throwaway (#300). Round 9: Dream Sequence. Marker in Crimson
+// & Sky with the Lifted dream reel, and the Wordmark Reel footer on Ink
+// (both picked). Four ways to show all seven Milestones at once:
+//   Staircase     seven blocks climbing, blush to crimson to ink
+//   Big Numerals  one row each, a huge crimson numeral beside the name
+//   The Road      stops above and below a sky-blue road across the window
+//   Reel Counter  a giant reel-filled numeral counts as you scroll
+
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 
 import "./identity.css";
 
@@ -137,37 +140,6 @@ function Features({ prefix }: { prefix: string }) {
 
 // The free Path: a real sequence, so it is numbered. Each Milestone opens to
 // show its outcome, enough to make you curious, not the whole Worksheet.
-function PathList({ prefix }: { prefix: string }) {
-  return (
-    <ol className={`${prefix}-path-list`}>
-      {MILESTONES.map((m, i) => (
-        <li key={m.name}>
-          <details>
-            <summary>
-              <span className={`${prefix}-path-num`}>{i + 1}</span>
-              <span className={`${prefix}-path-name`}>{m.name}</span>
-            </summary>
-            <p>{m.outcome}</p>
-          </details>
-        </li>
-      ))}
-    </ol>
-  );
-}
-
-function PathSection({ prefix, lede }: { prefix: string; lede: string }) {
-  return (
-    <section className={`${prefix}-path`}>
-      <h2>Dream Sequence, our free Path</h2>
-      <p className={`${prefix}-path-lede`}>{lede}</p>
-      <PathList prefix={prefix} />
-    </section>
-  );
-}
-
-const PATH_LEDE =
-  "Seven Milestones from a rough idea to a business that grows. Open one to see where it takes you.";
-
 // ── 1. Marker ───────────────────────────────────────────────────
 
 // The dream reel: four scenes, each REEL_SCENE seconds, cross-fading into
@@ -504,9 +476,9 @@ const FOOT_LINKS = [
 
 // 1. Wordmark Reel: DREAMPORT edge to edge, cropped by the page's bottom
 // edge, the dream reel playing inside its letters.
-function WordmarkFooter({ ground = "white" }: { ground?: string }) {
+function WordmarkFooter() {
   return (
-    <footer className="fw" data-ground={ground}>
+    <footer className="fw">
       <div className="fw-top">
         <p className="fw-statement">Keep dreaming, keep building.</p>
         <nav aria-label="Footer" className="fw-links">
@@ -519,29 +491,148 @@ function WordmarkFooter({ ground = "white" }: { ground?: string }) {
         <small className="fw-copy">© 2026 Dreamport</small>
       </div>
       <div className="fw-mark">
-        {/* On the dark grounds the fire's deep reds sink into the page;
-            the hero's white wash keeps every letter's edge. */}
-        <DreamWord
-          word="DREAMPORT"
-          treatment={
-            ground === "ink" || ground === "oxblood" ? "lifted" : "asIs"
-          }
-        />
+        {/* The fire's deep reds sink into Ink; the hero's white wash
+            keeps every letter's edge. */}
+        <DreamWord word="DREAMPORT" treatment="lifted" />
       </div>
     </footer>
   );
 }
 
-function MarkerPage({ ground }: { ground: string }) {
+function MarkerPage({ children }: { children: ReactNode }) {
   return (
     <>
-      <MarkerBody treatment="lifted" />
-      <WordmarkFooter ground={ground} />
+      <MarkerBody treatment="lifted">{children}</MarkerBody>
+      <WordmarkFooter />
     </>
   );
 }
 
-function MarkerBody({ treatment }: { treatment: keyof typeof TREATMENTS }) {
+// ── Round 9: Dream Sequence ─────────────────────────────────────
+// Every Milestone's name and outcome visible at once, no clicking.
+// Class names avoid the skeleton's suffix selectors (-path, -path-list…).
+
+const SEQ_LEDE = "Seven Milestones from a rough idea to a business that grows.";
+
+function SeqHead() {
+  return (
+    <>
+      <h2 className="ds-heading">Dream Sequence, our free Path</h2>
+      <p className="ds-lede">{SEQ_LEDE}</p>
+    </>
+  );
+}
+
+// 1. Staircase: seven blocks climbing left to right, darkening from blush
+// to crimson to ink as the idea becomes a business.
+function Staircase() {
+  return (
+    <section className="ds ds-stairs">
+      <SeqHead />
+      <ol className="ds-stairs-list">
+        {MILESTONES.map((m, i) => (
+          <li key={m.name} style={{ "--i": i } as CSSProperties}>
+            <span className="ds-stairs-num">{i + 1}</span>
+            <h3>{m.name}</h3>
+            <p>{m.outcome}</p>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+// 2. Big Numerals: one Milestone per row, a huge crimson numeral beside
+// the name in display type and the outcome under it.
+function BigNumerals() {
+  return (
+    <section className="ds ds-big">
+      <SeqHead />
+      <ol className="ds-big-list">
+        {MILESTONES.map((m, i) => (
+          <li key={m.name}>
+            <span className="ds-big-num" aria-hidden="true">
+              {i + 1}
+            </span>
+            <div>
+              <h3>{m.name}</h3>
+              <p>{m.outcome}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+// 3. The Road: a thick sky-blue road across the whole window, the
+// Milestones alternating above and below it like stops on a route. The
+// road draws itself in as it scrolls into view.
+function Road() {
+  return (
+    <section className="ds ds-road">
+      <SeqHead />
+      <ol className="ds-road-list">
+        {MILESTONES.map((m, i) => (
+          <li key={m.name} style={{ "--i": i } as CSSProperties}>
+            <span className="ds-road-num">{i + 1}</span>
+            <h3>{m.name}</h3>
+            <p>{m.outcome}</p>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+// 4. Reel Counter: a giant numeral with the dream reel inside it holds its
+// place while the Milestones scroll past; it changes to whichever one is
+// in the middle of the window.
+function ReelCounter() {
+  const [active, setActive] = useState(0);
+  const list = useRef<HTMLOListElement>(null);
+  useEffect(() => {
+    const items = list.current?.querySelectorAll("li");
+    if (!items) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries)
+          if (e.isIntersecting)
+            setActive(Number((e.target as HTMLElement).dataset.i));
+      },
+      { rootMargin: "-45% 0px -45% 0px" },
+    );
+    items.forEach((li) => io.observe(li));
+    return () => io.disconnect();
+  }, []);
+  return (
+    <section className="ds ds-counter">
+      <SeqHead />
+      <div className="ds-counter-body">
+        <div className="ds-counter-stick" aria-hidden="true">
+          <DreamWord key={active} word={String(active + 1)} treatment="asIs" />
+        </div>
+        <ol className="ds-counter-list" ref={list}>
+          {MILESTONES.map((m, i) => (
+            <li key={m.name} data-i={i} data-active={i === active || undefined}>
+              <span className="ds-counter-num">{i + 1}</span>
+              <h3>{m.name}</h3>
+              <p>{m.outcome}</p>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  );
+}
+
+function MarkerBody({
+  treatment,
+  children,
+}: {
+  treatment: keyof typeof TREATMENTS;
+  children: ReactNode;
+}) {
   return (
     <div className="idv idv-mk" data-palette="1">
       <div className="mk-top">
@@ -562,14 +653,29 @@ function MarkerBody({ treatment }: { treatment: keyof typeof TREATMENTS }) {
       </div>
       <main className="mk-main">
         <Features prefix="mk" />
-        <PathSection prefix="mk" lede={PATH_LEDE} />
+        {children}
       </main>
     </div>
   );
 }
 
-export const White = () => <MarkerPage ground="white" />;
-export const Ink = () => <MarkerPage ground="ink" />;
-export const Oxblood = () => <MarkerPage ground="oxblood" />;
-export const Blush = () => <MarkerPage ground="blush" />;
-export const Sky = () => <MarkerPage ground="sky" />;
+export const StaircaseV = () => (
+  <MarkerPage>
+    <Staircase />
+  </MarkerPage>
+);
+export const BigNumeralsV = () => (
+  <MarkerPage>
+    <BigNumerals />
+  </MarkerPage>
+);
+export const RoadV = () => (
+  <MarkerPage>
+    <Road />
+  </MarkerPage>
+);
+export const ReelCounterV = () => (
+  <MarkerPage>
+    <ReelCounter />
+  </MarkerPage>
+);
