@@ -1,14 +1,15 @@
-// PROTOTYPE — throwaway (#300). Round 11: the hero with real footage.
-// Dream Sequence is fixed to Big Numerals, Tilted (picked in round 10);
-// the footer is Wordmark Reel on Ink. The top picker sets the footage's
-// look (Max Punch picked). Five heroes:
-//   Letters        the footage inside "dream", as it was
-//   Hairline       the same, with a 1px white outline on every letter
-//   Hard Shadow    the same, with a hard ink shadow like the Tilted cards
-//   Crimson Screen the footage fills the hero, multiplied into crimson
-//   Night Scrim    the footage fills the hero in full colour, an ink
-//                  gradient behind the text
-// Round 10's Side Card and Edge Bleed are in commit 28b5915.
+// PROTOTYPE — throwaway (#300). Round 12: the footage in full colour.
+// Dream Sequence is Big Numerals, Tilted; the footer is Wordmark Reel on
+// Ink. The top picker sets the footage's look everywhere it plays. Heroes:
+//   Hairline       footage inside "dream", a true 1px white outline
+//   Night Scrim    footage fills the hero, heavy ink gradient (round 11)
+//   Light Scrim    footage fills the hero, ink only right behind the text
+//   Marker Blocks  footage fills the hero untouched; the text sits on
+//                  solid crimson blocks, line by line
+//   Letterbox      footage as an unobstructed band; the text below, on
+//                  crimson
+// Round 11's Letters, Hard Shadow and Crimson Screen are in commit
+// 7a028e5.
 
 import {
   useContext,
@@ -462,14 +463,11 @@ function DreamWord({
   word,
   treatment,
   hairline = false,
-  shadow,
 }: {
   word: string;
   treatment: keyof typeof TREATMENTS;
   /** A 1px white outline drawn around every letter, over the footage. */
   hairline?: boolean;
-  /** A CSS drop-shadow() added after the reel look's own filter. */
-  shadow?: string;
 }) {
   const look = useContext(ReelLookContext);
   const spanRef = useRef<HTMLSpanElement>(null);
@@ -533,8 +531,10 @@ function DreamWord({
       const baseline = pad + (span.offsetHeight - (asc + desc)) / 2 + asc;
       ctx.fillText(word, pad, baseline);
       if (hairline) {
-        // Centred on the glyph edge, so a 2px line shows 1px outside.
-        ctx.globalCompositeOperation = "source-over";
+        // A 2px stroke is centred on the glyph edge. Drawn behind the
+        // footage (destination-over), its inner half is covered, so exactly
+        // 1px shows, all of it outside the letter.
+        ctx.globalCompositeOperation = "destination-over";
         ctx.lineWidth = 2;
         ctx.strokeStyle = "#ffffff";
         ctx.strokeText(word, pad, baseline);
@@ -560,12 +560,7 @@ function DreamWord({
         ref={canvasRef}
         className="mk-dream-reel"
         aria-hidden="true"
-        style={{
-          filter:
-            [look.filter === "none" ? "" : look.filter, shadow ?? ""]
-              .join(" ")
-              .trim() || "none",
-        }}
+        style={{ filter: look.filter }}
       />
     </span>
   );
@@ -621,22 +616,30 @@ function HeroVideo() {
       void v.play().catch(() => {});
   }, []);
   return (
-    <video
-      ref={ref}
-      className="mk-hero-video"
-      src={REEL_SRC}
-      muted
-      loop
-      playsInline
-      preload="auto"
-      aria-hidden="true"
-      style={{ filter: look.filter }}
-    />
+    <>
+      <video
+        ref={ref}
+        className="mk-hero-video"
+        src={REEL_SRC}
+        muted
+        loop
+        playsInline
+        preload="auto"
+        aria-hidden="true"
+        style={{ filter: look.filter }}
+      />
+      {/* The look's white wash, same as inside the letters. */}
+      <div
+        className="mk-hero-wash"
+        aria-hidden="true"
+        style={{ opacity: look.wash }}
+      />
+    </>
   );
 }
 
 function MarkerPage({
-  hero = "letters",
+  hero = "hairline",
   children,
 }: {
   hero?: Hero;
@@ -791,7 +794,7 @@ function BigNumerals({ look }: { look: "card" | "tilt" | "bleed" }) {
   );
 }
 
-type Hero = "letters" | "hairline" | "shadow" | "crimson" | "scrim";
+type Hero = "hairline" | "scrim" | "light" | "blocks" | "letterbox";
 
 function MarkerBody({
   treatment,
@@ -802,36 +805,37 @@ function MarkerBody({
   hero: Hero;
   children: ReactNode;
 }) {
-  const fullBleed = hero === "crimson" || hero === "scrim";
+  const fullBleed = hero === "scrim" || hero === "light" || hero === "blocks";
   return (
     <div className="idv idv-mk" data-palette="1">
       <div className="mk-top" data-hero={hero}>
         {fullBleed && <HeroVideo />}
         <Bar prefix="mk" />
+        {hero === "letterbox" && (
+          <div className="mk-band">
+            <HeroVideo />
+          </div>
+        )}
         <section className="mk-hero">
           <h1 className="mk-title">
-            It was all a{" "}
-            {fullBleed ? (
-              "dream"
+            {hero === "hairline" ? (
+              <>
+                It was all a{" "}
+                <DreamWord word="dream" treatment={treatment} hairline />.
+              </>
             ) : (
-              <DreamWord
-                word="dream"
-                treatment={treatment}
-                hairline={hero === "hairline"}
-                shadow={
-                  hero === "shadow"
-                    ? "drop-shadow(6px 6px 0 #2a0610)"
-                    : undefined
-                }
-              />
+              // Marker Blocks puts each line on its own crimson block; the
+              // span lets the block follow the words, line by line.
+              <span className="mk-title-run">It was all a dream.</span>
             )}
-            .
           </h1>
           <div className="mk-intro">
             <p className="mk-lede">
-              Then you wrote it down, broke it into steps, and built it.
-              Dreamport is a free place to put your product ideas in order. Your
-              creativity is the only limit.
+              <span className="mk-lede-run">
+                Then you wrote it down, broke it into steps, and built it.
+                Dreamport is a free place to put your product ideas in order.
+                Your creativity is the only limit.
+              </span>
             </p>
             <SignUp prefix="mk" cta="Start free" />
           </div>
@@ -847,16 +851,18 @@ function MarkerBody({
 
 const SEQUENCE = <BigNumerals look="tilt" />;
 
-export const Letters = () => <MarkerPage hero="letters">{SEQUENCE}</MarkerPage>;
-export const Hairline = () => (
+export const HairlineV = () => (
   <MarkerPage hero="hairline">{SEQUENCE}</MarkerPage>
-);
-export const HardShadow = () => (
-  <MarkerPage hero="shadow">{SEQUENCE}</MarkerPage>
-);
-export const CrimsonScreen = () => (
-  <MarkerPage hero="crimson">{SEQUENCE}</MarkerPage>
 );
 export const NightScrim = () => (
   <MarkerPage hero="scrim">{SEQUENCE}</MarkerPage>
+);
+export const LightScrim = () => (
+  <MarkerPage hero="light">{SEQUENCE}</MarkerPage>
+);
+export const MarkerBlocks = () => (
+  <MarkerPage hero="blocks">{SEQUENCE}</MarkerPage>
+);
+export const Letterbox = () => (
+  <MarkerPage hero="letterbox">{SEQUENCE}</MarkerPage>
 );

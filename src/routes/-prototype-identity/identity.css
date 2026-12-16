@@ -780,22 +780,6 @@
   object-fit: cover;
 }
 
-/* Crimson Screen: the footage multiplied into crimson. Multiply can only
-   darken, so nothing in the hero gets lighter than #c8102e and white text
-   keeps at least its 5.9:1. */
-.mk-top[data-hero="crimson"] {
-  background: transparent;
-}
-
-.mk-top[data-hero="crimson"]::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: var(--mk-bg);
-  mix-blend-mode: multiply;
-}
-
 /* Night Scrim: the footage in full colour; ink rises from the bottom-left,
    behind the headline and form, and thins out toward the top right. */
 .mk-top[data-hero="scrim"] {
@@ -815,7 +799,95 @@
   );
 }
 
-/* Both full-bleed heroes: the headline needs no reel, so it's just white. */
-.mk-top:is([data-hero="crimson"], [data-hero="scrim"]) .mk-title {
+/* The look's white wash over the full-bleed footage. */
+.mk-hero-wash {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: #ffffff;
+  pointer-events: none;
+}
+
+.mk-top[data-hero="scrim"] .mk-title {
   text-shadow: 0 2px 24px rgb(0 0 0 / 25%);
+}
+
+/* Light Scrim: the footage stays in full colour across most of the hero.
+   Ink pools only behind the headline and form (lower left) and along the
+   top for the bar, fading out by the middle. A soft shadow under each
+   letter keeps edges readable where the pool thins. */
+.mk-top[data-hero="light"] {
+  background: #2a0610;
+}
+
+.mk-top[data-hero="light"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(to bottom, rgb(42 6 16 / 55%), transparent 7rem),
+    radial-gradient(
+      ellipse 75% 85% at 15% 75%,
+      rgb(42 6 16 / 70%),
+      rgb(42 6 16 / 35%) 55%,
+      transparent 80%
+    );
+}
+
+.mk-top[data-hero="light"] :is(.mk-title, .mk-lede, .mk-help, label) {
+  text-shadow:
+    0 1px 2px rgb(42 6 16 / 80%),
+    0 2px 18px rgb(42 6 16 / 60%);
+}
+
+/* Marker Blocks: no scrim at all. Every piece of text sits on a solid
+   crimson block (white on #c8102e: 5.9:1, whatever the footage does). The
+   headline's blocks follow each line, so footage shows around them. */
+.mk-top[data-hero="blocks"] {
+  background: #2a0610;
+}
+
+.mk-top[data-hero="blocks"] :is(.mk-title-run, .mk-lede-run) {
+  background: var(--mk-bg);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  padding: 0 0.12em;
+}
+
+.mk-top[data-hero="blocks"] .mk-title {
+  line-height: 1.02;
+}
+
+.mk-top[data-hero="blocks"] .mk-lede {
+  line-height: 1.6;
+}
+
+.mk-top[data-hero="blocks"] :is(.mk-signup, .mk-wordmark, .mk-bar-button) {
+  background: var(--mk-bg);
+}
+
+.mk-top[data-hero="blocks"] .mk-signup {
+  padding: var(--space-3) var(--space-4) var(--space-4);
+}
+
+.mk-top[data-hero="blocks"] .mk-wordmark {
+  padding: var(--space-1) var(--space-2);
+}
+
+/* Letterbox: the footage as a wide, unobstructed band under the bar; the
+   headline and form below it on crimson. */
+.mk-band {
+  position: relative;
+  isolation: isolate;
+  height: clamp(14rem, 42vh, 30rem);
+  overflow: hidden;
+}
+
+.mk-band .mk-hero-video {
+  z-index: 0;
+}
+
+.mk-band .mk-hero-wash {
+  z-index: 1;
 }

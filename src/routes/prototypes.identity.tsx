@@ -1,7 +1,7 @@
 // PROTOTYPE — throwaway (#300). Lives on 300-prototype-visual-identity only;
 // never merge. Dreamport's visual identity, drawn as whole landing pages.
-// Round 11: the hero with real footage, five ways; the top picker sets the
-// footage's look (Max Punch by default). Outside every layout, so
+// Round 12: the footage in full colour, five heroes; the top picker sets
+// the footage's look everywhere it plays (Max Punch by default). Outside every layout, so
 // each variant brings its own bar and footer.
 //   /prototypes/identity?v=1..5&reel=1..4   keys: 1-5, ←/→, R replays
 //   (the top picker sets the reel's look: mouse only)
@@ -11,19 +11,19 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Picker } from "./-prototype-identity/Picker";
 import { REEL_LOOKS, ReelLookContext } from "./-prototype-identity/reelLook";
 import {
-  CrimsonScreen,
-  HardShadow,
-  Hairline,
-  Letters,
+  HairlineV,
+  Letterbox,
+  LightScrim,
+  MarkerBlocks,
   NightScrim,
 } from "./-prototype-identity/Variants";
 
 const VARIANTS = [
-  { name: "Letters", Component: Letters },
-  { name: "Hairline", Component: Hairline },
-  { name: "Hard Shadow", Component: HardShadow },
-  { name: "Crimson Screen", Component: CrimsonScreen },
+  { name: "Hairline", Component: HairlineV },
   { name: "Night Scrim", Component: NightScrim },
+  { name: "Light Scrim", Component: LightScrim },
+  { name: "Marker Blocks", Component: MarkerBlocks },
+  { name: "Letterbox", Component: Letterbox },
 ];
 
 export const Route = createFileRoute("/prototypes/identity")({
