@@ -419,7 +419,19 @@ const TREATMENTS: Record<string, Treatment> = {
 // looping video feeds every word on the page. Until it can play — or if
 // the file isn't there — the drawn scenes above stand in.
 const REEL_SRC = "/prototype-identity/reel.mp4";
+// Ian's still from the same footage (1280×720, 97 KB): shown until the
+// video can play, and all that plays under reduced motion.
+const REEL_STILL = "/prototype-identity/reel_still.jpg";
 let sharedVideo: HTMLVideoElement | null = null;
+let sharedStill: HTMLImageElement | null = null;
+
+function reelStill() {
+  if (!sharedStill) {
+    sharedStill = new Image();
+    sharedStill.src = REEL_STILL;
+  }
+  return sharedStill;
+}
 
 function reelVideo() {
   if (!sharedVideo) {
@@ -439,24 +451,16 @@ function reelVideo() {
 // Fill w×h with the video, cropped from the centre (like object-fit: cover).
 function drawCover(
   ctx: CanvasRenderingContext2D,
-  v: HTMLVideoElement,
+  v: HTMLVideoElement | HTMLImageElement,
   w: number,
   h: number,
 ) {
-  const scale = Math.max(w / v.videoWidth, h / v.videoHeight);
+  const vw = v instanceof HTMLVideoElement ? v.videoWidth : v.naturalWidth;
+  const vh = v instanceof HTMLVideoElement ? v.videoHeight : v.naturalHeight;
+  const scale = Math.max(w / vw, h / vh);
   const sw = w / scale;
   const sh = h / scale;
-  ctx.drawImage(
-    v,
-    (v.videoWidth - sw) / 2,
-    (v.videoHeight - sh) / 2,
-    sw,
-    sh,
-    0,
-    0,
-    w,
-    h,
-  );
+  ctx.drawImage(v, (vw - sw) / 2, (vh - sh) / 2, sw, sh, 0, 0, w, h);
 }
 
 function DreamWord({
@@ -505,14 +509,18 @@ function DreamWord({
       rctx.globalCompositeOperation = "source-over";
       rctx.clearRect(0, 0, w, h);
       const video = reelVideo();
-      if (video.readyState >= 2) drawCover(rctx, video, w, h);
+      const stillImg = reelStill();
+      const footage = video.readyState >= 2;
+      const stillReady = stillImg.complete && stillImg.naturalWidth > 0;
+      if (footage) drawCover(rctx, video, w, h);
+      else if (stillReady) drawCover(rctx, stillImg, w, h);
       else drawReel(rctx, w, h, still ? 1.5 : Math.max(0, now - start) / 1000);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.globalCompositeOperation = "source-over";
       ctx.clearRect(0, 0, w, h);
       // Real footage takes the picked look; the drawn stand-in keeps the
       // treatment it was tuned with.
-      if (video.readyState >= 2) {
+      if (footage || stillReady) {
         ctx.drawImage(reel, 0, 0, w, h);
         if (look.wash > 0) {
           ctx.fillStyle = `rgb(255 255 255 / ${look.wash * 100}%)`;
@@ -541,7 +549,8 @@ function DreamWord({
       }
       // Reduced motion: one still frame, but wait for the footage first.
       // (A video that errored, e.g. missing or undecodable, never comes.)
-      const waiting = reelVideo().readyState < 2 && !reelVideo().error;
+      const waiting =
+        !stillReady && reelVideo().readyState < 2 && !reelVideo().error;
       if (!still || waiting) raf = requestAnimationFrame(frame);
     }
     let cancelled = false;
@@ -692,6 +701,11 @@ const SHOTS: (Shot | null)[] = [
       {
         name: "Customer",
         value: "Neighborhood bakeries with a loyal morning crowd.",
+      },
+      {
+        name: "Solution",
+        value:
+          "Regulars preorder the night before, so the bakery bakes exactly what sells.",
       },
     ],
   },

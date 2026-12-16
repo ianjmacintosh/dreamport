@@ -817,7 +817,9 @@
    top for the bar, fading out by the middle. A soft shadow under each
    letter keeps edges readable where the pool thins. */
 .mk-top[data-hero="light"] {
-  background: #2a0610;
+  /* Ian's still, cropped to fill like the video (a <video poster> is
+     letterboxed instead): shown until the footage can play. */
+  background: #2a0610 url("/prototype-identity/reel_still.jpg") center / cover;
 }
 
 .mk-top[data-hero="light"]::before {
