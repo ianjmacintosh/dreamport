@@ -683,8 +683,8 @@ function SeqHead() {
 // something to show: the Product Summary Worksheet (its real field names)
 // and the real Tasks (migrations 0014, 0018). Milestones 5-7 have no
 // Worksheet or Tasks yet, so they get none. The answers are an example
-// Product, "Loaf"; its people and businesses (Dana Reyes, Early Bird
-// Bakery) are invented, not real.
+// Product, "Loaf"; its customer (Rachel Andersen, Fika Bakery) and her
+// words are Ian's.
 type Shot = {
   tasks?: { title: string; done?: boolean }[];
   fields: { name: string; value: string }[];
@@ -714,26 +714,54 @@ const SHOTS: (Shot | null)[] = [
     fields: [
       {
         name: "Customer",
-        value:
-          "Owner-bakers who open before dawn, like Dana Reyes at Early Bird Bakery.",
+        value: "Rachel Andersen, Fika Bakery",
       },
       {
         name: "Problem",
         value:
-          "“Selling out isn't my problem. Guessing is. I bake 200 loaves on a hunch every morning.” — Dana",
+          "“Every morning I'm baking all this bread and there's days where I have to throw most of it away when I close”",
       },
     ],
   },
   {
+    // Solution Matchmaking: the whole Product Summary, every field in its
+    // real order (migration 0014).
     fields: [
+      {
+        name: "Problem",
+        value:
+          "Bakeries bake on a guess, and some days most of it gets thrown away.",
+      },
+      {
+        name: "Customer",
+        value: "Owner-run neighborhood bakeries, like Fika.",
+      },
+      {
+        name: "Solution",
+        value:
+          "Regulars preorder the night before, so the bakery bakes exactly what sells.",
+      },
       {
         name: "Value Proposition",
         value:
           "Today they guess how much to bake. With Loaf, regulars order the night before.",
       },
+      {
+        name: "Unfair Advantage",
+        value: "Six years behind a bakery counter. The owners already know me.",
+      },
+      {
+        name: "Channel",
+        value: "Walk in at closing time and talk to the owner.",
+      },
       { name: "Pricing", value: "$24 a month for four loaves." },
+      {
+        name: "Costs",
+        value: "A domain, card fees, and two hours a week of my time.",
+      },
     ],
   },
+
   {
     fields: [
       {
