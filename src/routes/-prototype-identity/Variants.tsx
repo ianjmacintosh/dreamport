@@ -1,17 +1,14 @@
-// PROTOTYPE — throwaway (#300). Round 6: the footer. Marker in Crimson &
-// Sky with the Lifted dream reel (picked in round 5), and the site's own
-// signed-out footer recoloured four ways. Same markup in each; only its
-// colour tokens change, plus its column now lines up with the hero's:
-//   Crimson Bookend  the hero's crimson again at the bottom
-//   Ink              deep wine-black, sky links, a crimson top edge
-//   Sky              the accent blue as the ground
-//   Quiet            white, crimson links, ruled like the feature columns
+// PROTOTYPE — throwaway (#300). Round 7: the footer, redesigned from
+// scratch, big and bold. Marker in Crimson & Sky with the Lifted dream reel
+// above each. Four structurally different footers:
+//   Wordmark Reel  DREAMPORT edge to edge with the dream reel inside it
+//   The Index      every link a full-width row of display type
+//   Tape           two slanted bands with slogans crawling across
+//   Curtain        the page lifts to reveal a dark stage underneath
 // The reel treatments from round 5 stay in TREATMENTS for reference.
 // Shared skeleton from rounds 1-3: no eyebrows, unnumbered features, the
 // seven Dream Sequence Milestones in one edge-to-edge band.
 import { useEffect, useRef, useState, type FormEvent } from "react";
-
-import Footer from "../../components/Footer";
 
 import "./identity.css";
 
@@ -494,15 +491,127 @@ function DreamWord({
 // Marker in Crimson & Sky, no sparks. The variants differ only in how the
 // reel inside "dream" is lightened to stand out against crimson.
 
+const FOOT_LINKS = [
+  { label: "Log In", href: "#login" },
+  { label: "About", href: "#about" },
+  { label: "Contact", href: "#contact" },
+  { label: "Privacy Policy", href: "#privacy" },
+  { label: "Terms of Service", href: "#terms" },
+  { label: "Copyright", href: "#copyright" },
+];
+
+// 1. Wordmark Reel: DREAMPORT edge to edge, cropped by the page's bottom
+// edge, the dream reel playing inside its letters.
+function WordmarkFooter() {
+  return (
+    <footer className="fw">
+      <div className="fw-top">
+        <p className="fw-statement">Your creativity is the only limit.</p>
+        <nav aria-label="Footer" className="fw-links">
+          {FOOT_LINKS.map((l) => (
+            <a key={l.label} href={l.href}>
+              {l.label}
+            </a>
+          ))}
+        </nav>
+        <small className="fw-copy">© 2026 Dreamport</small>
+      </div>
+      <div className="fw-mark">
+        <DreamWord word="DREAMPORT" treatment="asIs" />
+      </div>
+    </footer>
+  );
+}
+
+// 2. The Index: the links are the design. Each one is a full-width row of
+// display type; hovering floods the row crimson.
+function IndexFooter() {
+  return (
+    <footer className="fi">
+      <nav aria-label="Footer">
+        {FOOT_LINKS.map((l) => (
+          <a key={l.label} href={l.href} className="fi-row">
+            <span>{l.label}</span>
+            <span className="fi-arrow" aria-hidden="true">
+              →
+            </span>
+          </a>
+        ))}
+      </nav>
+      <div className="fi-base">
+        <span className="fi-mark">DREAMPORT</span>
+        <span>Your creativity is the only limit.</span>
+        <small>© 2026 Dreamport</small>
+      </div>
+    </footer>
+  );
+}
+
+// 3. Tape: two slanted bands cross the footer, slogans crawling in
+// opposite directions; the links sit underneath in big type.
+const TAPE_A = "DREAM IT ✶ WRITE IT DOWN ✶ BUILD IT ✶ SELL IT ✶ ";
+const TAPE_B = "IT WAS ALL A DREAM ✶ YOUR CREATIVITY IS THE ONLY LIMIT ✶ ";
+
+function TapeFooter() {
+  return (
+    <footer className="ft">
+      <div className="ft-tapes" aria-hidden="true">
+        <div className="ft-tape ft-tape-a">
+          <div className="ft-crawl">
+            <span>{TAPE_A.repeat(4)}</span>
+            <span>{TAPE_A.repeat(4)}</span>
+          </div>
+        </div>
+        <div className="ft-tape ft-tape-b">
+          <div className="ft-crawl ft-crawl-back">
+            <span>{TAPE_B.repeat(3)}</span>
+            <span>{TAPE_B.repeat(3)}</span>
+          </div>
+        </div>
+      </div>
+      <div className="ft-inner">
+        <nav aria-label="Footer" className="ft-links">
+          {FOOT_LINKS.map((l) => (
+            <a key={l.label} href={l.href}>
+              {l.label}
+            </a>
+          ))}
+        </nav>
+        <small>© 2026 Dreamport</small>
+      </div>
+    </footer>
+  );
+}
+
+// 4. Curtain: the footer waits underneath the page, pinned to the bottom
+// of the window; scrolling to the end lifts the page off it like a
+// curtain going up on a dark stage.
+function CurtainFooter() {
+  return (
+    <footer className="fc">
+      <div className="fc-inner">
+        <p className="fc-big">Sweet dreams.</p>
+        <nav aria-label="Footer" className="fc-links">
+          {FOOT_LINKS.map((l) => (
+            <a key={l.label} href={l.href}>
+              {l.label}
+            </a>
+          ))}
+        </nav>
+        <small>© 2026 Dreamport · Your creativity is the only limit.</small>
+      </div>
+    </footer>
+  );
+}
+
+const FOOTERS = [WordmarkFooter, IndexFooter, TapeFooter, CurtainFooter];
+
 function MarkerPage({ footer }: { footer: number }) {
+  const Foot = FOOTERS[footer - 1];
   return (
     <>
       <MarkerBody treatment="lifted" />
-      {/* The site's own signed-out footer, markup untouched: each variant
-          only re-points its --color-footer-dark-* tokens (identity.css). */}
-      <div className="ftv" data-footer={footer}>
-        <Footer variant="marketing" />
-      </div>
+      <Foot />
     </>
   );
 }
@@ -534,7 +643,7 @@ function MarkerBody({ treatment }: { treatment: keyof typeof TREATMENTS }) {
   );
 }
 
-export const CrimsonBookend = () => <MarkerPage footer={1} />;
-export const Ink = () => <MarkerPage footer={2} />;
-export const Sky = () => <MarkerPage footer={3} />;
-export const Quiet = () => <MarkerPage footer={4} />;
+export const WordmarkReel = () => <MarkerPage footer={1} />;
+export const TheIndex = () => <MarkerPage footer={2} />;
+export const Tape = () => <MarkerPage footer={3} />;
+export const Curtain = () => <MarkerPage footer={4} />;

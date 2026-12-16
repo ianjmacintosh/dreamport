@@ -494,72 +494,342 @@
   }
 }
 
-/* ══ Round 6: the footer ═══════════════════════════════════════
-   The site's own Footer variant="marketing", unchanged markup. Each variant
-   re-points its five --color-footer-dark-* tokens. All four: its content
-   column matches the hero's (--w, not --page-width), it sits flush under
-   the page, and its "Dreamport" is uppercase like the bar's wordmark.
-   Contrast for text and links on each ground is noted per variant. */
+/* ══ Round 7: the footer, big and bold ══════════════════════════
+   Four footers built from scratch, each its own grid row under .idv in
+   #root. Class names avoid the suffixes the shared skeleton matches
+   (-footer, -title, -button...), and colours are set explicitly so the
+   app's Solarized heading and link colours never reach them. */
 
-.ftv {
-  --page-width: min(92vw, 64rem);
+.fw,
+.fi,
+.ft,
+.fc {
+  --ink: #2a0610;
+  --crimson: #c8102e;
+  --sky: #8fdcff;
+  font-family: var(--font-body);
 }
 
-.ftv .footer {
-  margin-top: 0;
+:is(.fw, .fi, .ft, .fc) :is(p, ul) {
+  margin: 0;
 }
 
-.ftv .footer-content {
-  padding-inline: 0;
+/* ── 1. Wordmark Reel ── */
+
+.fw {
+  overflow: hidden;
+  background: #ffffff;
+  color: var(--ink);
+  border-top: 2px solid var(--ink);
 }
 
-.ftv .footer-content--marketing > div:first-child h2 {
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+.fw-top {
+  width: min(92vw, 64rem);
+  margin-inline: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  grid-template-areas:
+    "statement links"
+    "copy links";
+  gap: var(--space-6) var(--space-10);
+  padding-block: var(--space-10) var(--space-8);
+}
+
+.fw-statement {
+  grid-area: statement;
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: clamp(2rem, 4.5vw, 3.5rem);
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.fw-links {
+  grid-area: links;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3) var(--space-6);
+  align-content: start;
+  font-weight: 800;
   font-size: var(--text-lg);
 }
 
-/* 1. Crimson Bookend: text #ffe3e8 4.9:1, links white 5.9:1. Sky only on
-   hover: as link text it's 3.9:1 on crimson, under AA. */
-.ftv[data-footer="1"] {
-  --color-footer-dark-bg: #c8102e;
-  --color-footer-dark-heading: #ffffff;
-  --color-footer-dark-text: #ffe3e8;
-  --color-footer-dark-link: #ffffff;
-  --color-footer-dark-link-hover: #8fdcff;
+.fw-links a {
+  color: var(--ink);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
 }
 
-/* 2. Ink: text #e8c9cf 12.1:1, links sky 12.2:1. */
-.ftv[data-footer="2"] {
-  --color-footer-dark-bg: #2a0610;
-  --color-footer-dark-heading: #ffffff;
-  --color-footer-dark-text: #e8c9cf;
-  --color-footer-dark-link: #8fdcff;
-  --color-footer-dark-link-hover: #ffffff;
+.fw-links a:not(.button):hover {
+  color: var(--crimson);
 }
 
-.ftv[data-footer="2"] .footer {
-  border-top: 6px solid #c8102e;
+.fw-copy {
+  grid-area: copy;
+  align-self: end;
+  font-size: var(--text-sm);
 }
 
-/* 3. Sky: text #5a1020 9.1:1, links ink 12.2:1. */
-.ftv[data-footer="3"] {
-  --color-footer-dark-bg: #8fdcff;
-  --color-footer-dark-heading: #2a0610;
-  --color-footer-dark-text: #5a1020;
-  --color-footer-dark-link: #2a0610;
-  --color-footer-dark-link-hover: #5a1020;
+/* DREAMPORT fills the width; its lower edge runs off the bottom of the
+   page. The reel shows from the start: no wipe down here. */
+.fw-mark {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 17.2vw;
+  line-height: 0.8;
+  letter-spacing: -0.05em;
+  white-space: nowrap;
+  margin-bottom: -0.12em;
+  padding-left: 1vw;
 }
 
-/* 4. Quiet: text #5c3a42 9.8:1, links crimson 5.9:1. */
-.ftv[data-footer="4"] {
-  --color-footer-dark-bg: #ffffff;
-  --color-footer-dark-heading: #2a0610;
-  --color-footer-dark-text: #5c3a42;
-  --color-footer-dark-link: #c8102e;
-  --color-footer-dark-link-hover: #2a0610;
+.fw-mark .mk-dream-text {
+  color: transparent;
+  animation: none;
 }
 
-.ftv[data-footer="4"] .footer-content {
-  border-top: 2px solid #2a0610;
+.fw-mark .mk-dream-reel {
+  clip-path: none;
+  animation: none;
+}
+
+/* ── 2. The Index ── */
+
+.fi {
+  background: #ffffff;
+  color: var(--ink);
+}
+
+.fi nav {
+  display: grid;
+  border-top: 2px solid var(--ink);
+}
+
+.fi a.fi-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  padding: var(--space-3) max(4vw, calc((100vw - 64rem) / 2));
+  border-bottom: 2px solid var(--ink);
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: clamp(2.25rem, 7vw, 6rem);
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: var(--ink);
+  text-decoration: none;
+  transition:
+    background-color 150ms ease-out,
+    color 150ms ease-out;
+}
+
+.fi a.fi-row:hover,
+.fi a.fi-row:focus-visible {
+  background: var(--crimson);
+  color: #ffffff;
+}
+
+.fi a.fi-row:focus-visible {
+  outline: none;
+}
+
+.fi-arrow {
+  transition: transform 200ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.fi a.fi-row:hover .fi-arrow {
+  transform: translateX(0.25em);
+}
+
+.fi-base {
+  width: min(92vw, 64rem);
+  margin-inline: auto;
+  display: grid;
+  grid-auto-flow: column;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-4);
+  padding-block: var(--space-6) var(--space-8);
+  font-weight: 700;
+}
+
+.fi-mark {
+  font-family: var(--font-heading);
+  letter-spacing: 0.04em;
+}
+
+/* ── 3. Tape ── */
+
+.ft {
+  overflow: hidden;
+  background: #ffffff;
+  color: var(--ink);
+  border-top: 2px solid var(--ink);
+}
+
+.ft-tapes {
+  display: grid;
+  padding-block: calc(var(--space-10) * 1.5) var(--space-8);
+}
+
+.ft-tape {
+  grid-area: 1 / 1;
+  width: 120vw;
+  margin-left: -10vw;
+  padding-block: var(--space-4);
+  overflow: hidden;
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: clamp(1.75rem, 4vw, 3.25rem);
+  line-height: 1;
+  white-space: nowrap;
+  box-shadow: 0 10px 30px rgb(42 6 16 / 25%);
+}
+
+.ft-tape-a {
+  background: var(--crimson);
+  color: #ffffff;
+  transform: rotate(-4deg);
+}
+
+.ft-tape-b {
+  background: var(--sky);
+  color: var(--ink);
+  transform: rotate(3deg);
+}
+
+.ft-crawl {
+  display: inline-grid;
+  grid-auto-flow: column;
+  animation: ft-crawl 60s linear infinite;
+}
+
+.ft-crawl-back {
+  animation-direction: reverse;
+  animation-duration: 75s;
+}
+
+@keyframes ft-crawl {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.ft-inner {
+  width: min(92vw, 64rem);
+  margin-inline: auto;
+  display: grid;
+  gap: var(--space-6);
+  padding-block: var(--space-8) var(--space-10);
+}
+
+.ft-links {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3) var(--space-6);
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: clamp(1.5rem, 3vw, 2.25rem);
+  letter-spacing: -0.02em;
+}
+
+.ft-links a {
+  color: var(--ink);
+  text-decoration-thickness: 3px;
+  text-underline-offset: 6px;
+}
+
+.ft-links a:not(.button):hover {
+  color: var(--crimson);
+}
+
+/* ── 4. Curtain ── */
+
+/* The page rides above the footer and casts a shadow as it lifts off. */
+.idv:has(+ .fc) {
+  position: relative;
+  z-index: 1;
+  box-shadow: 0 40px 80px rgb(0 0 0 / 45%);
+}
+
+.fc {
+  position: sticky;
+  bottom: 0;
+  z-index: 0;
+  min-height: min(100svh, 46rem);
+  display: grid;
+  align-items: end;
+  background:
+    radial-gradient(
+      ellipse 70% 60% at 50% 0%,
+      rgb(200 16 46 / 35%),
+      transparent 70%
+    ),
+    var(--ink);
+  color: #ffffff;
+}
+
+.fc-inner {
+  width: min(92vw, 64rem);
+  margin-inline: auto;
+  display: grid;
+  gap: var(--space-8);
+  padding-block: var(--space-10);
+}
+
+.fc-big {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: clamp(4rem, 15vw, 13rem);
+  line-height: 0.85;
+  letter-spacing: -0.05em;
+  color: var(--sky);
+}
+
+.fc-links {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3) var(--space-6);
+  font-weight: 800;
+  font-size: var(--text-xl);
+}
+
+.fc-links a {
+  color: #ffffff;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+}
+
+.fc-links a:not(.button):hover {
+  color: var(--sky);
+}
+
+.fc small {
+  color: #e8c9cf;
+}
+
+@media (max-width: 640px) {
+  .fw-top {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      "statement"
+      "links"
+      "copy";
+  }
+  .fi-base {
+    grid-auto-flow: row;
+  }
+  .ft-links,
+  .fc-links {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ft-crawl {
+    animation: none;
+  }
 }
