@@ -8,12 +8,15 @@
 // Round 9's Staircase, The Road and Reel Counter are in commit a2945a4.
 
 import {
+  useContext,
   useEffect,
   useRef,
   useState,
   type FormEvent,
   type ReactNode,
 } from "react";
+
+import { ReelLookContext } from "./reelLook";
 
 import "./identity.css";
 
@@ -407,8 +410,8 @@ const TREATMENTS: Record<string, Treatment> = {
   },
 };
 
-// The footage: a saved Pexels clip (video 29859376), served from
-// public/prototype-identity/ and kept out of git (23 MB). One muted,
+// The footage: Ian's own clip (1280×720, 10 s, 6.2 MB), served from
+// public/prototype-identity/reel.mp4 and kept out of git. One muted,
 // looping video feeds every word on the page. Until it can play — or if
 // the file isn't there — the drawn scenes above stand in.
 const REEL_SRC = "/prototype-identity/reel.mp4";
@@ -459,6 +462,7 @@ function DreamWord({
   word: string;
   treatment: keyof typeof TREATMENTS;
 }) {
+  const look = useContext(ReelLookContext);
   const spanRef = useRef<HTMLSpanElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
@@ -499,7 +503,15 @@ function DreamWord({
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.globalCompositeOperation = "source-over";
       ctx.clearRect(0, 0, w, h);
-      paint(ctx, reel, w, h);
+      // Real footage takes the picked look; the drawn stand-in keeps the
+      // treatment it was tuned with.
+      if (video.readyState >= 2) {
+        ctx.drawImage(reel, 0, 0, w, h);
+        if (look.wash > 0) {
+          ctx.fillStyle = `rgb(255 255 255 / ${look.wash * 100}%)`;
+          ctx.fillRect(0, 0, w, h);
+        }
+      } else paint(ctx, reel, w, h);
       // Keep only what falls inside the word's own letters.
       ctx.globalCompositeOperation = "destination-in";
       ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
@@ -524,11 +536,16 @@ function DreamWord({
       cancelled = true;
       cancelAnimationFrame(raf);
     };
-  }, [word, treatment]);
+  }, [word, treatment, look]);
   return (
     <span ref={spanRef} className="mk-dream">
       <span className="mk-dream-text">{word}</span>
-      <canvas ref={canvasRef} className="mk-dream-reel" aria-hidden="true" />
+      <canvas
+        ref={canvasRef}
+        className="mk-dream-reel"
+        aria-hidden="true"
+        style={{ filter: look.filter }}
+      />
     </span>
   );
 }
