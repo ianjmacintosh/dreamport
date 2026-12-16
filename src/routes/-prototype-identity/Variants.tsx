@@ -683,7 +683,8 @@ function SeqHead() {
 // something to show: the Product Summary Worksheet (its real field names)
 // and the real Tasks (migrations 0014, 0018). Milestones 5-7 have no
 // Worksheet or Tasks yet, so they get none. The answers are an example
-// Product, "Loaf".
+// Product, "Loaf"; its people and businesses (Dana Reyes, Early Bird
+// Bakery) are invented, not real.
 type Shot = {
   tasks?: { title: string; done?: boolean }[];
   fields: { name: string; value: string }[];
@@ -697,10 +698,6 @@ const SHOTS: (Shot | null)[] = [
         name: "Problem",
         value:
           "Good bread sells out by 9am, and the bakery throws away what's left by 5.",
-      },
-      {
-        name: "Customer",
-        value: "Neighborhood bakeries with a loyal morning crowd.",
       },
       {
         name: "Solution",
@@ -718,7 +715,12 @@ const SHOTS: (Shot | null)[] = [
       {
         name: "Customer",
         value:
-          "Two-person bakeries. The owner bakes at 4am and can't answer the phone.",
+          "Owner-bakers who open before dawn, like Dana Reyes at Early Bird Bakery.",
+      },
+      {
+        name: "Problem",
+        value:
+          "“Selling out isn't my problem. Guessing is. I bake 200 loaves on a hunch every morning.” — Dana",
       },
     ],
   },
