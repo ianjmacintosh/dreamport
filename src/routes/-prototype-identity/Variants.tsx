@@ -679,19 +679,30 @@ function SeqHead() {
   );
 }
 
-// Mini mockups of the real product, only on the Milestones that have
-// something to show: the Product Summary Worksheet (its real field names)
-// and the real Tasks (migrations 0014, 0018). Milestones 5-7 have no
-// Worksheet or Tasks yet, so they get none. The answers are an example
-// Product, "Loaf"; its customer (Rachel Andersen, Fika Bakery) and her
-// words are Ian's.
-type Shot = {
-  tasks?: { title: string; done?: boolean }[];
-  fields: { name: string; value: string }[];
+// Mini mockups, one per Milestone. 1-3 are Dreamport itself: the real
+// Product Summary Worksheet (its real field names) and the real Tasks
+// (migrations 0014, 0018). 4-7 aren't Dreamport screens: they show the
+// founder's own product at that stage (its prototype, its analytics, its
+// survey, its revenue), so they don't claim Dreamport features that don't
+// exist. All of it is the example Product "Loaf"; its customer (Rachel
+// Andersen, Fika Bakery) and her words are Ian's.
+type Field = { name: string; value: string };
+type Shot =
+  | {
+      kind: "worksheet";
+      tasks?: { title: string; done?: boolean }[];
+      fields: Field[];
+    }
+  | { kind: "app" | "analytics" | "survey" | "revenue" };
+
+const PROBLEM: Field = {
+  name: "Problem",
+  value: "Bakeries bake on a guess, and some days most of it gets thrown away.",
 };
 
-const SHOTS: (Shot | null)[] = [
+const SHOTS: Shot[] = [
   {
+    kind: "worksheet",
     tasks: [{ title: "Complete the Product Summary" }],
     fields: [
       {
@@ -707,15 +718,13 @@ const SHOTS: (Shot | null)[] = [
     ],
   },
   {
+    kind: "worksheet",
     tasks: [
       { title: "Complete the Product Summary", done: true },
       { title: "Talk to 5 potential customers" },
     ],
     fields: [
-      {
-        name: "Customer",
-        value: "Rachel Andersen, Fika Bakery",
-      },
+      { name: "Customer", value: "Rachel Andersen, Fika Bakery" },
       {
         name: "Problem",
         value:
@@ -724,53 +733,9 @@ const SHOTS: (Shot | null)[] = [
     ],
   },
   {
-    // Solution Matchmaking: the whole Product Summary, every field in its
-    // real order (migration 0014).
+    kind: "worksheet",
     fields: [
-      {
-        name: "Problem",
-        value:
-          "Bakeries bake on a guess, and some days most of it gets thrown away.",
-      },
-      {
-        name: "Customer",
-        value: "Owner-run neighborhood bakeries, like Fika.",
-      },
-      {
-        name: "Solution",
-        value:
-          "Regulars preorder the night before, so the bakery bakes exactly what sells.",
-      },
-      {
-        name: "Value Proposition",
-        value:
-          "Today they guess how much to bake. With Loaf, regulars order the night before.",
-      },
-      {
-        name: "Unfair Advantage",
-        value: "Six years behind a bakery counter. The owners already know me.",
-      },
-      {
-        name: "Channel",
-        value: "Walk in at closing time and talk to the owner.",
-      },
-      { name: "Pricing", value: "$24 a month for four loaves." },
-      {
-        name: "Costs",
-        value: "A domain, card fees, and two hours a week of my time.",
-      },
-    ],
-  },
-
-  {
-    // Make It Real: the same Product Summary (it's one Worksheet across
-    // Milestones 1-4), so the same answers, cut to four fields.
-    fields: [
-      {
-        name: "Problem",
-        value:
-          "Bakeries bake on a guess, and some days most of it gets thrown away.",
-      },
+      PROBLEM,
       {
         name: "Value Proposition",
         value:
@@ -786,40 +751,199 @@ const SHOTS: (Shot | null)[] = [
       },
     ],
   },
-
-  null,
-  null,
-  null,
+  { kind: "app" },
+  { kind: "analytics" },
+  { kind: "survey" },
+  { kind: "revenue" },
 ];
 
+const CHROME: Record<Shot["kind"], { title: string; label: string }> = {
+  worksheet: {
+    title: "Loaf › Product Summary",
+    label: "Example Product Summary in Dreamport",
+  },
+  app: {
+    title: "loaf.app/fika",
+    label: "Example first version of the Loaf app: a preorder page",
+  },
+  analytics: {
+    title: "Loaf · Analytics",
+    label:
+      "Example analytics for Loaf: 37 paying customers, 91% of orders placed without help, weekly orders rising from 41 to 112 over eight weeks",
+  },
+  survey: {
+    title: "Loaf · Survey results",
+    label:
+      "Example survey results for Loaf: 46% would be very disappointed without it, 38% somewhat, 16% not disappointed, from 52 responses",
+  },
+  revenue: {
+    title: "Loaf · Revenue",
+    label:
+      "Example revenue summary for Loaf: $3,912 a month from 163 subscribers, broken down by channel",
+  },
+};
+
+// 8 weeks of orders, rising: Observe & Refine's small paying group.
+const WEEKLY_ORDERS = [41, 48, 52, 61, 70, 84, 97, 112];
+
+const SURVEY = [
+  { answer: "Very disappointed", pct: 46 },
+  { answer: "Somewhat disappointed", pct: 38 },
+  { answer: "Not disappointed", pct: 16 },
+];
+
+// 163 subscribers at $24 = $3,912 a month.
+const CHANNELS = [
+  { channel: "Walk-ins", subs: 78, cost: "$4", kept: "88%" },
+  { channel: "Bakery referrals", subs: 55, cost: "$0", kept: "91%" },
+  { channel: "Instagram ads", subs: 30, cost: "$31", kept: "62%" },
+];
+
+function ShotBody({ shot }: { shot: Shot }) {
+  switch (shot.kind) {
+    case "worksheet":
+      return (
+        <>
+          {shot.tasks && (
+            <ul className="dm-tasks">
+              {shot.tasks.map((t) => (
+                <li key={t.title} data-done={t.done || undefined}>
+                  <span className="dm-check" aria-hidden="true">
+                    {t.done ? "✓" : ""}
+                  </span>
+                  {t.title}
+                </li>
+              ))}
+            </ul>
+          )}
+          {shot.fields.map((f) => (
+            <div key={f.name} className="dm-field">
+              <span className="dm-key">{f.name}</span>
+              <p className="dm-val">{f.value}</p>
+            </div>
+          ))}
+        </>
+      );
+    case "app":
+      // Deliberately plain, Bootstrap-ish: the smallest thing that takes
+      // a real payment.
+      return (
+        <div className="dm-app" aria-hidden="true">
+          <div className="dm-app-nav">
+            <strong>Loaf</strong>
+            <span>Fika Bakery</span>
+          </div>
+          <div className="dm-app-card">
+            <p className="dm-app-h">Order for tomorrow</p>
+            <div className="dm-app-row">
+              <span>Country sourdough</span>
+              <span className="dm-app-qty">2</span>
+            </div>
+            <div className="dm-app-row">
+              <span>Cardamom bun</span>
+              <span className="dm-app-qty">4</span>
+            </div>
+            <div className="dm-app-row">
+              <span>Pickup</span>
+              <span className="dm-app-qty">7–9am</span>
+            </div>
+            <span className="dm-app-btn">Subscribe · $24/month</span>
+          </div>
+        </div>
+      );
+    case "analytics":
+      return (
+        <div className="dm-an" aria-hidden="true">
+          <div className="dm-tiles">
+            <div>
+              <span className="dm-big">37</span>
+              <span>paying customers</span>
+            </div>
+            <div>
+              <span className="dm-big">91%</span>
+              <span>orders placed without help</span>
+            </div>
+          </div>
+          <p className="dm-chart-title">Orders per week</p>
+          <div className="dm-bars">
+            {WEEKLY_ORDERS.map((n, i) => (
+              <span
+                key={i}
+                style={{ height: `${(n / 112) * 100}%` }}
+                data-last={i === WEEKLY_ORDERS.length - 1 || undefined}
+              >
+                {i === WEEKLY_ORDERS.length - 1 && <em>{n}</em>}
+              </span>
+            ))}
+          </div>
+          <div className="dm-axis">
+            <span>8 weeks ago</span>
+            <span>This week</span>
+          </div>
+        </div>
+      );
+    case "survey":
+      return (
+        <div className="dm-sv" aria-hidden="true">
+          <p className="dm-chart-title">
+            How would you feel if you could no longer use Loaf?
+          </p>
+          {SURVEY.map((r) => (
+            <div key={r.answer} className="dm-sv-row">
+              <span>{r.answer}</span>
+              <span className="dm-sv-track">
+                <span style={{ width: `${r.pct}%` }} />
+              </span>
+              <strong>{r.pct}%</strong>
+            </div>
+          ))}
+          <p className="dm-note">52 responses</p>
+        </div>
+      );
+    case "revenue":
+      return (
+        <div className="dm-rev" aria-hidden="true">
+          <div>
+            <span className="dm-big">$3,912</span>
+            <span>a month · 163 subscribers</span>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Channel</th>
+                <th>New</th>
+                <th>Cost each</th>
+                <th>Kept 3 mo</th>
+              </tr>
+            </thead>
+            <tbody>
+              {CHANNELS.map((c) => (
+                <tr key={c.channel}>
+                  <td>{c.channel}</td>
+                  <td>{c.subs}</td>
+                  <td>{c.cost}</td>
+                  <td>{c.kept}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      );
+  }
+}
+
 function MiniShot({ shot }: { shot: Shot }) {
+  const chrome = CHROME[shot.kind];
   return (
-    <figure className="dm" aria-label="Example Product Summary in Dreamport">
+    <figure className="dm" data-kind={shot.kind} aria-label={chrome.label}>
       <div className="dm-chrome" aria-hidden="true">
         <span />
         <span />
         <span />
       </div>
       <div className="dm-body">
-        <p className="dm-crumb">Loaf › Product Summary</p>
-        {shot.tasks && (
-          <ul className="dm-tasks">
-            {shot.tasks.map((t) => (
-              <li key={t.title} data-done={t.done || undefined}>
-                <span className="dm-check" aria-hidden="true">
-                  {t.done ? "✓" : ""}
-                </span>
-                {t.title}
-              </li>
-            ))}
-          </ul>
-        )}
-        {shot.fields.map((f) => (
-          <div key={f.name} className="dm-field">
-            <span className="dm-key">{f.name}</span>
-            <p className="dm-val">{f.value}</p>
-          </div>
-        ))}
+        <p className="dm-crumb">{chrome.title}</p>
+        <ShotBody shot={shot} />
       </div>
     </figure>
   );
