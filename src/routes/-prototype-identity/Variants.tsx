@@ -763,10 +763,22 @@ const SHOTS: (Shot | null)[] = [
   },
 
   {
+    // Make It Real: the same Product Summary (it's one Worksheet across
+    // Milestones 1-4), so the same answers, cut to four fields.
     fields: [
       {
-        name: "Solution",
-        value: "A weekly preorder link and a pickup list printed each morning.",
+        name: "Problem",
+        value:
+          "Bakeries bake on a guess, and some days most of it gets thrown away.",
+      },
+      {
+        name: "Value Proposition",
+        value:
+          "Today they guess how much to bake. With Loaf, regulars order the night before.",
+      },
+      {
+        name: "Unfair Advantage",
+        value: "Six years behind a bakery counter. The owners already know me.",
       },
       {
         name: "Costs",
@@ -774,6 +786,7 @@ const SHOTS: (Shot | null)[] = [
       },
     ],
   },
+
   null,
   null,
   null,
