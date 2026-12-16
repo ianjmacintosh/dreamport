@@ -756,7 +756,7 @@ const CHROME: Record<Shot["kind"], { title: string; label: string }> = {
   app: {
     title: "loaf.app/dashboard",
     label:
-      "Example first version of Loaf: Fika Bakery's dashboard for tomorrow, 38 orders, $377 in sales, $37.70 to Loaf, $339.30 to the bakery",
+      "Example first version of Loaf: Fika Bakery's dashboard for tomorrow, 24 loaves at $30 delivered, $720 in sales, $360 to the bakery and $360 to Loaf and delivery",
   },
   analytics: {
     title: "Loaf · Analytics",
@@ -771,16 +771,18 @@ const CHROME: Record<Shot["kind"], { title: string; label: string }> = {
   revenue: {
     title: "Loaf · Revenue",
     label:
-      "Example revenue summary for Loaf: September to November, fees from bakers rose from $2,180 to $3,912 against driver costs of $1,560 to $2,140, for a November profit of $1,772",
+      "Example revenue summary for Loaf: in November, 2,000 loaves at $15 each is $30,000, minus $8,000 for 100 driver shifts and $2,340 in card fees, for $19,660 profit, up from $7,864 in September",
   },
 };
 
-// Frame 4: Fika's orders for tomorrow. $377.00 in sales; Loaf keeps 10%
-// ($37.70), Fika keeps $339.30.
+// The model: a loaf is $30 delivered. Half goes to the baker (their store
+// price), half to Loaf, which pays the driver ($80 a morning shift, about
+// 20 doorsteps, so about $4 a loaf) and the card fees (2.9% + 30¢ = $1.17).
+// Frame 4: Fika's loaves for tomorrow, 24 × $30 = $720, half each.
 const BAKE_LIST = [
-  { item: "Country sourdough", qty: 24, total: "$132.00" },
-  { item: "Cardamom bun", qty: 52, total: "$182.00" },
-  { item: "Seeded rye", qty: 9, total: "$63.00" },
+  { item: "Country sourdough", qty: 14, total: "$420" },
+  { item: "Seeded rye", qty: 6, total: "$180" },
+  { item: "Olive loaf", qty: 4, total: "$120" },
 ];
 
 // Frame 5: 8 weeks of preorders, rising, split by bakery (bottom to top,
@@ -811,12 +813,12 @@ const SURVEY = [
   { answer: "Not disappointed", pct: 15 },
 ];
 
-// Loaf's last three months: its 10% of preorders (from 41 bakeries by
-// November) against what it pays its delivery drivers.
-const MONTHS = [
-  { month: "Sep", fees: "$2,180", drivers: "−$1,560", net: "$620" },
-  { month: "Oct", fees: "$3,040", drivers: "−$1,890", net: "$1,150" },
-  { month: "Nov", fees: "$3,912", drivers: "−$2,140", net: "$1,772" },
+// Frame 7: November, worked the same way. 2,000 loaves on 100 driver
+// shifts. September (800 loaves, 40 shifts) made $7,864.
+const NOVEMBER = [
+  { line: "2,000 loaves × $15", amount: "$30,000" },
+  { line: "Drivers: 100 shifts × $80", amount: "−$8,000" },
+  { line: "Card fees: 2,000 × $1.17", amount: "−$2,340" },
 ];
 
 const RACHEL_QUOTE =
@@ -1060,16 +1062,16 @@ function ShotBody({ shot }: { shot: Shot }) {
           </div>
           <div className="dm-app-stats">
             <div>
-              <span>Orders</span>
-              <strong>38</strong>
+              <span>Loaves</span>
+              <strong>24</strong>
             </div>
             <div>
-              <span>You'll earn</span>
-              <strong>$339.30</strong>
+              <span>You earn</span>
+              <strong>$360</strong>
             </div>
             <div>
-              <span>Loaf fee</span>
-              <strong>$37.70</strong>
+              <span>Loaf + delivery</span>
+              <strong>$360</strong>
             </div>
           </div>
           <div className="dm-app-card">
@@ -1083,8 +1085,8 @@ function ShotBody({ shot }: { shot: Shot }) {
               </div>
             ))}
             <div className="dm-app-row dm-app-sum">
-              <span>Sales</span>
-              <span>$377.00</span>
+              <span>Sales at $30 delivered</span>
+              <span>$720</span>
             </div>
             <span className="dm-app-btn">Print bake list</span>
           </div>
@@ -1161,29 +1163,25 @@ function ShotBody({ shot }: { shot: Shot }) {
       return (
         <div className="dm-rev" aria-hidden="true">
           <div>
-            <span className="dm-big">$1,772</span>
-            <span>profit in November · 41 bakeries</span>
+            <span className="dm-big">$19,660</span>
+            <span>profit in November · up from $7,864 in September</span>
           </div>
           <table>
-            <thead>
-              <tr>
-                <th>Month</th>
-                <th>From bakers</th>
-                <th>Drivers</th>
-                <th>Profit</th>
-              </tr>
-            </thead>
             <tbody>
-              {MONTHS.map((m) => (
-                <tr key={m.month}>
-                  <td>{m.month}</td>
-                  <td>{m.fees}</td>
-                  <td>{m.drivers}</td>
-                  <td>
-                    <strong>{m.net}</strong>
-                  </td>
+              {NOVEMBER.map((r) => (
+                <tr key={r.line}>
+                  <td>{r.line}</td>
+                  <td>{r.amount}</td>
                 </tr>
               ))}
+              <tr>
+                <td>
+                  <strong>Profit</strong>
+                </td>
+                <td>
+                  <strong>$19,660</strong>
+                </td>
+              </tr>
             </tbody>
           </table>
         </div>
