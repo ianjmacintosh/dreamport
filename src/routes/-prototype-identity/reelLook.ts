@@ -19,4 +19,4 @@ export const REEL_LOOKS: ReelLook[] = [
   },
 ];
 
-export const ReelLookContext = createContext<ReelLook>(REEL_LOOKS[3]);
+export const ReelLookContext = createContext<ReelLook>(REEL_LOOKS[2]);

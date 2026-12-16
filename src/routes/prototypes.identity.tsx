@@ -31,8 +31,9 @@ export const Route = createFileRoute("/prototypes/identity")({
     const v = Number(s.v);
     const reel = Number(s.reel);
     return {
-      v: v >= 1 && v <= VARIANTS.length ? v : 1,
-      reel: reel >= 1 && reel <= REEL_LOOKS.length ? reel : 4,
+      // Defaults are the picks: Light Scrim (3) and Punchy (3).
+      v: v >= 1 && v <= VARIANTS.length ? v : 3,
+      reel: reel >= 1 && reel <= REEL_LOOKS.length ? reel : 3,
     };
   },
   component: IdentityPrototype,
