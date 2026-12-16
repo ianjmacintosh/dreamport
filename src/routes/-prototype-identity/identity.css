@@ -537,67 +537,6 @@
   line-height: 1.05;
 }
 
-/* ── 1. Staircase ── */
-
-.ds-stairs-list {
-  margin-inline: calc(50% - 50vw);
-  margin-top: var(--space-8);
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  align-items: end;
-}
-
-.ds-stairs-list li {
-  --rise: calc(var(--i) * 3.25rem);
-  display: grid;
-  align-content: start;
-  gap: var(--space-2);
-  min-height: calc(15rem + var(--rise));
-  padding: var(--space-5) var(--space-4);
-  background: var(--step);
-}
-
-/* Blush to crimson to ink. Ink type on the light three (10.2:1 or more),
-   white on the dark four (5.9:1 or more); the switch lands on Make It
-   Real, where the idea becomes a product. */
-.ds-stairs-list li:nth-child(1) {
-  --step: #fff0f2;
-}
-.ds-stairs-list li:nth-child(2) {
-  --step: #ffd3db;
-}
-.ds-stairs-list li:nth-child(3) {
-  --step: #ffa8b7;
-}
-.ds-stairs-list li:nth-child(4) {
-  --step: #c8102e;
-}
-.ds-stairs-list li:nth-child(5) {
-  --step: #a00c25;
-}
-.ds-stairs-list li:nth-child(6) {
-  --step: #6e0a1b;
-}
-.ds-stairs-list li:nth-child(7) {
-  --step: #2a0610;
-}
-
-.ds-stairs-list li:nth-child(n + 4) {
-  color: #ffffff;
-}
-
-.ds-stairs-num {
-  font-family: var(--font-heading);
-  font-weight: 700;
-  font-size: clamp(3rem, 6vw, 5rem);
-  line-height: 0.9;
-  letter-spacing: -0.05em;
-}
-
-.ds-stairs-list h3 {
-  font-size: var(--text-xl);
-}
-
 /* ── 2. Big Numerals ── */
 
 .ds-big-list {
@@ -606,7 +545,7 @@
   border-top: 2px solid var(--ink);
 }
 
-.ds-big-list li {
+.ds-big-list > li {
   display: grid;
   grid-template-columns: minmax(6rem, 14rem) minmax(0, 1fr);
   align-items: center;
@@ -634,185 +573,183 @@
   font-size: var(--text-xl);
 }
 
-/* ── 3. The Road ── */
+/* ── Round 10: mini product mockups in Big Numerals ── */
 
-.ds-road-list {
-  --gutter: max(4vw, calc((100vw - 64rem) / 2));
-  position: relative;
-  margin-inline: calc(50% - 50vw);
-  margin-top: var(--space-8);
-  padding-inline: var(--gutter);
+/* Rows with a mockup get a third column; the others keep the text
+   column wide. */
+.ds-big-list > li[data-shot] {
+  grid-template-columns: minmax(6rem, 14rem) minmax(0, 1fr) minmax(0, 22rem);
+}
+
+.ds-big-text p {
+  max-width: 34rem;
+}
+
+/* The mockup: a small window onto the product, in the new palette. */
+.dm {
+  margin: 0;
+  background: #ffffff;
+  border: 2px solid var(--ink);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--ink);
+}
+
+.dm-chrome {
   display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
-  grid-template-rows: auto 5rem auto;
-  column-gap: var(--space-4);
+  grid-auto-flow: column;
+  justify-content: start;
+  gap: 5px;
+  padding: 7px 9px;
+  background: var(--ink);
 }
 
-/* The road itself, edge to edge through the middle row. */
-.ds-road-list::before {
-  content: "";
-  grid-row: 2;
-  grid-column: 1 / -1;
-  align-self: center;
-  height: 1.25rem;
-  margin-inline: calc(var(--gutter) * -1);
-  background: var(--sky);
-  transform-origin: left;
+.dm-chrome span {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 35%);
 }
 
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .ds-road-list::before {
-      animation: ds-road linear both;
-      animation-timeline: view();
-      animation-range: entry 10% cover 45%;
-    }
-  }
-}
-
-@keyframes ds-road {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
-}
-
-.ds-road-list li {
-  position: relative;
-  display: grid;
-  align-content: end;
-  gap: var(--space-2);
-  grid-column: calc(var(--i) + 1) / span 2;
-  grid-row: 1;
-  padding-bottom: var(--space-4);
-}
-
-.ds-road-list li:nth-child(even) {
-  grid-row: 3;
-  align-content: start;
-  padding-bottom: 0;
-  padding-top: var(--space-4);
-}
-
-/* Odd stops sit above the road, even ones below; a crimson post joins
-   each one to it. */
-.ds-road-list li::after {
-  content: "";
-  position: absolute;
-  left: 1.25rem;
-  width: 4px;
-  height: 2.5rem;
+.dm-chrome span:first-child {
   background: var(--crimson);
-  top: 100%;
 }
 
-.ds-road-list li:nth-child(even)::after {
-  top: auto;
-  bottom: 100%;
+.dm-body {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.75rem 0.9rem 0.9rem;
 }
 
-.ds-road-num {
+.ds .dm-crumb {
+  margin: 0;
+  font-weight: 700;
+  font-size: 0.75rem;
+  color: #6b3a46;
+}
+
+.dm-tasks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+  font-weight: 700;
+}
+
+.dm-tasks li {
+  display: grid;
+  grid-template-columns: 1rem 1fr;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.dm-tasks li[data-done] {
+  color: #6b3a46;
+  text-decoration: line-through;
+}
+
+.dm-check {
   display: grid;
   place-items: center;
-  width: 2.75rem;
-  height: 2.75rem;
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid var(--ink);
+  font-size: 0.7rem;
+  line-height: 1;
+}
+
+.dm-tasks li[data-done] .dm-check {
   background: var(--crimson);
+  border-color: var(--crimson);
   color: #ffffff;
+}
+
+.dm-field {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.dm-key {
   font-family: var(--font-heading);
   font-weight: 700;
-  font-size: var(--text-xl);
+  font-size: 0.8125rem;
 }
 
-.ds-road-list h3 {
-  font-size: clamp(1.5rem, 2.6vw, 2.25rem);
+.ds .dm-val {
+  margin: 0;
+  font-size: inherit;
+  padding: 0.4rem 0.55rem;
+  background: var(--blush);
+  border-bottom: 2px solid var(--crimson);
 }
 
-.ds-road-list p {
-  max-width: 18rem;
+/* Side Card: flat, in its column. (The default above.) */
+
+/* Tilted: the card lifts off the page and overlaps the rules, alternating
+   lean, a hard ink shadow. */
+.ds-big[data-look="tilt"] .dm {
+  transform: rotate(2.5deg);
+  box-shadow: 10px 10px 0 var(--ink);
+  margin-right: var(--space-4);
+  position: relative;
+  z-index: 1;
 }
 
-/* ── 4. Reel Counter ── */
-
-.ds-counter-body {
-  margin-top: var(--space-6);
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
-  gap: var(--space-8);
+.ds-big[data-look="tilt"] li:nth-child(even) .dm {
+  transform: rotate(-2deg);
+  box-shadow: -10px 10px 0 var(--ink);
 }
 
-.ds-counter-stick {
-  position: sticky;
-  top: 10vh;
-  align-self: start;
-  font-family: var(--font-heading);
-  font-weight: 700;
-  font-size: clamp(14rem, 34vw, 30rem);
-  line-height: 0.85;
-  letter-spacing: -0.06em;
+/* Edge Bleed: a wider window that runs off the right edge of the screen,
+   cropped by it. */
+.ds-big[data-look="bleed"] .ds-big-list > li {
+  grid-template-columns: minmax(6rem, 10rem) minmax(0, 1fr);
 }
 
-/* Each new number wipes in quickly; no waiting like the hero. */
-.ds-counter-stick .mk-dream-text {
-  color: var(--crimson);
-  animation-delay: 300ms;
+.ds-big[data-look="bleed"] .ds-big-list > li[data-shot] {
+  grid-template-columns: minmax(6rem, 10rem) minmax(20rem, 1fr) minmax(0, 1fr);
 }
 
-.ds-counter-stick .mk-dream-reel {
-  animation-duration: 450ms;
-  animation-delay: 0ms;
+.ds-big[data-look="bleed"] .dm {
+  width: 34rem;
+  margin-right: calc(50% - 50vw);
+  border-right: 0;
+  font-size: 0.9375rem;
+  box-shadow: 0 24px 50px rgb(42 6 16 / 18%);
 }
 
-.ds-counter-list {
-  display: grid;
-  padding-block: 10vh 30vh;
-}
-
-.ds-counter-list li {
-  display: grid;
-  align-content: center;
-  gap: var(--space-3);
-  min-height: 55vh;
-  border-top: 2px solid var(--ink);
-  padding-top: var(--space-4);
-}
-
-.ds-counter-num {
-  display: none;
-  font-family: var(--font-heading);
-  font-weight: 700;
-  font-size: 4.5rem;
-  line-height: 0.9;
-  color: var(--crimson);
-}
-
-.ds-counter-list h3 {
-  font-size: clamp(2.25rem, 4.5vw, 3.75rem);
-  letter-spacing: -0.035em;
-  transition: color 200ms ease-out;
-}
-
-.ds-counter-list li[data-active] h3 {
-  color: var(--crimson);
-}
-
-.ds-counter-list p {
-  font-size: var(--text-xl);
+.ds-big[data-look="bleed"] .ds-big-list {
+  overflow-x: clip;
+  margin-right: calc(50% - 50vw);
+  padding-right: calc(50vw - 50%);
 }
 
 /* ── Phones ── */
 
-@media (max-width: 640px) {
-  .ds-stairs-list {
-    grid-template-columns: 1fr;
+@media (max-width: 900px) {
+  /* The mockup drops under the text, full width of the text column. */
+  .ds-big-list > li[data-shot],
+  .ds-big[data-look="bleed"] .ds-big-list > li[data-shot] {
+    grid-template-columns: minmax(6rem, 14rem) minmax(0, 1fr);
   }
-  .ds-stairs-list li {
-    min-height: 0;
-    margin-left: calc(var(--i) * 0.6rem);
+  .ds-big-list .dm,
+  .ds-big[data-look="bleed"] .dm {
+    grid-column: 2;
+    width: auto;
+    margin: 0 0 var(--space-2);
+    border-right: 2px solid var(--ink);
   }
+  .ds-big[data-look="bleed"] .ds-big-list {
+    margin-right: 0;
+    padding-right: 0;
+  }
+}
 
-  .ds-big-list li {
+@media (max-width: 640px) {
+  .ds-big-list > li,
+  .ds-big-list > li[data-shot],
+  .ds-big[data-look="bleed"] .ds-big-list > li[data-shot] {
     grid-template-columns: 4.5rem minmax(0, 1fr);
     gap: var(--space-3);
   }
@@ -822,47 +759,11 @@
   .ds-big-list h3 {
     font-size: 1.75rem;
   }
-
-  /* The road turns and runs down the left edge. */
-  .ds-road-list {
-    grid-template-columns: 1.25rem minmax(0, 1fr);
-    grid-template-rows: none;
-    column-gap: var(--space-5);
-    row-gap: var(--space-8);
+  .ds-big[data-look="tilt"] .dm {
+    margin-block: 0 var(--space-4);
+    box-shadow: 6px 6px 0 var(--ink);
   }
-  .ds-road-list::before {
-    grid-row: 1 / span 7;
-    grid-column: 1;
-    height: auto;
-    margin-inline: 0;
-    align-self: stretch;
-    animation: none;
-  }
-  .ds-road-list li,
-  .ds-road-list li:nth-child(even) {
-    grid-column: 2;
-    grid-row: auto;
-    padding: 0;
-    align-content: start;
-  }
-  .ds-road-list li::after {
-    display: none;
-  }
-
-  .ds-counter-body {
-    grid-template-columns: 1fr;
-  }
-  .ds-counter-stick {
-    display: none;
-  }
-  .ds-counter-list {
-    padding-block: 0;
-  }
-  .ds-counter-list li {
-    min-height: 0;
-    padding-block: var(--space-5);
-  }
-  .ds-counter-num {
-    display: block;
+  .ds-big[data-look="tilt"] li:nth-child(even) .dm {
+    box-shadow: -6px 6px 0 var(--ink);
   }
 }

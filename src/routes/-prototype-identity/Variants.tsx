@@ -1,16 +1,16 @@
-// PROTOTYPE — throwaway (#300). Round 9: Dream Sequence. Marker in Crimson
-// & Sky with the Lifted dream reel, and the Wordmark Reel footer on Ink
-// (both picked). Four ways to show all seven Milestones at once:
-//   Staircase     seven blocks climbing, blush to crimson to ink
-//   Big Numerals  one row each, a huge crimson numeral beside the name
-//   The Road      stops above and below a sky-blue road across the window
-//   Reel Counter  a giant reel-filled numeral counts as you scroll
+// PROTOTYPE — throwaway (#300). Round 10: Big Numerals (picked in round
+// 9) with each Milestone's "done when" line and, on the four Milestones
+// that have real product, a mini mockup of it. Three ways to place the
+// mockup in the row:
+//   Side Card   a flat card in a third column
+//   Tilted      the card rotated and lifted off the page, overlapping the rules
+//   Edge Bleed  a wider window that runs off the right edge of the screen
+// Round 9's Staircase, The Road and Reel Counter are in commit a2945a4.
 
 import {
   useEffect,
   useRef,
   useState,
-  type CSSProperties,
   type FormEvent,
   type ReactNode,
 } from "react";
@@ -35,29 +35,51 @@ const FEATURES = [
 ];
 
 // Dream Sequence's real Milestones and outcome lines (migrations 0007, 0010).
+// Names, outcomes and "done when" lines are the product's own copy, verbatim
+// (migrations 0010, 0015, 0016).
 const MILESTONES = [
   {
     name: "Rough One-Pager",
     outcome: "Make a one-page summary of your understanding",
+    doneWhen:
+      "Someone else can read it, say it in their own words, and you agree.",
   },
   {
     name: "Real Talk",
     outcome: "Learn from future customers by hearing their perspective",
+    doneWhen:
+      "The Product Summary matches the reality your audience consistently describes.",
   },
   {
     name: "Solution Matchmaking",
     outcome: "Show a prototype and find its value",
+    doneWhen:
+      "Your Product Summary focuses on the features that your audience wants and includes a price your audience is interested in paying.",
   },
-  { name: "Make It Real", outcome: "Build the essential core of your product" },
+  {
+    name: "Make It Real",
+    outcome: "Build the essential core of your product",
+    doneWhen:
+      "Your audience can pay for the solution your Product Summary shows they want.",
+  },
   {
     name: "Observe & Refine",
     outcome: "Hone your product to meet real user needs",
+    doneWhen:
+      "Your customers can independently use your product to solve their problem and are happy to keep paying.",
   },
   {
     name: "Open Enrollment",
     outcome: "Watch real users and make your product essential",
+    doneWhen:
+      "Customers stick around and at least 40% indicate in surveys they'd be very disappointed if they could not use the product anymore.",
   },
-  { name: "Growth", outcome: "Find your growth path" },
+  {
+    name: "Growth",
+    outcome: "Find your growth path",
+    doneWhen:
+      "You find a channel that is economically viable, bringing in new customers that can be retained long enough to be profitable.",
+  },
 ];
 
 function SignUp({
@@ -523,105 +545,126 @@ function SeqHead() {
   );
 }
 
-// 1. Staircase: seven blocks climbing left to right, darkening from blush
-// to crimson to ink as the idea becomes a business.
-function Staircase() {
+// Mini mockups of the real product, only on the Milestones that have
+// something to show: the Product Summary Worksheet (its real field names)
+// and the real Tasks (migrations 0014, 0018). Milestones 5-7 have no
+// Worksheet or Tasks yet, so they get none. The answers are an example
+// Product, "Loaf".
+type Shot = {
+  tasks?: { title: string; done?: boolean }[];
+  fields: { name: string; value: string }[];
+};
+
+const SHOTS: (Shot | null)[] = [
+  {
+    tasks: [{ title: "Complete the Product Summary" }],
+    fields: [
+      {
+        name: "Problem",
+        value:
+          "Good bread sells out by 9am, and the bakery throws away what's left by 5.",
+      },
+      {
+        name: "Customer",
+        value: "Neighborhood bakeries with a loyal morning crowd.",
+      },
+    ],
+  },
+  {
+    tasks: [
+      { title: "Complete the Product Summary", done: true },
+      { title: "Talk to 5 potential customers" },
+    ],
+    fields: [
+      {
+        name: "Customer",
+        value:
+          "Two-person bakeries. The owner bakes at 4am and can't answer the phone.",
+      },
+    ],
+  },
+  {
+    fields: [
+      {
+        name: "Value Proposition",
+        value:
+          "Today they guess how much to bake. With Loaf, regulars order the night before.",
+      },
+      { name: "Pricing", value: "$24 a month for four loaves." },
+    ],
+  },
+  {
+    fields: [
+      {
+        name: "Solution",
+        value: "A weekly preorder link and a pickup list printed each morning.",
+      },
+      {
+        name: "Costs",
+        value: "A domain, card fees, and two hours a week of my time.",
+      },
+    ],
+  },
+  null,
+  null,
+  null,
+];
+
+function MiniShot({ shot }: { shot: Shot }) {
   return (
-    <section className="ds ds-stairs">
-      <SeqHead />
-      <ol className="ds-stairs-list">
-        {MILESTONES.map((m, i) => (
-          <li key={m.name} style={{ "--i": i } as CSSProperties}>
-            <span className="ds-stairs-num">{i + 1}</span>
-            <h3>{m.name}</h3>
-            <p>{m.outcome}</p>
-          </li>
+    <figure className="dm" aria-label="Example Product Summary in Dreamport">
+      <div className="dm-chrome" aria-hidden="true">
+        <span />
+        <span />
+        <span />
+      </div>
+      <div className="dm-body">
+        <p className="dm-crumb">Loaf › Product Summary</p>
+        {shot.tasks && (
+          <ul className="dm-tasks">
+            {shot.tasks.map((t) => (
+              <li key={t.title} data-done={t.done || undefined}>
+                <span className="dm-check" aria-hidden="true">
+                  {t.done ? "✓" : ""}
+                </span>
+                {t.title}
+              </li>
+            ))}
+          </ul>
+        )}
+        {shot.fields.map((f) => (
+          <div key={f.name} className="dm-field">
+            <span className="dm-key">{f.name}</span>
+            <p className="dm-val">{f.value}</p>
+          </div>
         ))}
-      </ol>
-    </section>
+      </div>
+    </figure>
   );
 }
 
-// 2. Big Numerals: one Milestone per row, a huge crimson numeral beside
-// the name in display type and the outcome under it.
-function BigNumerals() {
+// Big Numerals (picked in round 9): one Milestone per row, a huge crimson
+// numeral, the name in display type, its "done when" line, and a mini
+// mockup where there's real product to show. `look` is this round's
+// variable: how the mockup sits in the row.
+function BigNumerals({ look }: { look: "card" | "tilt" | "bleed" }) {
   return (
-    <section className="ds ds-big">
+    <section className="ds ds-big" data-look={look}>
       <SeqHead />
       <ol className="ds-big-list">
         {MILESTONES.map((m, i) => (
-          <li key={m.name}>
+          <li key={m.name} data-shot={SHOTS[i] ? "" : undefined}>
             <span className="ds-big-num" aria-hidden="true">
               {i + 1}
             </span>
-            <div>
+            <div className="ds-big-text">
               <h3>{m.name}</h3>
-              <p>{m.outcome}</p>
+              <p>{m.doneWhen}</p>
             </div>
+            {SHOTS[i] && <MiniShot shot={SHOTS[i]} />}
           </li>
         ))}
       </ol>
-    </section>
-  );
-}
-
-// 3. The Road: a thick sky-blue road across the whole window, the
-// Milestones alternating above and below it like stops on a route. The
-// road draws itself in as it scrolls into view.
-function Road() {
-  return (
-    <section className="ds ds-road">
-      <SeqHead />
-      <ol className="ds-road-list">
-        {MILESTONES.map((m, i) => (
-          <li key={m.name} style={{ "--i": i } as CSSProperties}>
-            <span className="ds-road-num">{i + 1}</span>
-            <h3>{m.name}</h3>
-            <p>{m.outcome}</p>
-          </li>
-        ))}
-      </ol>
-    </section>
-  );
-}
-
-// 4. Reel Counter: a giant numeral with the dream reel inside it holds its
-// place while the Milestones scroll past; it changes to whichever one is
-// in the middle of the window.
-function ReelCounter() {
-  const [active, setActive] = useState(0);
-  const list = useRef<HTMLOListElement>(null);
-  useEffect(() => {
-    const items = list.current?.querySelectorAll("li");
-    if (!items) return;
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries)
-          if (e.isIntersecting)
-            setActive(Number((e.target as HTMLElement).dataset.i));
-      },
-      { rootMargin: "-45% 0px -45% 0px" },
-    );
-    items.forEach((li) => io.observe(li));
-    return () => io.disconnect();
-  }, []);
-  return (
-    <section className="ds ds-counter">
-      <SeqHead />
-      <div className="ds-counter-body">
-        <div className="ds-counter-stick" aria-hidden="true">
-          <DreamWord key={active} word={String(active + 1)} treatment="asIs" />
-        </div>
-        <ol className="ds-counter-list" ref={list}>
-          {MILESTONES.map((m, i) => (
-            <li key={m.name} data-i={i} data-active={i === active || undefined}>
-              <span className="ds-counter-num">{i + 1}</span>
-              <h3>{m.name}</h3>
-              <p>{m.outcome}</p>
-            </li>
-          ))}
-        </ol>
-      </div>
     </section>
   );
 }
@@ -659,23 +702,18 @@ function MarkerBody({
   );
 }
 
-export const StaircaseV = () => (
+export const SideCard = () => (
   <MarkerPage>
-    <Staircase />
+    <BigNumerals look="card" />
   </MarkerPage>
 );
-export const BigNumeralsV = () => (
+export const Tilted = () => (
   <MarkerPage>
-    <BigNumerals />
+    <BigNumerals look="tilt" />
   </MarkerPage>
 );
-export const RoadV = () => (
+export const EdgeBleed = () => (
   <MarkerPage>
-    <Road />
-  </MarkerPage>
-);
-export const ReelCounterV = () => (
-  <MarkerPage>
-    <ReelCounter />
+    <BigNumerals look="bleed" />
   </MarkerPage>
 );

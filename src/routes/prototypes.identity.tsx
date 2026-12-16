@@ -1,25 +1,19 @@
 // PROTOTYPE — throwaway (#300). Lives on 300-prototype-visual-identity only;
 // never merge. Dreamport's visual identity, drawn as whole landing pages.
-// Round 9: Marker in Crimson & Sky with the Lifted reel and the Ink
-// footer; four ways to present Dream Sequence. Outside every layout, so
+// Round 10: Big Numerals Dream Sequence with mini product mockups, three
+// ways to place them. Outside every layout, so
 // each variant brings its own bar and footer.
-//   /prototypes/identity?v=1..4   keys: 1-4, ←/→, R replays
+//   /prototypes/identity?v=1..3   keys: 1-3, ←/→, R replays
 import { useCallback, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 
 import { Picker } from "./-prototype-identity/Picker";
-import {
-  BigNumeralsV,
-  ReelCounterV,
-  RoadV,
-  StaircaseV,
-} from "./-prototype-identity/Variants";
+import { EdgeBleed, SideCard, Tilted } from "./-prototype-identity/Variants";
 
 const VARIANTS = [
-  { name: "Staircase", Component: StaircaseV },
-  { name: "Big Numerals", Component: BigNumeralsV },
-  { name: "The Road", Component: RoadV },
-  { name: "Reel Counter", Component: ReelCounterV },
+  { name: "Side Card", Component: SideCard },
+  { name: "Tilted", Component: Tilted },
+  { name: "Edge Bleed", Component: EdgeBleed },
 ];
 
 export const Route = createFileRoute("/prototypes/identity")({
