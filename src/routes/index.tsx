@@ -75,7 +75,7 @@ const MILESTONES: {
         {
           name: "Value Proposition",
           value:
-            "Bakers pay me to handle pre-orders, payments, and delivery management.",
+            "I build a platform bakers use to accept delivery pre-orders. Bake shop owners do the baking, I manage the tech (incl. payments) and deliveries",
         },
         {
           name: "Unfair Advantage",
