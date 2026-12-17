@@ -16,17 +16,6 @@ const HERO_TITLE = "It was all a dream.";
 const HERO_INTRO =
   "Every product was just an idea in someone's head. Then something happened: they started building. Dreamport is a free platform where you can store your ideas and grow them into products people use and love. By following conventional paths to success (or building your own) with worksheets and milestones, you'll always have an answer for “Now what?” The best time to start is now.";
 
-const FEATURES = [
-  {
-    title: "Capture Ideas",
-    body: "Track all your ideas as they come to you. As many as you want. You can organize them and come back to them whenever you like.",
-  },
-  {
-    title: "Paths",
-    body: "Instead of aimlessly wandering around, start on a path with as much or as little structure as you want so you can ship and can start solving real world problems.",
-  },
-];
-
 const DREAM_SEQUENCE_HEADING = "Dream Sequence, our free path";
 /** The pitch from Dream Sequence's trailhead (`app_.paths_.$pathId.tsx`). */
 const DREAM_SEQUENCE_LEDE = [
@@ -157,14 +146,6 @@ function Landing() {
         action={<SignUpPanel />}
       />
       <main className="landing">
-        <section className="landing-features" aria-label="What you can do">
-          {FEATURES.map((f) => (
-            <article key={f.title}>
-              <h2>{f.title}</h2>
-              <p>{f.body}</p>
-            </article>
-          ))}
-        </section>
         <section aria-labelledby="dream-sequence">
           <h2 id="dream-sequence" className="landing-heading">
             {DREAM_SEQUENCE_HEADING}

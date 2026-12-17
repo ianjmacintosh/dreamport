@@ -26,26 +26,6 @@ main.landing > * {
   margin: 0;
 }
 
-.landing-features {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
-  gap: var(--space-8);
-}
-
-.landing-features article {
-  display: grid;
-  align-content: start;
-  gap: var(--space-2);
-  border-top: 2px solid var(--color-ink);
-  padding-top: var(--space-4);
-}
-
-.landing-features h2 {
-  margin: 0;
-  font-size: var(--text-h3);
-  letter-spacing: -0.02em;
-}
-
 .landing-heading {
   margin: 0 0 var(--space-4);
   font-size: clamp(2.5rem, 7vw, 5.5rem);
