@@ -751,7 +751,31 @@
 .dm * {
   -webkit-user-select: none;
   user-select: none;
-  cursor: default;
+  cursor: var(--cursor-arrow, default);
+}
+
+/* Round 22: oversized cursors (128×128, Kenney's Cursor Pack, CC0). The
+   hotspot is each shape's tip. The arrow is everywhere, the glove on
+   anything clickable; the email field keeps its I-beam for typing. */
+[data-cursor="classic"] {
+  --cursor-arrow: url("/prototype-cursors/arrow-classic.png") 8 6, default;
+}
+
+[data-cursor="toon"] {
+  --cursor-arrow: url("/prototype-cursors/arrow-toon.png") 9 6, default;
+}
+
+[data-cursor] {
+  --cursor-glove: url("/prototype-cursors/glove.png") 8 5, pointer;
+  cursor: var(--cursor-arrow);
+}
+
+[data-cursor] :is(a, button, [role="button"], summary, label[for]) {
+  cursor: var(--cursor-glove);
+}
+
+[data-cursor] :is(input, textarea) {
+  cursor: text;
 }
 
 /* Text inside any mockup keeps the mockup's own small size. */
