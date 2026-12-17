@@ -1,0 +1,72 @@
+/* The landing page's body (#300), between `HeroVideo` and
+   `StarChartFooter`: white, full bleed, content in a breakout grid. The
+   tilted mockups lean past the column, so overflow is clipped sideways. */
+main.landing {
+  width: auto;
+  margin: 0;
+  padding: calc(var(--space-10) * 1.5) 0 calc(var(--space-10) * 2);
+  display: grid;
+  grid-template-columns: 1fr min(92vw, 64rem) 1fr;
+  row-gap: calc(var(--space-10) * 1.75);
+  overflow-x: clip;
+  background: #ffffff;
+  color: var(--color-ink);
+}
+
+main.landing > * {
+  grid-column: 2;
+  margin: 0;
+}
+
+.landing :is(h2, h3) {
+  color: inherit;
+}
+
+.landing p {
+  margin: 0;
+}
+
+.landing-features {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: var(--space-8);
+}
+
+.landing-features article {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  border-top: 2px solid var(--color-ink);
+  padding-top: var(--space-4);
+}
+
+.landing-features h2 {
+  margin: 0;
+  font-size: var(--text-h3);
+  letter-spacing: -0.02em;
+}
+
+.landing-heading {
+  margin: 0 0 var(--space-4);
+  font-size: clamp(2.5rem, 7vw, 5.5rem);
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+
+.landing-lede {
+  font-size: var(--text-xl);
+  max-width: 36rem;
+}
+
+.landing-closing {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.landing-closing h2 {
+  margin: 0;
+  font-size: clamp(2rem, 5vw, 3.75rem);
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+}

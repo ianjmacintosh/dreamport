@@ -1,13 +1,14 @@
 import { test, expect } from "@playwright/test";
 
 /**
- * The marketing footer's internal links (#121) each land on a real page.
+ * The landing page footer's internal links (#121, #300) each land on a real
+ * page.
  * Contact points off-site (`ianjmacintosh.com`), so it's checked by its
  * href rather than followed.
  */
 for (const [name, path, heading] of [
   ["Log In", "/login", "Sign in"],
-  ["About Dreamport", "/about", "About Dreamport"],
+  ["About", "/about", "About Dreamport"],
   ["Privacy Policy", "/privacy", "Privacy Policy"],
   ["Terms of Service", "/terms", "Terms of Service"],
   ["Copyright", "/copyright", "Copyright"],

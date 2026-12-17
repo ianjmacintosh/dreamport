@@ -6,8 +6,8 @@ import Footer from "../components/Footer";
 import { useSignOut } from "../utils/use-sign-out";
 
 /**
- * The shell for the signed-out pages (`/`, `/about`, `/privacy`, `/terms`,
- * `/login`). Anyone can visit them, signed in or not, so the chrome follows
+ * The shell for the signed-out pages (`/about`, `/privacy`, `/terms`,
+ * `/copyright`, `/login`). The landing page, `/`, has its own (#300). Anyone can visit them, signed in or not, so the chrome follows
  * the session (#121): signed out gets `Header` and the marketing `Footer`;
  * signed in gets the same `AppNav` and in-app `Footer` as `_appShell`, so
  * following Privacy Policy from inside the app doesn't look like you were
