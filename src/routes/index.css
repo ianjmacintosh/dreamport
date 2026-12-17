@@ -59,6 +59,10 @@ main.landing > * {
   max-width: 36rem;
 }
 
+.landing-lede + .landing-lede {
+  margin-top: var(--space-4);
+}
+
 .landing-closing {
   display: grid;
   gap: var(--space-6);

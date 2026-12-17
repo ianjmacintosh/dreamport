@@ -8,32 +8,32 @@ import StarChartFooter from "../components/StarChartFooter";
 
 import "./index.css";
 
-// The page's words, all in one place. Placeholder until Ian rewrites them
-// (#300). In running text, domain terms (path, milestone, tag, idea…) are
-// lowercase; names like Dream Sequence and Real Talk keep their capitals.
+// The page's words, all in one place (#300). In running text, domain terms
+// (path, milestone, tag, idea…) are lowercase; names like Dream Sequence and
+// Real Talk keep their capitals.
 
 const HERO_TITLE = "It was all a dream.";
 const HERO_INTRO =
-  "Then you wrote it down, broke it into steps, and built it. Dreamport is a free place to put your product ideas in order. Your creativity is the only limit.";
+  "Every product you love started as an idea. Then something happened: they started building. Dreamport is a free platform where you can store your ideas and grow them into real world success stories. By following conventional paths to success (or building your own) with worksheets and milestones, you'll always have an answer for “Now what?” The best time to start is now.";
 
 const FEATURES = [
   {
-    title: "Write every idea down",
-    body: "Give each product its own home. Jot ideas as they come and tag them by topic: pricing, style, staff, distribution.",
+    title: "Capture ideas",
+    body: "Track all your ideas as they come, organize them, come back to them and refine them whenever you want.",
   },
   {
-    title: "Follow a path",
-    body: "Dream Sequence, our free path, takes you from a rough idea to paying customers, with a worksheet for every step.",
-  },
-  {
-    title: "Bring your agent",
-    body: "Connect the AI agent you already use. It can read your ideas and fill in a worksheet, and you can undo anything it does.",
+    title: "Paths",
+    body: "Instead of aimlessly wandering around or letting your ideas sit lingering, you can give your product ideas as much or as little structure as you want to get them shipped and solving real world problems.",
   },
 ];
 
 const DREAM_SEQUENCE_HEADING = "Dream Sequence, our free path";
-const DREAM_SEQUENCE_LEDE =
-  "Seven milestones from a rough idea to a business that grows.";
+/** The pitch from Dream Sequence's trailhead (`app_.paths_.$pathId.tsx`). */
+const DREAM_SEQUENCE_LEDE = [
+  "Follow our “Dream Sequence” path to take your product all the way from a rough idea to a profitable success.",
+  "Start simple by describing your product and the problem it solves, adapt as you learn more about your audience and their problem with guided exercises, and use that knowledge to make better decisions.",
+  "Instead of spending months building something and hoping someone will want to buy it, Dream Sequence bakes pricing into the product from the start. When you finish the last step, you'll have a product people love and a sustainable path to growth.",
+];
 
 const CLOSING_HEADING = "Start your first milestone today.";
 
@@ -164,7 +164,11 @@ function Landing() {
           </>
         }
         title={HERO_TITLE}
-        intro={<p>{HERO_INTRO}</p>}
+        intro={
+          <p>
+            {HERO_INTRO} <Link href="/login">Start now</Link>.
+          </p>
+        }
         action={<SignUpPanel />}
       />
       <main className="landing">
@@ -180,7 +184,11 @@ function Landing() {
           <h2 id="dream-sequence" className="landing-heading">
             {DREAM_SEQUENCE_HEADING}
           </h2>
-          <p className="landing-lede">{DREAM_SEQUENCE_LEDE}</p>
+          {DREAM_SEQUENCE_LEDE.map((p) => (
+            <p key={p} className="landing-lede">
+              {p}
+            </p>
+          ))}
           <ol className="dream-sequence">
             {MILESTONES.map((m, i) => (
               <DreamSequenceRow key={m.name} number={i + 1} {...m} />

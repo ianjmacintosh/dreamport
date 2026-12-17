@@ -86,6 +86,10 @@
   margin: 0;
 }
 
+.hero-video-intro a:is(:link, :visited, :hover) {
+  color: var(--color-sky);
+}
+
 /* A soft shadow under each letter keeps edges readable where the scrim
    thins; the scrim and the sign-up panel do the real work. */
 .hero-video :is(.hero-video-title, .hero-video-intro p, label) {

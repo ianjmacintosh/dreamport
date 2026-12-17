@@ -47,7 +47,7 @@ export function SignUpPanel() {
         </Button>
       </div>
       <p className="sign-up-panel-help">
-        Free. No password, just a code by email.
+        Create your account, verify your email, and start building.
       </p>
     </form>
   );
