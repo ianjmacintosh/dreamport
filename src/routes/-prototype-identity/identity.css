@@ -235,8 +235,6 @@
 }
 
 .mk-wordmark {
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   font-size: var(--text-lg);
 }
 
@@ -462,17 +460,22 @@
   font-size: var(--text-sm);
 }
 
-/* DREAMPORT fills the width; its lower edge runs off the bottom of the
-   page. The reel shows from the start: no wipe down here. */
+/* DREAMPORT fills the footer's width, sized in its own container units so
+   a scrollbar can't push the T off the edge; its lower edge runs off the
+   bottom of the page. The reel shows from the start: no wipe down here. */
+.fw {
+  container-type: inline-size;
+}
+
 .fw-mark {
   font-family: var(--font-heading);
   font-weight: 700;
-  font-size: 17.2vw;
+  font-size: 15.6cqi;
+  text-align: center;
   line-height: 0.8;
-  letter-spacing: -0.05em;
+  letter-spacing: -0.01em;
   white-space: nowrap;
   margin-bottom: -0.12em;
-  padding-left: 1vw;
 }
 
 .fw-mark .mk-dream-text {

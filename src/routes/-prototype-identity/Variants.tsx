@@ -460,11 +460,14 @@ function DreamWord({
   word,
   treatment,
   hairline = false,
+  wash,
 }: {
   word: string;
   treatment: keyof typeof TREATMENTS;
   /** A 1px white outline drawn around every letter, over the footage. */
   hairline?: boolean;
+  /** White wash over the footage; defaults to the picked look's. */
+  wash?: number;
 }) {
   const look = useContext(ReelLookContext);
   const spanRef = useRef<HTMLSpanElement>(null);
@@ -515,8 +518,9 @@ function DreamWord({
       // treatment it was tuned with.
       if (footage || stillReady) {
         ctx.drawImage(reel, 0, 0, w, h);
-        if (look.wash > 0) {
-          ctx.fillStyle = `rgb(255 255 255 / ${look.wash * 100}%)`;
+        const white = wash ?? look.wash;
+        if (white > 0) {
+          ctx.fillStyle = `rgb(255 255 255 / ${white * 100}%)`;
           ctx.fillRect(0, 0, w, h);
         }
       } else paint(ctx, reel, w, h);
@@ -554,7 +558,7 @@ function DreamWord({
       cancelled = true;
       cancelAnimationFrame(raf);
     };
-  }, [word, treatment, look, hairline]);
+  }, [word, treatment, look, wash, hairline]);
   return (
     <span ref={spanRef} className="mk-dream">
       <span className="mk-dream-text">{word}</span>
@@ -583,7 +587,15 @@ const FOOT_LINKS = [
 
 // 1. Wordmark Reel: DREAMPORT edge to edge, cropped by the page's bottom
 // edge, the dream reel playing inside its letters.
-function WordmarkFooter() {
+// Round 15: how DREAMPORT reads on Ink.
+export type FootMark = "lifted" | "hairline" | "both";
+const FOOT_MARKS: Record<FootMark, { wash: number; hairline: boolean }> = {
+  lifted: { wash: 0.4, hairline: false },
+  hairline: { wash: 0, hairline: true },
+  both: { wash: 0.2, hairline: true },
+};
+
+function WordmarkFooter({ mark }: { mark: FootMark }) {
   return (
     <footer className="fw">
       <div className="fw-top">
@@ -598,9 +610,12 @@ function WordmarkFooter() {
         <small className="fw-copy">© 2026 Dreamport</small>
       </div>
       <div className="fw-mark">
-        {/* The fire's deep reds sink into Ink; the hero's white wash
-            keeps every letter's edge. */}
-        <DreamWord word="DREAMPORT" treatment="lifted" />
+        <DreamWord
+          word="DREAMPORT"
+          treatment="lifted"
+          wash={FOOT_MARKS[mark].wash}
+          hairline={FOOT_MARKS[mark].hairline}
+        />
       </div>
     </footer>
   );
@@ -642,9 +657,11 @@ function HeroVideo() {
 
 function MarkerPage({
   hero = "hairline",
+  foot = "lifted",
   children,
 }: {
   hero?: Hero;
+  foot?: FootMark;
   children: ReactNode;
 }) {
   return (
@@ -652,7 +669,7 @@ function MarkerPage({
       <MarkerBody treatment="lifted" hero={hero}>
         {children}
       </MarkerBody>
-      <WordmarkFooter />
+      <WordmarkFooter mark={foot} />
     </>
   );
 }
@@ -1132,8 +1149,18 @@ function MarkerBody({
   );
 }
 
-export const Landing = () => (
-  <MarkerPage hero="light">
+export const FootLifted = () => (
+  <MarkerPage hero="light" foot="lifted">
+    <BigNumerals look="tilt" />
+  </MarkerPage>
+);
+export const FootHairline = () => (
+  <MarkerPage hero="light" foot="hairline">
+    <BigNumerals look="tilt" />
+  </MarkerPage>
+);
+export const FootBoth = () => (
+  <MarkerPage hero="light" foot="both">
     <BigNumerals look="tilt" />
   </MarkerPage>
 );
