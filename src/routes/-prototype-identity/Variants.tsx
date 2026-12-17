@@ -587,43 +587,53 @@ const FOOT_LINKS = [
 
 // 1. Wordmark Reel: DREAMPORT edge to edge, cropped by the page's bottom
 // edge, the dream reel playing inside its letters.
-// Round 20 (Star Chart, zoomed out): a polar star chart in the Midnight
+// Round 21 (Star Chart, zoomed farther out): a polar star chart in the
 // footer, centred on Polaris in the gap between the tagline and the links,
-// the Big Dipper's pointer stars aiming at it. Faint and still, figures in
+// the Big Dipper's bowl pointing at it. Small, faint and still, figures in
 // the footer's empty space (laid out for desktop) so no line runs behind
-// text; decorative, so hidden from assistive tech. viewBox units are 1.25×
-// screen px at 1280 wide.
+// text; a few names in small letter-spaced serif, like a 1990s star map.
+// Decorative, so hidden from assistive tech. viewBox units are 1.25×
+// screen px at 1280 wide. Colours come from the footer (.fw[data-chart]).
+export type Chart = "blue" | "gold";
+
 type Pt = [number, number];
-// A constellation: its stars, and the pairs of them joined by lines.
-type Figure = { stars: Pt[]; lines: [number, number][] };
+// A constellation: its stars, the pairs joined by lines, maybe a name.
+type Figure = {
+  stars: Pt[];
+  lines: [number, number][];
+  name?: string;
+  at?: Pt;
+};
 const chain = (n: number): [number, number][] =>
   Array.from({ length: n - 1 }, (_, i) => [i, i + 1]);
 
-const POLARIS: Pt = [762, 137];
+const POLARIS: Pt = [762, 140];
 const FIGURES: Figure[] = [
   // Ursa Minor: Polaris at the tip of the Little Dipper's handle.
   {
     stars: [
-      POLARIS,
-      [792, 158],
-      [815, 182],
-      [838, 200],
-      [872, 210],
-      [880, 240],
-      [846, 236],
+      [762, 140],
+      [780, 152],
+      [794, 166],
+      [808, 177],
+      [829, 183],
+      [834, 201],
+      [813, 199],
     ],
     lines: [...chain(5), [4, 5], [5, 6], [6, 3]],
+    name: "URSA MINOR",
+    at: [800, 228],
   },
-  // Ursa Major: bowl nearest Polaris, its outer edge pointing at it.
+  // Ursa Major: the bowl's outer edge points at Polaris.
   {
     stars: [
-      [920, 255],
-      [905, 318],
-      [985, 330],
-      [1000, 272],
-      [1062, 262],
-      [1120, 240],
-      [1185, 248],
+      [847, 237],
+      [838, 275],
+      [886, 282],
+      [895, 247],
+      [932, 241],
+      [967, 228],
+      [1006, 233],
     ],
     lines: [
       [0, 1],
@@ -634,26 +644,63 @@ const FIGURES: Figure[] = [
       [4, 5],
       [5, 6],
     ],
+    name: "URSA MAJOR",
+    at: [890, 308],
+  },
+  // Draco, winding between the Dippers.
+  {
+    stars: [
+      [800, 70],
+      [840, 62],
+      [872, 80],
+      [860, 110],
+      [890, 125],
+    ],
+    lines: chain(5),
+  },
+  // Cepheus.
+  {
+    stars: [
+      [700, 100],
+      [720, 88],
+      [740, 104],
+      [728, 124],
+      [706, 122],
+    ],
+    lines: [...chain(5), [4, 0]],
   },
   // Cassiopeia, across the pole from the Dipper.
   {
     stars: [
-      [560, 22],
-      [592, 50],
-      [628, 28],
-      [664, 54],
-      [700, 20],
+      [640, 60],
+      [658, 76],
+      [680, 64],
+      [700, 80],
+      [722, 60],
     ],
     lines: chain(5),
+    name: "CASSIOPEIA",
+    at: [640, 42],
+  },
+  // Perseus.
+  {
+    stars: [
+      [470, 20],
+      [500, 30],
+      [530, 38],
+      [560, 30],
+      [520, 52],
+    ],
+    lines: [...chain(4), [2, 4]],
   },
   // Cygnus, the Northern Cross.
   {
     stars: [
-      [300, 8],
-      [300, 34],
-      [300, 62],
-      [262, 30],
-      [338, 38],
+      [240, 8],
+      [240, 26],
+      [240, 46],
+      [214, 24],
+      [266, 30],
     ],
     lines: [
       [0, 1],
@@ -661,15 +708,17 @@ const FIGURES: Figure[] = [
       [3, 1],
       [1, 4],
     ],
+    name: "CYGNUS",
+    at: [276, 20],
   },
-  // Lyra: Vega and its small parallelogram.
+  // Lyra.
   {
     stars: [
-      [1340, 12],
-      [1350, 32],
-      [1372, 34],
-      [1366, 58],
-      [1344, 56],
+      [160, 14],
+      [166, 28],
+      [180, 30],
+      [176, 46],
+      [162, 44],
     ],
     lines: [
       [0, 1],
@@ -679,17 +728,44 @@ const FIGURES: Figure[] = [
       [4, 1],
     ],
   },
+  // Auriga.
+  {
+    stars: [
+      [1260, 30],
+      [1290, 20],
+      [1310, 45],
+      [1290, 65],
+      [1262, 58],
+    ],
+    lines: [...chain(5), [4, 0]],
+  },
+  // Taurus.
+  {
+    stars: [
+      [1410, 40],
+      [1430, 60],
+      [1450, 80],
+      [1470, 72],
+      [1452, 100],
+    ],
+    lines: [
+      [0, 1],
+      [1, 2],
+      [2, 3],
+      [2, 4],
+    ],
+  },
   // Orion, on the right edge.
   {
     stars: [
-      [1495, 120],
-      [1462, 152],
-      [1532, 146],
-      [1478, 200],
-      [1494, 196],
-      [1510, 192],
-      [1466, 256],
-      [1536, 250],
+      [1497, 144],
+      [1475, 165],
+      [1521, 161],
+      [1486, 196],
+      [1496, 194],
+      [1506, 191],
+      [1478, 233],
+      [1523, 229],
     ],
     lines: [
       [0, 1],
@@ -701,13 +777,54 @@ const FIGURES: Figure[] = [
       [3, 6],
       [5, 7],
     ],
+    name: "ORION",
+    at: [1478, 270],
+  },
+  // Gemini.
+  {
+    stars: [
+      [1545, 250],
+      [1570, 300],
+      [1565, 245],
+      [1590, 295],
+    ],
+    lines: [
+      [0, 1],
+      [2, 3],
+      [0, 2],
+    ],
+  },
+  // Leo, low on the left.
+  {
+    stars: [
+      [380, 330],
+      [395, 300],
+      [418, 290],
+      [432, 300],
+      [470, 312],
+      [500, 330],
+    ],
+    lines: [...chain(6), [1, 4]],
+    name: "LEO",
+    at: [292, 300],
+  },
+  // Boötes.
+  {
+    stars: [
+      [150, 330],
+      [140, 300],
+      [152, 282],
+      [170, 296],
+      [165, 330],
+    ],
+    lines: [...chain(5), [4, 0]],
   },
 ];
 
-const STARFIELD = Array.from({ length: 420 }, (_, i) => ({
+const STARFIELD = Array.from({ length: 700 }, (_, i) => ({
   x: hash(i + 1) * 1600,
   y: hash(i + 501) * 700,
-  r: 0.4 + hash(i + 901) * 0.8,
+  r: 0.3 + hash(i + 901) * 0.6,
   o: 0.18 + hash(i + 1301) * 0.5,
 }));
 
@@ -717,21 +834,26 @@ function Constellation({ f }: { f: Figure }) {
       {f.lines.map(([a, b]) => (
         <line
           key={`${a}-${b}`}
+          className="sky-ln"
           x1={f.stars[a][0]}
           y1={f.stars[a][1]}
           x2={f.stars[b][0]}
           y2={f.stars[b][1]}
-          stroke="#8fdcff"
-          strokeOpacity="0.3"
-          strokeWidth="1"
+          strokeOpacity="0.32"
+          strokeWidth="0.8"
         />
       ))}
       {f.stars.map(([x, y], i) => (
         <g key={i}>
-          <circle cx={x} cy={y} r="4" fill="#8fdcff" opacity="0.12" />
-          <circle cx={x} cy={y} r="1.6" fill="#ffffff" />
+          <circle className="sky-gl" cx={x} cy={y} r="3" opacity="0.14" />
+          <circle className="sky-st" cx={x} cy={y} r="1.2" />
         </g>
       ))}
+      {f.name && f.at && (
+        <text className="sky-nm" x={f.at[0]} y={f.at[1]} fillOpacity="0.5">
+          {f.name}
+        </text>
+      )}
     </g>
   );
 }
@@ -745,47 +867,47 @@ function FootSky() {
       preserveAspectRatio="xMidYMin slice"
       aria-hidden="true"
     >
-      <g fill="none" stroke="#8fdcff">
-        {[110, 240, 380, 530, 690, 860].map((r) => (
+      <g className="sky-grid" fill="none">
+        {[60, 130, 210, 300, 400, 510, 630, 760, 900, 1050, 1220].map((r) => (
           <circle key={r} cx={cx} cy={cy} r={r} strokeOpacity="0.1" />
         ))}
-        {Array.from({ length: 12 }, (_, i) => (i * Math.PI) / 6).map((a) => (
+        {Array.from({ length: 24 }, (_, i) => (i * Math.PI) / 12).map((a) => (
           <line
             key={a}
-            x1={cx + Math.cos(a) * 40}
-            y1={cy + Math.sin(a) * 40}
-            x2={cx + Math.cos(a) * 1400}
-            y2={cy + Math.sin(a) * 1400}
-            strokeOpacity="0.07"
+            x1={cx + Math.cos(a) * 25}
+            y1={cy + Math.sin(a) * 25}
+            x2={cx + Math.cos(a) * 1500}
+            y2={cy + Math.sin(a) * 1500}
+            strokeOpacity="0.06"
           />
         ))}
         <path
-          d="M0 470 Q800 250 1600 430"
+          d="M0 520 Q800 330 1600 480"
           strokeOpacity="0.22"
-          strokeDasharray="5 7"
+          strokeDasharray="4 6"
         />
       </g>
       {STARFIELD.map((st, i) => (
         <circle
           key={i}
+          className="sky-st"
           cx={st.x}
           cy={st.y}
           r={st.r}
-          fill="#ffffff"
           opacity={st.o}
         />
       ))}
       {FIGURES.map((f, i) => (
         <Constellation key={i} f={f} />
       ))}
-      <circle cx={cx} cy={cy} r="2.4" fill="#ffffff" />
+      <circle className="sky-st" cx={cx} cy={cy} r="2" />
     </svg>
   );
 }
 
-function WordmarkFooter() {
+function WordmarkFooter({ chart }: { chart: Chart }) {
   return (
-    <footer className="fw">
+    <footer className="fw" data-chart={chart}>
       <FootSky />
       <div className="fw-top">
         <p className="fw-statement">Keep dreaming, keep building.</p>
@@ -843,9 +965,11 @@ function HeroVideo() {
 
 function MarkerPage({
   hero = "hairline",
+  chart = "blue",
   children,
 }: {
   hero?: Hero;
+  chart?: Chart;
   children: ReactNode;
 }) {
   return (
@@ -853,7 +977,7 @@ function MarkerPage({
       <MarkerBody treatment="lifted" hero={hero}>
         {children}
       </MarkerBody>
-      <WordmarkFooter />
+      <WordmarkFooter chart={chart} />
     </>
   );
 }
@@ -1336,8 +1460,13 @@ function MarkerBody({
   );
 }
 
-export const Landing = () => (
-  <MarkerPage hero="light">
+export const ChartBlue = () => (
+  <MarkerPage hero="light" chart="blue">
+    <BigNumerals look="tilt" />
+  </MarkerPage>
+);
+export const ChartGold = () => (
+  <MarkerPage hero="light" chart="gold">
     <BigNumerals look="tilt" />
   </MarkerPage>
 );

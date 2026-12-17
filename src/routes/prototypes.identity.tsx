@@ -1,16 +1,19 @@
 // PROTOTYPE — throwaway (#300). Lives on 300-prototype-visual-identity only;
 // never merge. Dreamport's visual identity, drawn as whole landing pages.
-// Every pick on one page: crimson numbers, a Midnight footer with the
-// zoomed-out Star Chart. Outside every layout, so the
+// Round 21: every pick on one page; the picker sets the footer star
+// chart's colours. Outside every layout, so the
 // page brings its own bar and footer.
-//   /prototypes/identity?v=1   keys: 1, ←/→, R replays
+//   /prototypes/identity?v=1..2   keys: 1-2, ←/→, R replays
 import { useCallback, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 
 import { Picker } from "./-prototype-identity/Picker";
-import { Landing } from "./-prototype-identity/Variants";
+import { ChartBlue, ChartGold } from "./-prototype-identity/Variants";
 
-const VARIANTS = [{ name: "Landing", Component: Landing }];
+const VARIANTS = [
+  { name: "Midnight Blue", Component: ChartBlue },
+  { name: "Gold Chart", Component: ChartGold },
+];
 
 export const Route = createFileRoute("/prototypes/identity")({
   validateSearch: (s: Record<string, unknown>): { v: number } => {

@@ -519,6 +519,48 @@
   animation: none;
 }
 
+/* The star chart's colours, set by the footer. */
+.fw {
+  --sky-line: #8fdcff;
+  --sky-star: #ffffff;
+}
+
+/* Gold Chart: muted deep gold on a warm near-black; cream text. Gold links
+   on #15110b: 8.9:1. */
+.fw[data-chart="gold"] {
+  --sky-line: #c9a24a;
+  --sky-star: #f2e3bd;
+  background: #15110b;
+  color: #f2e3bd;
+}
+
+.fw[data-chart="gold"] .fw-links a {
+  color: #d4ae5a;
+}
+
+.fw[data-chart="gold"] .fw-links a:not(.button):hover {
+  color: #f2e3bd;
+}
+
+.fw-sky :is(.sky-ln, .sky-grid) {
+  stroke: var(--sky-line);
+}
+
+.fw-sky .sky-gl {
+  fill: var(--sky-line);
+}
+
+.fw-sky .sky-st {
+  fill: var(--sky-star);
+}
+
+.fw-sky .sky-nm {
+  fill: var(--sky-line);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 10px;
+  letter-spacing: 0.25em;
+}
+
 .fw-sky {
   position: absolute;
   inset: 0;
