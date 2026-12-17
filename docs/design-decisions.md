@@ -967,8 +967,7 @@ Add an entry only once a sign-off conversation resolves something repeatable
     It carries the email to `/login` in history state; the same component
     sits in the hero and again below Dream Sequence.
   - **`DreamSequenceRow`** ("Big Numerals, Tilted"): per milestone, a huge
-    crimson numeral, the name, its description, "Done when:" and its line,
-    and a mockup card tilted with a hard ink offset shadow, leaning the
+    crimson numeral, the name, its description, and a mockup card tilted with a hard ink offset shadow, leaning the
     other way on even rows. Mockups tell one story, the example product
     Loaf, and are typed by `kind`. They can't be selected and keep the
     arrow cursor. Crimson appears on the numerals only.
