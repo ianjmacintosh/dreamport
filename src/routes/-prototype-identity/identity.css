@@ -746,6 +746,14 @@
   border-bottom: 2px solid var(--crimson);
 }
 
+/* Mockups are pictures, not text to copy: no selection, no I-beam. */
+.dm,
+.dm * {
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: default;
+}
+
 /* Text inside any mockup keeps the mockup's own small size. */
 .ds .dm :is(p, table) {
   margin: 0;

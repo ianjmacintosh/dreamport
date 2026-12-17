@@ -1050,7 +1050,7 @@ const CHROME: Record<Shot["kind"], { title: string; label: string }> = {
   app: {
     title: "loaf.app/dashboard",
     label:
-      "Example first version of Loaf: Fika Bakery's dashboard for tomorrow, 24 loaves at $30 delivered, $720 in sales, $360 to the bakery and $360 to Loaf and delivery",
+      "Example first version of Loaf: Fika Bakery's dashboard for tomorrow, 24 loaves to bake, a $360 payout at $15 a loaf, driver pickup at 6:00 AM",
   },
   analytics: {
     title: "Loaf · Analytics",
@@ -1069,14 +1069,16 @@ const CHROME: Record<Shot["kind"], { title: string; label: string }> = {
   },
 };
 
-// The model: a loaf is $30 delivered. Half goes to the baker (their store
-// price), half to Loaf, which pays the driver ($80 a morning shift, about
-// 20 doorsteps, so about $4 a loaf) and the card fees (2.9% + 30¢ = $1.17).
-// Frame 4: Fika's loaves for tomorrow, 24 × $30 = $720, half each.
+// The model: customers pay Loaf $30 for a loaf delivered. Loaf pays the
+// baker $15 (their store price) and keeps the rest, out of which it pays
+// the driver ($80 a morning shift, about 20 doorsteps, so about $4 a loaf)
+// and the card fees (2.9% + 30¢ = $1.17).
+// Frame 4: the baker's own view, so only what they bake and what Loaf pays
+// them: 24 loaves × $15 = $360. Loaf's half never shows here.
 const BAKE_LIST = [
-  { item: "White", qty: 14, total: "$420" },
-  { item: "Oatmeal Raisin", qty: 6, total: "$180" },
-  { item: "18-Grain", qty: 4, total: "$120" },
+  { item: "White", qty: 14, total: "$210" },
+  { item: "Oatmeal Raisin", qty: 6, total: "$90" },
+  { item: "18-Grain", qty: 4, total: "$60" },
 ];
 
 // Frame 5: 8 weeks of preorders, rising, split by bakery (bottom to top,
@@ -1210,12 +1212,12 @@ function ShotBody({ shot }: { shot: Shot }) {
               <strong>24</strong>
             </div>
             <div>
-              <span>You earn</span>
+              <span>Your payout</span>
               <strong>$360</strong>
             </div>
             <div>
-              <span>Loaf + delivery</span>
-              <strong>$360</strong>
+              <span>Driver pickup</span>
+              <strong>6:00 AM</strong>
             </div>
           </div>
           <div className="dm-app-card">
@@ -1229,8 +1231,8 @@ function ShotBody({ shot }: { shot: Shot }) {
               </div>
             ))}
             <div className="dm-app-row dm-app-sum">
-              <span>Sales at $30 delivered</span>
-              <span>$720</span>
+              <span>Payout at $15 a loaf</span>
+              <span>$360</span>
             </div>
             <span className="dm-app-btn">Print bake list</span>
           </div>
