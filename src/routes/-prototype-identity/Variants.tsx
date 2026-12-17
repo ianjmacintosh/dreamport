@@ -587,15 +587,7 @@ const FOOT_LINKS = [
 
 // 1. Wordmark Reel: DREAMPORT edge to edge, cropped by the page's bottom
 // edge, the dream reel playing inside its letters.
-// Round 15: how DREAMPORT reads on Ink.
-export type FootMark = "lifted" | "hairline" | "both";
-const FOOT_MARKS: Record<FootMark, { wash: number; hairline: boolean }> = {
-  lifted: { wash: 0.4, hairline: false },
-  hairline: { wash: 0, hairline: true },
-  both: { wash: 0.2, hairline: true },
-};
-
-function WordmarkFooter({ mark }: { mark: FootMark }) {
+function WordmarkFooter() {
   return (
     <footer className="fw">
       <div className="fw-top">
@@ -610,12 +602,9 @@ function WordmarkFooter({ mark }: { mark: FootMark }) {
         <small className="fw-copy">© 2026 Dreamport</small>
       </div>
       <div className="fw-mark">
-        <DreamWord
-          word="DREAMPORT"
-          treatment="lifted"
-          wash={FOOT_MARKS[mark].wash}
-          hairline={FOOT_MARKS[mark].hairline}
-        />
+        {/* Lifted (round 15 pick): a 40% white wash keeps the footage
+            legible on Ink. */}
+        <DreamWord word="DREAMPORT" treatment="lifted" wash={0.4} />
       </div>
     </footer>
   );
@@ -657,19 +646,19 @@ function HeroVideo() {
 
 function MarkerPage({
   hero = "hairline",
-  foot = "lifted",
+  form = "sky",
   children,
 }: {
   hero?: Hero;
-  foot?: FootMark;
+  form?: Form;
   children: ReactNode;
 }) {
   return (
     <>
-      <MarkerBody treatment="lifted" hero={hero}>
+      <MarkerBody treatment="lifted" hero={hero} form={form}>
         {children}
       </MarkerBody>
-      <WordmarkFooter mark={foot} />
+      <WordmarkFooter />
     </>
   );
 }
@@ -1096,19 +1085,25 @@ function BigNumerals({ look }: { look: "card" | "tilt" | "bleed" }) {
 
 type Hero = "hairline" | "scrim" | "light" | "blocks" | "letterbox";
 
+// Round 16: the hero's form and buttons. Every version has a solid white
+// email field.
+export type Form = "joined" | "shadow" | "sky";
+
 function MarkerBody({
   treatment,
   hero,
+  form,
   children,
 }: {
   treatment: keyof typeof TREATMENTS;
   hero: Hero;
+  form: Form;
   children: ReactNode;
 }) {
   const fullBleed = hero === "scrim" || hero === "light" || hero === "blocks";
   return (
     <div className="idv idv-mk" data-palette="1">
-      <div className="mk-top" data-hero={hero}>
+      <div className="mk-top" data-hero={hero} data-form={form}>
         {fullBleed && <HeroVideo />}
         <Bar prefix="mk" />
         {hero === "letterbox" && (
@@ -1149,18 +1144,18 @@ function MarkerBody({
   );
 }
 
-export const FootLifted = () => (
-  <MarkerPage hero="light" foot="lifted">
+export const FormJoined = () => (
+  <MarkerPage hero="light" form="joined">
     <BigNumerals look="tilt" />
   </MarkerPage>
 );
-export const FootHairline = () => (
-  <MarkerPage hero="light" foot="hairline">
+export const FormShadow = () => (
+  <MarkerPage hero="light" form="shadow">
     <BigNumerals look="tilt" />
   </MarkerPage>
 );
-export const FootBoth = () => (
-  <MarkerPage hero="light" foot="both">
+export const FormSky = () => (
+  <MarkerPage hero="light" form="sky">
     <BigNumerals look="tilt" />
   </MarkerPage>
 );
