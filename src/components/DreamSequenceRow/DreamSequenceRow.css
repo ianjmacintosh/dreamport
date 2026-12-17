@@ -86,54 +86,18 @@
 
 .mockup-chrome {
   display: grid;
-  grid-template-columns: auto 1fr auto auto;
+  grid-auto-flow: column;
+  justify-content: start;
+  gap: 5px;
+  padding: 7px 9px;
   background: var(--color-ink);
 }
 
-/* Windows 3.11's title bar: the control-menu box on the left (its close
-   lived in that menu), minimize and maximize on the right. */
-.mockup-control {
-  display: grid;
-  place-items: center;
-  width: 18px;
-  height: 18px;
-  background: #c0c0c0;
-  box-shadow:
-    inset -1px -1px #808080,
-    inset 1px 1px #ffffff,
-    0 0 0 1px #000000;
-}
-
-.mockup-control--minimize {
-  grid-column: 3;
-}
-
-.mockup-control--maximize {
-  grid-column: 4;
-}
-
-.mockup-control--menu::before {
-  content: "";
-  width: 9px;
-  height: 2px;
-  background: #ffffff;
-  box-shadow: 0 0 0 1px #000000;
-}
-
-.mockup-control:is(
-    .mockup-control--minimize,
-    .mockup-control--maximize
-  )::before {
-  content: "";
-  border-inline: 4px solid transparent;
-}
-
-.mockup-control--minimize::before {
-  border-top: 4px solid #000000;
-}
-
-.mockup-control--maximize::before {
-  border-bottom: 4px solid #000000;
+.mockup-chrome span {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 35%);
 }
 
 .mockup-body {

@@ -26,8 +26,6 @@
 
 .sign-up-panel .input {
   min-height: 3rem;
-  border: 0;
-  border-radius: 0;
   background-color: #ffffff;
   color: var(--color-ink);
   font-weight: 600;
@@ -40,7 +38,6 @@
 .sign-up-panel .button {
   min-height: 3rem;
   padding-inline: 1.4rem;
-  border-radius: 0;
 }
 
 .sign-up-panel-help {
