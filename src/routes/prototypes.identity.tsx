@@ -1,23 +1,19 @@
 // PROTOTYPE — throwaway (#300). Lives on 300-prototype-visual-identity only;
 // never merge. Dreamport's visual identity, drawn as whole landing pages.
-// Round 16: every pick on one page; the picker sets the hero's form and
-// buttons. The footage is Punchy and the footer Lifted (both picked).
+// Round 17: every pick on one page; the picker sets how dense the haze
+// behind the hero's form is. The footage is Punchy and the footer Lifted (both picked).
 // Outside every layout, so each variant brings its own bar and footer.
 //   /prototypes/identity?v=1..3   keys: 1-3, ←/→, R replays
 import { useCallback, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 
 import { Picker } from "./-prototype-identity/Picker";
-import {
-  FormJoined,
-  FormShadow,
-  FormSky,
-} from "./-prototype-identity/Variants";
+import { FormFog, FormGlass, FormMist } from "./-prototype-identity/Variants";
 
 const VARIANTS = [
-  { name: "Joined", Component: FormJoined },
-  { name: "Hard Shadow", Component: FormShadow },
-  { name: "Sky", Component: FormSky },
+  { name: "Fog", Component: FormFog },
+  { name: "Mist", Component: FormMist },
+  { name: "Night Glass", Component: FormGlass },
 ];
 
 export const Route = createFileRoute("/prototypes/identity")({

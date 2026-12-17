@@ -646,7 +646,7 @@ function HeroVideo() {
 
 function MarkerPage({
   hero = "hairline",
-  form = "sky",
+  form = "fog",
   children,
 }: {
   hero?: Hero;
@@ -1085,9 +1085,10 @@ function BigNumerals({ look }: { look: "card" | "tilt" | "bleed" }) {
 
 type Hero = "hairline" | "scrim" | "light" | "blocks" | "letterbox";
 
-// Round 16: the hero's form and buttons. Every version has a solid white
-// email field.
-export type Form = "joined" | "shadow" | "sky";
+// Round 17: the hero's form on its own hazy panel, a solid white email
+// field, sky buttons. Round 16's Joined, Hard Shadow and Sky are in commit
+// e0657d8 (Ian: the crimson read as danger).
+export type Form = "fog" | "mist" | "glass";
 
 function MarkerBody({
   treatment,
@@ -1144,18 +1145,18 @@ function MarkerBody({
   );
 }
 
-export const FormJoined = () => (
-  <MarkerPage hero="light" form="joined">
+export const FormFog = () => (
+  <MarkerPage hero="light" form="fog">
     <BigNumerals look="tilt" />
   </MarkerPage>
 );
-export const FormShadow = () => (
-  <MarkerPage hero="light" form="shadow">
+export const FormMist = () => (
+  <MarkerPage hero="light" form="mist">
     <BigNumerals look="tilt" />
   </MarkerPage>
 );
-export const FormSky = () => (
-  <MarkerPage hero="light" form="sky">
+export const FormGlass = () => (
+  <MarkerPage hero="light" form="glass">
     <BigNumerals look="tilt" />
   </MarkerPage>
 );
