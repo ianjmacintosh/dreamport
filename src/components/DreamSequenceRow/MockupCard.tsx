@@ -115,9 +115,9 @@ export function MockupCard({ mockup }: { mockup: Mockup }) {
   return (
     <figure className="mockup" data-kind={mockup.kind} aria-label={label}>
       <div className="mockup-chrome" aria-hidden="true">
-        <span />
-        <span />
-        <span />
+        <span className="mockup-control mockup-control--menu" />
+        <span className="mockup-control mockup-control--minimize" />
+        <span className="mockup-control mockup-control--maximize" />
       </div>
       <div className="mockup-body">
         <p className="mockup-crumb">{TITLES[mockup.kind]}</p>

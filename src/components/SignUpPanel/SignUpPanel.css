@@ -1,8 +1,8 @@
 /* "Fog" (#300): label, field, button and help line on one hazy panel, no
    border. The haze is the text color at 16%, so the same panel reads on
    the hero's footage (white text: the picked rgb(255 255 255 / 16%)) and
-   on the white page (ink text). The field is solid white and touches the
-   sky button. */
+   on the white page (ink text). The field is solid white beside the sky
+   button, spaced as the style guide's `.field-row`. */
 .sign-up-panel {
   display: grid;
   gap: var(--space-2);
@@ -16,7 +16,6 @@
 }
 
 .sign-up-panel .field-row {
-  column-gap: 0;
   margin-bottom: 0;
 }
 
@@ -48,17 +47,4 @@
   margin: 0;
   font-size: var(--text-sm);
   font-weight: 600;
-}
-
-@media (max-width: 640px) {
-  .sign-up-panel .field-row {
-    row-gap: 0;
-  }
-}
-
-/* The field touches the button, which would otherwise paint over the right
-   edge of the field's focus ring. */
-.sign-up-panel .input:focus-visible {
-  position: relative;
-  z-index: 1;
 }
