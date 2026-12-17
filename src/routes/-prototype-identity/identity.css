@@ -336,55 +336,24 @@
   color: var(--mk-on-accent);
 }
 
-/* Round 17: no red in the form. Both buttons are sky with dark text, and
-   the label, field, button and help sit on their own hazy panel. The
-   variants differ in how dense the haze is. */
-.mk-top[data-form] .mk-bar-button {
+/* Round 17 pick, Fog: no red in the form. Both buttons are sky with dark
+   text; the label, field, button and help sit on a thin white haze, no
+   border. Field and button touch. */
+.mk-top .mk-bar-button {
   background: var(--mk-accent);
   color: var(--mk-on-accent);
   box-shadow: none;
 }
 
-.mk-top[data-form] :is(.mk-signup, .mk-sent) {
+.mk-top :is(.mk-signup, .mk-sent) {
   padding: var(--space-5);
+  background: rgb(255 255 255 / 16%);
   -webkit-backdrop-filter: blur(16px) saturate(1.3);
   backdrop-filter: blur(16px) saturate(1.3);
 }
 
-.mk-top[data-form] .mk-signup-row {
-  gap: var(--space-2);
-}
-
-/* Fog: a thin white haze; white text keeps its shadow. */
-.mk-top[data-form="fog"] :is(.mk-signup, .mk-sent) {
-  background: rgb(255 255 255 / 16%);
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 45%);
-}
-
-/* Mist: a dense white haze, so the text turns dark and the field gets an
-   edge to stand apart from the panel. */
-.mk-top[data-form="mist"] :is(.mk-signup, .mk-sent) {
-  background: rgb(255 255 255 / 72%);
-  color: #2a0610;
-}
-
-.mk-top[data-form="mist"] :is(.mk-signup, .mk-sent) :is(label, .mk-help) {
-  color: #2a0610;
-  text-shadow: none;
-}
-
-.mk-top[data-form="mist"] .mk-input {
-  box-shadow: inset 0 0 0 1.5px #2a0610;
-}
-
-.mk-top[data-form="mist"] .mk-button {
-  box-shadow: inset 0 0 0 1.5px #2a0610;
-}
-
-/* Night Glass: a dark haze; the most contrast for the white text. */
-.mk-top[data-form="glass"] :is(.mk-signup, .mk-sent) {
-  background: rgb(10 22 51 / 45%);
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 25%);
+.mk-top .mk-signup-row {
+  gap: 0;
 }
 
 .mk-help {

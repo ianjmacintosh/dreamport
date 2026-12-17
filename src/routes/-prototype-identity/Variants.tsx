@@ -646,16 +646,14 @@ function HeroVideo() {
 
 function MarkerPage({
   hero = "hairline",
-  form = "fog",
   children,
 }: {
   hero?: Hero;
-  form?: Form;
   children: ReactNode;
 }) {
   return (
     <>
-      <MarkerBody treatment="lifted" hero={hero} form={form}>
+      <MarkerBody treatment="lifted" hero={hero}>
         {children}
       </MarkerBody>
       <WordmarkFooter />
@@ -1085,26 +1083,22 @@ function BigNumerals({ look }: { look: "card" | "tilt" | "bleed" }) {
 
 type Hero = "hairline" | "scrim" | "light" | "blocks" | "letterbox";
 
-// Round 17: the hero's form on its own hazy panel, a solid white email
-// field, sky buttons. Round 16's Joined, Hard Shadow and Sky are in commit
-// e0657d8 (Ian: the crimson read as danger).
-export type Form = "fog" | "mist" | "glass";
+// Round 17 pick: the hero's form on a Fog panel (Mist and Night Glass are
+// in commit e7a1a43).
 
 function MarkerBody({
   treatment,
   hero,
-  form,
   children,
 }: {
   treatment: keyof typeof TREATMENTS;
   hero: Hero;
-  form: Form;
   children: ReactNode;
 }) {
   const fullBleed = hero === "scrim" || hero === "light" || hero === "blocks";
   return (
     <div className="idv idv-mk" data-palette="1">
-      <div className="mk-top" data-hero={hero} data-form={form}>
+      <div className="mk-top" data-hero={hero}>
         {fullBleed && <HeroVideo />}
         <Bar prefix="mk" />
         {hero === "letterbox" && (
@@ -1145,18 +1139,8 @@ function MarkerBody({
   );
 }
 
-export const FormFog = () => (
-  <MarkerPage hero="light" form="fog">
-    <BigNumerals look="tilt" />
-  </MarkerPage>
-);
-export const FormMist = () => (
-  <MarkerPage hero="light" form="mist">
-    <BigNumerals look="tilt" />
-  </MarkerPage>
-);
-export const FormGlass = () => (
-  <MarkerPage hero="light" form="glass">
+export const Landing = () => (
+  <MarkerPage hero="light">
     <BigNumerals look="tilt" />
   </MarkerPage>
 );
