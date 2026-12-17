@@ -587,9 +587,202 @@ const FOOT_LINKS = [
 
 // 1. Wordmark Reel: DREAMPORT edge to edge, cropped by the page's bottom
 // edge, the dream reel playing inside its letters.
-function WordmarkFooter() {
+// Round 19: a constellation map in the Midnight footer. Faint and still,
+// placed in the footer's empty space (laid out for desktop: the gap
+// between the tagline and the links, below the links, the right edge) so
+// no line runs behind text; decorative, so hidden from assistive tech.
+export type Sky = "night" | "seven" | "chart";
+
+type Pt = [number, number];
+// A constellation: its stars, and the pairs of them joined by lines.
+type Figure = { stars: Pt[]; lines: [number, number][] };
+
+const DIPPER: Figure = {
+  stars: [
+    [900, 250],
+    [969, 238],
+    [1031, 260],
+    [1094, 281],
+    [1106, 328],
+    [1188, 333],
+    [1200, 285],
+  ],
+  lines: [
+    [0, 1],
+    [1, 2],
+    [2, 3],
+    [3, 4],
+    [4, 5],
+    [5, 6],
+    [6, 3],
+  ],
+};
+const CASSIOPEIA: Figure = {
+  stars: [
+    [650, 70],
+    [705, 120],
+    [760, 85],
+    [815, 135],
+    [870, 75],
+  ],
+  lines: [
+    [0, 1],
+    [1, 2],
+    [2, 3],
+    [3, 4],
+  ],
+};
+const ORION: Figure = {
+  stars: [
+    [1490, 115],
+    [1445, 160],
+    [1540, 152],
+    [1468, 222],
+    [1490, 216],
+    [1512, 210],
+    [1450, 300],
+    [1548, 292],
+  ],
+  lines: [
+    [0, 1],
+    [0, 2],
+    [1, 3],
+    [2, 5],
+    [3, 4],
+    [4, 5],
+    [3, 6],
+    [5, 7],
+  ],
+};
+// The seven Milestones, climbing left to right like a launch.
+const SEVEN: Figure = {
+  stars: [
+    [50, 312],
+    [312, 300],
+    [588, 269],
+    [700, 188],
+    [812, 75],
+    [1150, 31],
+    [1512, 75],
+  ],
+  lines: [
+    [0, 1],
+    [1, 2],
+    [2, 3],
+    [3, 4],
+    [4, 5],
+    [5, 6],
+  ],
+};
+
+const STARFIELD = Array.from({ length: 170 }, (_, i) => ({
+  x: hash(i + 1) * 1600,
+  y: hash(i + 501) * 700,
+  r: 0.5 + hash(i + 901) * 1.1,
+  o: 0.2 + hash(i + 1301) * 0.55,
+}));
+
+function Constellation({ f, numbered }: { f: Figure; numbered?: boolean }) {
+  return (
+    <g>
+      {f.lines.map(([a, b]) => (
+        <line
+          key={`${a}-${b}`}
+          x1={f.stars[a][0]}
+          y1={f.stars[a][1]}
+          x2={f.stars[b][0]}
+          y2={f.stars[b][1]}
+          stroke="#8fdcff"
+          strokeOpacity="0.3"
+          strokeWidth="1"
+        />
+      ))}
+      {f.stars.map(([x, y], i) => (
+        <g key={i}>
+          <circle
+            cx={x}
+            cy={y}
+            r={numbered ? 7 : 5}
+            fill="#8fdcff"
+            opacity="0.12"
+          />
+          <circle cx={x} cy={y} r={numbered ? 2.6 : 2} fill="#ffffff" />
+          {numbered && (
+            <text
+              x={x + 10}
+              y={y - 10}
+              fill="#8fdcff"
+              fillOpacity="0.6"
+              fontSize="15"
+              fontWeight="700"
+              fontFamily="var(--font-heading)"
+            >
+              {i + 1}
+            </text>
+          )}
+        </g>
+      ))}
+    </g>
+  );
+}
+
+function FootSky({ sky }: { sky: Sky }) {
+  return (
+    <svg
+      className="fw-sky"
+      viewBox="0 0 1600 700"
+      preserveAspectRatio="xMidYMin slice"
+      aria-hidden="true"
+    >
+      {sky === "chart" && (
+        <g fill="none" stroke="#8fdcff">
+          {[520, 680, 840, 1000].map((r) => (
+            <circle key={r} cx="800" cy="1150" r={r} strokeOpacity="0.1" />
+          ))}
+          {[-60, -40, -20, 0, 20, 40, 60].map((a) => (
+            <line
+              key={a}
+              x1="800"
+              y1="1150"
+              x2={800 + Math.sin((a * Math.PI) / 180) * 1200}
+              y2={1150 - Math.cos((a * Math.PI) / 180) * 1200}
+              strokeOpacity="0.08"
+            />
+          ))}
+          <path
+            d="M0 430 Q800 170 1600 390"
+            strokeOpacity="0.25"
+            strokeDasharray="6 8"
+          />
+        </g>
+      )}
+      {STARFIELD.map((st, i) => (
+        <circle
+          key={i}
+          cx={st.x}
+          cy={st.y}
+          r={st.r}
+          fill="#ffffff"
+          opacity={st.o}
+        />
+      ))}
+      {sky === "seven" ? (
+        <Constellation f={SEVEN} numbered />
+      ) : (
+        <>
+          <Constellation f={DIPPER} />
+          <Constellation f={CASSIOPEIA} />
+          {sky === "night" && <Constellation f={ORION} />}
+        </>
+      )}
+    </svg>
+  );
+}
+
+function WordmarkFooter({ sky }: { sky: Sky }) {
   return (
     <footer className="fw">
+      <FootSky sky={sky} />
       <div className="fw-top">
         <p className="fw-statement">Keep dreaming, keep building.</p>
         <nav aria-label="Footer" className="fw-links">
@@ -646,9 +839,11 @@ function HeroVideo() {
 
 function MarkerPage({
   hero = "hairline",
+  sky = "night",
   children,
 }: {
   hero?: Hero;
+  sky?: Sky;
   children: ReactNode;
 }) {
   return (
@@ -656,7 +851,7 @@ function MarkerPage({
       <MarkerBody treatment="lifted" hero={hero}>
         {children}
       </MarkerBody>
-      <WordmarkFooter />
+      <WordmarkFooter sky={sky} />
     </>
   );
 }
@@ -1139,8 +1334,18 @@ function MarkerBody({
   );
 }
 
-export const Landing = () => (
-  <MarkerPage hero="light">
+export const SkyNight = () => (
+  <MarkerPage hero="light" sky="night">
+    <BigNumerals look="tilt" />
+  </MarkerPage>
+);
+export const SkySeven = () => (
+  <MarkerPage hero="light" sky="seven">
+    <BigNumerals look="tilt" />
+  </MarkerPage>
+);
+export const SkyChart = () => (
+  <MarkerPage hero="light" sky="chart">
     <BigNumerals look="tilt" />
   </MarkerPage>
 );
