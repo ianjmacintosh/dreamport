@@ -70,12 +70,12 @@ const MILESTONES: {
         {
           name: "Problem",
           value:
-            "Bakeries bake on a guess, and some days most of it gets thrown away.",
+            "Bakeries waste bread, regular delivery platforms not reliable for fresh bread (need stable route and driver)",
         },
         {
           name: "Value Proposition",
           value:
-            "I build a platform bakers use to accept delivery pre-orders. Bake shop owners do the baking, I manage the tech (incl. payments) and deliveries",
+            "Bakers use my platform to take delivery pre-orders. Bakers do the baking, I manage the tech (incl. payments) and delivery",
         },
         {
           name: "Unfair Advantage",
