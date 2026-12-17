@@ -10,6 +10,8 @@
   grid-template-columns: 1fr min(92vw, 64rem) 1fr;
   background: var(--color-midnight);
   color: #ffffff;
+  /* The Solarized blue ring disappears against midnight. */
+  --color-focus-ring: var(--color-sky);
 }
 
 .star-chart-footer > * {

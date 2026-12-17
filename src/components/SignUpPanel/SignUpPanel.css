@@ -44,13 +44,6 @@
   border-radius: 0;
 }
 
-/* Drawn inside the control, on its own white or sky, so the ring reads
-   the same on footage and on the white page. */
-.sign-up-panel :is(.input, .button):focus-visible {
-  outline: 3px solid var(--color-midnight);
-  outline-offset: -3px;
-}
-
 .sign-up-panel-help {
   margin: 0;
   font-size: var(--text-sm);
@@ -61,4 +54,11 @@
   .sign-up-panel .field-row {
     row-gap: 0;
   }
+}
+
+/* The field touches the button, which would otherwise paint over the right
+   edge of the field's focus ring. */
+.sign-up-panel .input:focus-visible {
+  position: relative;
+  z-index: 1;
 }

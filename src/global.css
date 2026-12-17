@@ -262,18 +262,12 @@ a.button {
 }
 
 /* The landing page's action color (#300): sky with midnight text, on
-   footage, on midnight and on white. Its hover/focus ring is sky too, since
-   the Solarized blue ring disappears against the footage. */
+   footage, on midnight and on white. */
 .button--sky {
   background-color: var(--color-sky);
   color: var(--color-midnight);
   font-family: var(--font-heading);
   font-weight: 700;
-}
-
-.button--sky:not(:disabled):hover,
-.button--sky:focus-visible {
-  outline-color: var(--color-sky);
 }
 
 /* For a nav link or menu trigger on the header bar (`AppNav`'s sections,

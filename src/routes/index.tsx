@@ -14,12 +14,12 @@ import "./index.css";
 
 const HERO_TITLE = "It was all a dream.";
 const HERO_INTRO =
-  "Every product was just an idea in someone's head. Then something happened: they started building. Dreamport is a free platform where you can store your ideas and grow them into real world success stories. By following conventional paths to success (or building your own) with worksheets and milestones, you'll always have an answer for “Now what?” The best time to start is now.";
+  "Every product was just an idea in someone's head. Then something happened: they started building. Dreamport is a free platform where you can store your ideas and grow them into products people use and love. By following conventional paths to success (or building your own) with worksheets and milestones, you'll always have an answer for “Now what?” The best time to start is now.";
 
 const FEATURES = [
   {
     title: "Capture Ideas",
-    body: "Track all your ideas as they come to you. As many as you want. You can organize them and come back to them whenever you want.",
+    body: "Track all your ideas as they come to you. As many as you want. You can organize them and come back to them whenever you like.",
   },
   {
     title: "Paths",
