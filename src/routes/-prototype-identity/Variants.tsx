@@ -587,102 +587,131 @@ const FOOT_LINKS = [
 
 // 1. Wordmark Reel: DREAMPORT edge to edge, cropped by the page's bottom
 // edge, the dream reel playing inside its letters.
-// Round 19: a constellation map in the Midnight footer. Faint and still,
-// placed in the footer's empty space (laid out for desktop: the gap
-// between the tagline and the links, below the links, the right edge) so
-// no line runs behind text; decorative, so hidden from assistive tech.
-export type Sky = "night" | "seven" | "chart";
-
+// Round 20 (Star Chart, zoomed out): a polar star chart in the Midnight
+// footer, centred on Polaris in the gap between the tagline and the links,
+// the Big Dipper's pointer stars aiming at it. Faint and still, figures in
+// the footer's empty space (laid out for desktop) so no line runs behind
+// text; decorative, so hidden from assistive tech. viewBox units are 1.25×
+// screen px at 1280 wide.
 type Pt = [number, number];
 // A constellation: its stars, and the pairs of them joined by lines.
 type Figure = { stars: Pt[]; lines: [number, number][] };
+const chain = (n: number): [number, number][] =>
+  Array.from({ length: n - 1 }, (_, i) => [i, i + 1]);
 
-const DIPPER: Figure = {
-  stars: [
-    [900, 250],
-    [969, 238],
-    [1031, 260],
-    [1094, 281],
-    [1106, 328],
-    [1188, 333],
-    [1200, 285],
-  ],
-  lines: [
-    [0, 1],
-    [1, 2],
-    [2, 3],
-    [3, 4],
-    [4, 5],
-    [5, 6],
-    [6, 3],
-  ],
-};
-const CASSIOPEIA: Figure = {
-  stars: [
-    [650, 70],
-    [705, 120],
-    [760, 85],
-    [815, 135],
-    [870, 75],
-  ],
-  lines: [
-    [0, 1],
-    [1, 2],
-    [2, 3],
-    [3, 4],
-  ],
-};
-const ORION: Figure = {
-  stars: [
-    [1490, 115],
-    [1445, 160],
-    [1540, 152],
-    [1468, 222],
-    [1490, 216],
-    [1512, 210],
-    [1450, 300],
-    [1548, 292],
-  ],
-  lines: [
-    [0, 1],
-    [0, 2],
-    [1, 3],
-    [2, 5],
-    [3, 4],
-    [4, 5],
-    [3, 6],
-    [5, 7],
-  ],
-};
-// The seven Milestones, climbing left to right like a launch.
-const SEVEN: Figure = {
-  stars: [
-    [50, 312],
-    [312, 300],
-    [588, 269],
-    [700, 188],
-    [812, 75],
-    [1150, 31],
-    [1512, 75],
-  ],
-  lines: [
-    [0, 1],
-    [1, 2],
-    [2, 3],
-    [3, 4],
-    [4, 5],
-    [5, 6],
-  ],
-};
+const POLARIS: Pt = [762, 137];
+const FIGURES: Figure[] = [
+  // Ursa Minor: Polaris at the tip of the Little Dipper's handle.
+  {
+    stars: [
+      POLARIS,
+      [792, 158],
+      [815, 182],
+      [838, 200],
+      [872, 210],
+      [880, 240],
+      [846, 236],
+    ],
+    lines: [...chain(5), [4, 5], [5, 6], [6, 3]],
+  },
+  // Ursa Major: bowl nearest Polaris, its outer edge pointing at it.
+  {
+    stars: [
+      [920, 255],
+      [905, 318],
+      [985, 330],
+      [1000, 272],
+      [1062, 262],
+      [1120, 240],
+      [1185, 248],
+    ],
+    lines: [
+      [0, 1],
+      [1, 2],
+      [2, 3],
+      [3, 0],
+      [3, 4],
+      [4, 5],
+      [5, 6],
+    ],
+  },
+  // Cassiopeia, across the pole from the Dipper.
+  {
+    stars: [
+      [560, 22],
+      [592, 50],
+      [628, 28],
+      [664, 54],
+      [700, 20],
+    ],
+    lines: chain(5),
+  },
+  // Cygnus, the Northern Cross.
+  {
+    stars: [
+      [300, 8],
+      [300, 34],
+      [300, 62],
+      [262, 30],
+      [338, 38],
+    ],
+    lines: [
+      [0, 1],
+      [1, 2],
+      [3, 1],
+      [1, 4],
+    ],
+  },
+  // Lyra: Vega and its small parallelogram.
+  {
+    stars: [
+      [1340, 12],
+      [1350, 32],
+      [1372, 34],
+      [1366, 58],
+      [1344, 56],
+    ],
+    lines: [
+      [0, 1],
+      [1, 2],
+      [2, 3],
+      [3, 4],
+      [4, 1],
+    ],
+  },
+  // Orion, on the right edge.
+  {
+    stars: [
+      [1495, 120],
+      [1462, 152],
+      [1532, 146],
+      [1478, 200],
+      [1494, 196],
+      [1510, 192],
+      [1466, 256],
+      [1536, 250],
+    ],
+    lines: [
+      [0, 1],
+      [0, 2],
+      [1, 3],
+      [2, 5],
+      [3, 4],
+      [4, 5],
+      [3, 6],
+      [5, 7],
+    ],
+  },
+];
 
-const STARFIELD = Array.from({ length: 170 }, (_, i) => ({
+const STARFIELD = Array.from({ length: 420 }, (_, i) => ({
   x: hash(i + 1) * 1600,
   y: hash(i + 501) * 700,
-  r: 0.5 + hash(i + 901) * 1.1,
-  o: 0.2 + hash(i + 1301) * 0.55,
+  r: 0.4 + hash(i + 901) * 0.8,
+  o: 0.18 + hash(i + 1301) * 0.5,
 }));
 
-function Constellation({ f, numbered }: { f: Figure; numbered?: boolean }) {
+function Constellation({ f }: { f: Figure }) {
   return (
     <g>
       {f.lines.map(([a, b]) => (
@@ -699,34 +728,16 @@ function Constellation({ f, numbered }: { f: Figure; numbered?: boolean }) {
       ))}
       {f.stars.map(([x, y], i) => (
         <g key={i}>
-          <circle
-            cx={x}
-            cy={y}
-            r={numbered ? 7 : 5}
-            fill="#8fdcff"
-            opacity="0.12"
-          />
-          <circle cx={x} cy={y} r={numbered ? 2.6 : 2} fill="#ffffff" />
-          {numbered && (
-            <text
-              x={x + 10}
-              y={y - 10}
-              fill="#8fdcff"
-              fillOpacity="0.6"
-              fontSize="15"
-              fontWeight="700"
-              fontFamily="var(--font-heading)"
-            >
-              {i + 1}
-            </text>
-          )}
+          <circle cx={x} cy={y} r="4" fill="#8fdcff" opacity="0.12" />
+          <circle cx={x} cy={y} r="1.6" fill="#ffffff" />
         </g>
       ))}
     </g>
   );
 }
 
-function FootSky({ sky }: { sky: Sky }) {
+function FootSky() {
+  const [cx, cy] = POLARIS;
   return (
     <svg
       className="fw-sky"
@@ -734,28 +745,26 @@ function FootSky({ sky }: { sky: Sky }) {
       preserveAspectRatio="xMidYMin slice"
       aria-hidden="true"
     >
-      {sky === "chart" && (
-        <g fill="none" stroke="#8fdcff">
-          {[520, 680, 840, 1000].map((r) => (
-            <circle key={r} cx="800" cy="1150" r={r} strokeOpacity="0.1" />
-          ))}
-          {[-60, -40, -20, 0, 20, 40, 60].map((a) => (
-            <line
-              key={a}
-              x1="800"
-              y1="1150"
-              x2={800 + Math.sin((a * Math.PI) / 180) * 1200}
-              y2={1150 - Math.cos((a * Math.PI) / 180) * 1200}
-              strokeOpacity="0.08"
-            />
-          ))}
-          <path
-            d="M0 430 Q800 170 1600 390"
-            strokeOpacity="0.25"
-            strokeDasharray="6 8"
+      <g fill="none" stroke="#8fdcff">
+        {[110, 240, 380, 530, 690, 860].map((r) => (
+          <circle key={r} cx={cx} cy={cy} r={r} strokeOpacity="0.1" />
+        ))}
+        {Array.from({ length: 12 }, (_, i) => (i * Math.PI) / 6).map((a) => (
+          <line
+            key={a}
+            x1={cx + Math.cos(a) * 40}
+            y1={cy + Math.sin(a) * 40}
+            x2={cx + Math.cos(a) * 1400}
+            y2={cy + Math.sin(a) * 1400}
+            strokeOpacity="0.07"
           />
-        </g>
-      )}
+        ))}
+        <path
+          d="M0 470 Q800 250 1600 430"
+          strokeOpacity="0.22"
+          strokeDasharray="5 7"
+        />
+      </g>
       {STARFIELD.map((st, i) => (
         <circle
           key={i}
@@ -766,23 +775,18 @@ function FootSky({ sky }: { sky: Sky }) {
           opacity={st.o}
         />
       ))}
-      {sky === "seven" ? (
-        <Constellation f={SEVEN} numbered />
-      ) : (
-        <>
-          <Constellation f={DIPPER} />
-          <Constellation f={CASSIOPEIA} />
-          {sky === "night" && <Constellation f={ORION} />}
-        </>
-      )}
+      {FIGURES.map((f, i) => (
+        <Constellation key={i} f={f} />
+      ))}
+      <circle cx={cx} cy={cy} r="2.4" fill="#ffffff" />
     </svg>
   );
 }
 
-function WordmarkFooter({ sky }: { sky: Sky }) {
+function WordmarkFooter() {
   return (
     <footer className="fw">
-      <FootSky sky={sky} />
+      <FootSky />
       <div className="fw-top">
         <p className="fw-statement">Keep dreaming, keep building.</p>
         <nav aria-label="Footer" className="fw-links">
@@ -839,11 +843,9 @@ function HeroVideo() {
 
 function MarkerPage({
   hero = "hairline",
-  sky = "night",
   children,
 }: {
   hero?: Hero;
-  sky?: Sky;
   children: ReactNode;
 }) {
   return (
@@ -851,7 +853,7 @@ function MarkerPage({
       <MarkerBody treatment="lifted" hero={hero}>
         {children}
       </MarkerBody>
-      <WordmarkFooter sky={sky} />
+      <WordmarkFooter />
     </>
   );
 }
@@ -1334,18 +1336,8 @@ function MarkerBody({
   );
 }
 
-export const SkyNight = () => (
-  <MarkerPage hero="light" sky="night">
-    <BigNumerals look="tilt" />
-  </MarkerPage>
-);
-export const SkySeven = () => (
-  <MarkerPage hero="light" sky="seven">
-    <BigNumerals look="tilt" />
-  </MarkerPage>
-);
-export const SkyChart = () => (
-  <MarkerPage hero="light" sky="chart">
+export const Landing = () => (
+  <MarkerPage hero="light">
     <BigNumerals look="tilt" />
   </MarkerPage>
 );
