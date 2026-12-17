@@ -591,19 +591,13 @@ const FOOT_LINKS = [
 // footer, centred on Polaris in the gap between the tagline and the links,
 // the Big Dipper's bowl pointing at it. Small, faint and still, figures in
 // the footer's empty space (laid out for desktop) so no line runs behind
-// text; a few names in small letter-spaced serif, like a 1990s star map.
-// Decorative, so hidden from assistive tech. viewBox units are 1.25×
-// screen px at 1280 wide. Colours come from the footer (.fw[data-chart]).
-export type Chart = "blue" | "gold";
+// text. Decorative, so hidden from assistive tech. viewBox units are 1.25×
+// screen px at 1280 wide. Midnight Blue picked (Gold Chart and the names
+// are in commit 73e80cb).
 
 type Pt = [number, number];
-// A constellation: its stars, the pairs joined by lines, maybe a name.
-type Figure = {
-  stars: Pt[];
-  lines: [number, number][];
-  name?: string;
-  at?: Pt;
-};
+// A constellation: its stars, and the pairs of them joined by lines.
+type Figure = { stars: Pt[]; lines: [number, number][] };
 const chain = (n: number): [number, number][] =>
   Array.from({ length: n - 1 }, (_, i) => [i, i + 1]);
 
@@ -621,8 +615,6 @@ const FIGURES: Figure[] = [
       [813, 199],
     ],
     lines: [...chain(5), [4, 5], [5, 6], [6, 3]],
-    name: "URSA MINOR",
-    at: [800, 228],
   },
   // Ursa Major: the bowl's outer edge points at Polaris.
   {
@@ -644,8 +636,6 @@ const FIGURES: Figure[] = [
       [4, 5],
       [5, 6],
     ],
-    name: "URSA MAJOR",
-    at: [890, 308],
   },
   // Draco, winding between the Dippers.
   {
@@ -679,8 +669,6 @@ const FIGURES: Figure[] = [
       [722, 60],
     ],
     lines: chain(5),
-    name: "CASSIOPEIA",
-    at: [640, 42],
   },
   // Perseus.
   {
@@ -708,8 +696,6 @@ const FIGURES: Figure[] = [
       [3, 1],
       [1, 4],
     ],
-    name: "CYGNUS",
-    at: [276, 20],
   },
   // Lyra.
   {
@@ -777,8 +763,6 @@ const FIGURES: Figure[] = [
       [3, 6],
       [5, 7],
     ],
-    name: "ORION",
-    at: [1478, 270],
   },
   // Gemini.
   {
@@ -805,8 +789,6 @@ const FIGURES: Figure[] = [
       [500, 330],
     ],
     lines: [...chain(6), [1, 4]],
-    name: "LEO",
-    at: [292, 300],
   },
   // Boötes.
   {
@@ -849,11 +831,6 @@ function Constellation({ f }: { f: Figure }) {
           <circle className="sky-st" cx={x} cy={y} r="1.2" />
         </g>
       ))}
-      {f.name && f.at && (
-        <text className="sky-nm" x={f.at[0]} y={f.at[1]} fillOpacity="0.5">
-          {f.name}
-        </text>
-      )}
     </g>
   );
 }
@@ -905,9 +882,9 @@ function FootSky() {
   );
 }
 
-function WordmarkFooter({ chart }: { chart: Chart }) {
+function WordmarkFooter() {
   return (
-    <footer className="fw" data-chart={chart}>
+    <footer className="fw">
       <FootSky />
       <div className="fw-top">
         <p className="fw-statement">Keep dreaming, keep building.</p>
@@ -965,11 +942,9 @@ function HeroVideo() {
 
 function MarkerPage({
   hero = "hairline",
-  chart = "blue",
   children,
 }: {
   hero?: Hero;
-  chart?: Chart;
   children: ReactNode;
 }) {
   return (
@@ -977,7 +952,7 @@ function MarkerPage({
       <MarkerBody treatment="lifted" hero={hero}>
         {children}
       </MarkerBody>
-      <WordmarkFooter chart={chart} />
+      <WordmarkFooter />
     </>
   );
 }
@@ -1460,13 +1435,8 @@ function MarkerBody({
   );
 }
 
-export const ChartBlue = () => (
-  <MarkerPage hero="light" chart="blue">
-    <BigNumerals look="tilt" />
-  </MarkerPage>
-);
-export const ChartGold = () => (
-  <MarkerPage hero="light" chart="gold">
+export const Landing = () => (
+  <MarkerPage hero="light">
     <BigNumerals look="tilt" />
   </MarkerPage>
 );
