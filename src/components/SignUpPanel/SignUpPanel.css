@@ -1,0 +1,64 @@
+/* "Fog" (#300): label, field, button and help line on one hazy panel, no
+   border. The haze is the text color at 16%, so the same panel reads on
+   the hero's footage (white text: the picked rgb(255 255 255 / 16%)) and
+   on the white page (ink text). The field is solid white and touches the
+   sky button. */
+.sign-up-panel {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 32rem;
+  padding: var(--space-5);
+  background: color-mix(in srgb, currentColor 16%, transparent);
+  -webkit-backdrop-filter: blur(16px) saturate(1.3);
+  backdrop-filter: blur(16px) saturate(1.3);
+  font-size: var(--text-base);
+  line-height: 1.5;
+}
+
+.sign-up-panel .field-row {
+  column-gap: 0;
+  margin-bottom: 0;
+}
+
+.sign-up-panel .input-label {
+  color: inherit;
+  font-weight: 700;
+}
+
+.sign-up-panel .input {
+  min-height: 3rem;
+  border: 0;
+  border-radius: 0;
+  background-color: #ffffff;
+  color: var(--color-ink);
+  font-weight: 600;
+}
+
+.sign-up-panel .input::placeholder {
+  color: #7a6168;
+}
+
+.sign-up-panel .button {
+  min-height: 3rem;
+  padding-inline: 1.4rem;
+  border-radius: 0;
+}
+
+/* Drawn inside the control, on its own white or sky, so the ring reads
+   the same on footage and on the white page. */
+.sign-up-panel :is(.input, .button):focus-visible {
+  outline: 3px solid var(--color-midnight);
+  outline-offset: -3px;
+}
+
+.sign-up-panel-help {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+@media (max-width: 640px) {
+  .sign-up-panel .field-row {
+    row-gap: 0;
+  }
+}

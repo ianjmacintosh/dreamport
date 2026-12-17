@@ -1,0 +1,114 @@
+/* The landing hero (#300). A breakout grid: the footage and scrim fill
+   every column, the content sits in the middle one. */
+.hero-video {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: 1fr min(92vw, 64rem) 1fr;
+  /* Shows until the footage can play: the still, cropped like the video. */
+  background: var(--color-midnight) url("/landing/reel_still.jpg") center /
+    cover;
+  color: #ffffff;
+}
+
+.hero-video > * {
+  grid-column: 2;
+}
+
+.hero-video-footage {
+  grid-column: 1 / -1;
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  filter: var(--footage-filter);
+}
+
+/* Midnight pools only where text sits: along the top for the bar, the
+   bottom band, and behind the headline and form (lower left). */
+.hero-video::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(to bottom, rgb(7 11 24 / 55%), transparent 7rem),
+    linear-gradient(to top, rgb(7 11 24 / 80%) 10%, transparent 45%),
+    radial-gradient(
+      ellipse 75% 85% at 15% 75%,
+      rgb(7 11 24 / 70%),
+      rgb(7 11 24 / 35%) 55%,
+      transparent 80%
+    );
+}
+
+.hero-video-bar {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 4rem;
+}
+
+.hero-video-bar .wordmark {
+  color: #ffffff;
+}
+
+.hero-video-content {
+  display: grid;
+  gap: var(--space-8);
+  padding-block: var(--space-10) calc(var(--space-10) * 1.5);
+}
+
+.hero-video-title {
+  margin: 0;
+  font-size: clamp(3.25rem, 12.5vw, 9.5rem);
+  line-height: 0.92;
+  letter-spacing: -0.045em;
+  color: #ffffff;
+}
+
+.hero-video-intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: var(--space-8);
+  align-items: start;
+  border-top: 2px solid rgb(255 255 255 / 40%);
+  padding-top: var(--space-6);
+  font-size: var(--text-xl);
+  line-height: 1.5;
+}
+
+.hero-video-intro p {
+  margin: 0;
+}
+
+/* A soft shadow under each letter keeps edges readable where the scrim
+   thins; the scrim and the sign-up panel do the real work. */
+.hero-video :is(.hero-video-title, .hero-video-intro p, label) {
+  text-shadow:
+    0 1px 2px rgb(7 11 24 / 80%),
+    0 2px 18px rgb(7 11 24 / 60%);
+}
+
+/* Phones stack the intro and form over the footage's brightest middle, so
+   the scrim covers everything under the headline. */
+@media (max-width: 640px) {
+  .hero-video::before {
+    background:
+      linear-gradient(to bottom, rgb(7 11 24 / 55%), transparent 7rem),
+      linear-gradient(
+        to top,
+        rgb(7 11 24 / 85%) 0%,
+        rgb(7 11 24 / 70%) 55%,
+        transparent 72%
+      );
+  }
+
+  .hero-video-intro {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
