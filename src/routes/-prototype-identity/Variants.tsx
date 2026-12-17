@@ -1,11 +1,8 @@
-// PROTOTYPE — throwaway (#300). Round 14: frame 2 of Dream Sequence (Real
-// Talk), not a cartoon. Hero is Light Scrim, footage Punchy, Dream
-// Sequence Big Numerals Tilted, footer Wordmark Reel on Ink (all picked).
-//   Blue Thread   a chat thread, blue sent bubbles on white (picked)
-//   Green Thread  a chat thread, green sent bubbles on a warm ground
-//   Linocut       black-and-white print: solid silhouettes, carved
-//                 details, Rachel's words as a caption
-// Round 13's Scene, Scene + Notes and Notebook are in commit 279da32.
+// PROTOTYPE — throwaway (#300). All picks, one page: Marker layout, Light
+// Scrim hero with Punchy footage, Dream Sequence as Big Numerals Tilted
+// with Real Talk as a Blue Thread chat, Wordmark Reel footer on Ink.
+// Dropped forms of Real Talk: Scene, Scene + Notes and Notebook (commit
+// 279da32); Green Thread and Linocut (commit 9ffc0d5).
 
 import {
   useContext,
@@ -691,9 +688,6 @@ type Shot =
     }
   | { kind: "talk" | "app" | "analytics" | "survey" | "revenue" };
 
-/** Round 13: how frame 2 shows the Real Talk conversation. */
-export type Talk = "green" | "blue" | "linocut";
-
 const PROBLEM: Field = {
   name: "Problem",
   value: "Bakeries bake on a guess, and some days most of it gets thrown away.",
@@ -761,7 +755,7 @@ const CHROME: Record<Shot["kind"], { title: string; label: string }> = {
   analytics: {
     title: "Loaf · Analytics",
     label:
-      "Example analytics for Loaf: 3 bakeries live, 91% of orders placed without help, weekly preorders rising from 41 to 112 over eight weeks; Fika is the largest, then Morning Rise, then Sweet Crumb",
+      "Example analytics for Loaf: 3 bakeries live, 91% of orders placed without help, weekly preorders rising from 41 to 112 over eight weeks; Fika, Saint Martin and Pan de Este Dia trade places as the biggest week to week",
   },
   survey: {
     title: "Loaf · Survey results",
@@ -790,18 +784,18 @@ const BAKE_LIST = [
 // dark amber.
 const BAKERIES = [
   { name: "Fika", color: "#c8102e" },
-  { name: "Morning Rise", color: "#2f7fd0" },
-  { name: "Sweet Crumb", color: "#b06a00" },
+  { name: "Saint Martin", color: "#2f7fd0" },
+  { name: "Pan de Este Dia", color: "#b06a00" },
 ];
 const WEEKLY_ORDERS = [
-  [18, 13, 10],
-  [21, 15, 12],
-  [23, 16, 13],
-  [27, 19, 15],
-  [31, 22, 17],
-  [37, 26, 21],
-  [42, 31, 24],
-  [48, 36, 28],
+  [15, 16, 10],
+  [20, 14, 14],
+  [17, 21, 14],
+  [25, 18, 18],
+  [22, 27, 21],
+  [31, 24, 29],
+  [28, 38, 31],
+  [41, 33, 38],
 ];
 const WEEK_MAX = 112;
 
@@ -820,8 +814,6 @@ const NOVEMBER = [
   { line: "Card fees: 2,000 × $1.17", amount: "−$2,340" },
 ];
 
-const RACHEL_QUOTE =
-  "“Hard part? Baking a ton of bread at 4 AM knowing there's a good chance I'll have to throw a lot of it away”";
 // A message thread: the founder asks, Rachel answers. Real Talk is about
 // listening, so the founder only asks questions. The whole thread is
 // Ian's words.
@@ -844,9 +836,9 @@ const THREAD: { from: "me" | "rachel"; text: string; time: string }[] = [
   },
 ];
 
-function ChatThread({ look }: { look: "green" | "blue" }) {
+function ChatThread() {
   return (
-    <div className="dm-chat" data-look={look}>
+    <div className="dm-chat">
       <div className="dm-chat-head">
         <span className="dm-chat-avatar" aria-hidden="true">
           R
@@ -868,157 +860,10 @@ function ChatThread({ look }: { look: "green" | "blue" }) {
   );
 }
 
-// Black and white, like a linocut print: solid black figures with details
-// carved out in white, hatching on the counter. The founder (left, notebook
-// open) listens; Rachel (right, toque, mixing bowl) talks.
-function Linocut() {
-  const head =
-    "M70 98 C68 72 92 60 112 68 C124 74 127 86 125 96 L134 108 L125 112 C125 122 119 131 108 133 L107 148 L72 152 C66 132 64 116 70 98 Z";
+function TalkShot() {
   return (
-    <svg
-      className="dm-scene"
-      viewBox="0 0 360 250"
-      role="img"
-      aria-label="Black and white print: the founder writes in a notebook while Rachel, a baker in a chef's hat holding a mixing bowl, talks across her counter"
-    >
-      <defs>
-        <pattern
-          id="dm-hatch"
-          width="7"
-          height="7"
-          patternUnits="userSpaceOnUse"
-          patternTransform="rotate(45)"
-        >
-          <rect width="7" height="7" fill="#ffffff" />
-          <rect width="3" height="7" fill="#000000" />
-        </pattern>
-      </defs>
-      <rect width="360" height="250" fill="#ffffff" />
-      {/* Shelf and loaves, carved scores. */}
-      <rect x="196" y="72" width="164" height="5" fill="#000000" />
-      {[214, 344].map((x) => (
-        <g key={x}>
-          <ellipse cx={x} cy="62" rx="15" ry="10" fill="#000000" />
-          <path
-            d={`M${x - 8} 60 l5 -4 M${x - 1} 62 l5 -4 M${x + 6} 64 l5 -4`}
-            stroke="#ffffff"
-            strokeWidth="2"
-            strokeLinecap="round"
-          />
-        </g>
-      ))}
-
-      {/* The founder: silhouette, white notebook. */}
-      <path
-        d="M36 250 C36 190 52 162 92 150 C128 154 150 176 154 204 L156 250 Z"
-        fill="#000000"
-      />
-      <path d={head} fill="#000000" />
-      <path
-        d="M74 100 C78 82 96 76 110 80"
-        stroke="#ffffff"
-        strokeWidth="2.5"
-        fill="none"
-        strokeLinecap="round"
-      />
-      <g transform="rotate(-14 150 196)">
-        <rect
-          x="122"
-          y="174"
-          width="54"
-          height="40"
-          fill="#ffffff"
-          stroke="#000000"
-          strokeWidth="3"
-        />
-        <line
-          x1="149"
-          y1="174"
-          x2="149"
-          y2="214"
-          stroke="#000000"
-          strokeWidth="2"
-        />
-        {[184, 192, 200].map((y) => (
-          <line
-            key={y}
-            x1="154"
-            y1={y}
-            x2="170"
-            y2={y}
-            stroke="#000000"
-            strokeWidth="1.5"
-          />
-        ))}
-        <line
-          x1="166"
-          y1="206"
-          x2="186"
-          y2="184"
-          stroke="#000000"
-          strokeWidth="4"
-          strokeLinecap="round"
-        />
-      </g>
-
-      {/* Rachel: the founder's profile, mirrored; a white toque and apron. */}
-      <path
-        d="M216 250 C216 186 236 162 270 150 C304 160 324 186 324 250 Z"
-        fill="#000000"
-      />
-      <path d={head} fill="#000000" transform="translate(360 0) scale(-1 1)" />
-      <g stroke="#000000" strokeWidth="3" fill="#ffffff">
-        <circle cx="252" cy="58" r="13" />
-        <circle cx="266" cy="50" r="15" />
-        <circle cx="281" cy="58" r="13" />
-        <rect x="246" y="62" width="40" height="16" />
-      </g>
-      <path d="M252 168 L290 168 L294 250 L248 250 Z" fill="#ffffff" />
-
-      {/* Counter, hatched; the bowl on it, carved white. */}
-      <rect x="196" y="204" width="164" height="46" fill="url(#dm-hatch)" />
-      <rect x="196" y="200" width="164" height="6" fill="#000000" />
-      <path
-        d="M230 200 A42 24 0 0 0 314 200 Z"
-        fill="#ffffff"
-        stroke="#000000"
-        strokeWidth="3"
-      />
-      <path
-        d="M240 206 Q272 220 304 206"
-        stroke="#000000"
-        strokeWidth="2"
-        fill="none"
-      />
-      <line
-        x1="296"
-        y1="198"
-        x2="318"
-        y2="166"
-        stroke="#000000"
-        strokeWidth="4"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
-
-function TalkShot({ talk }: { talk: Talk }) {
-  const label = CHROME.talk.label;
-  if (talk === "linocut") {
-    return (
-      <figure className="dm dm-lino" aria-label={label}>
-        <Linocut />
-        <figcaption className="dm-lino-cap">
-          <p>{RACHEL_QUOTE}</p>
-          <small>Rachel Andersen, Fika Bakery</small>
-        </figcaption>
-      </figure>
-    );
-  }
-  return (
-    <figure className="dm dm-phone" aria-label={label}>
-      <ChatThread look={talk} />
+    <figure className="dm dm-phone" aria-label={CHROME.talk.label}>
+      <ChatThread />
     </figure>
   );
 }
@@ -1188,8 +1033,8 @@ function ShotBody({ shot }: { shot: Shot }) {
   }
 }
 
-function MiniShot({ shot, talk }: { shot: Shot; talk: Talk }) {
-  if (shot.kind === "talk") return <TalkShot talk={talk} />;
+function MiniShot({ shot }: { shot: Shot }) {
+  if (shot.kind === "talk") return <TalkShot />;
   const chrome = CHROME[shot.kind];
   return (
     <figure className="dm" data-kind={shot.kind} aria-label={chrome.label}>
@@ -1210,13 +1055,7 @@ function MiniShot({ shot, talk }: { shot: Shot; talk: Talk }) {
 // numeral, the name in display type, its "done when" line, and a mini
 // mockup where there's real product to show. `look` is this round's
 // variable: how the mockup sits in the row.
-function BigNumerals({
-  look,
-  talk = "blue",
-}: {
-  look: "card" | "tilt" | "bleed";
-  talk?: Talk;
-}) {
+function BigNumerals({ look }: { look: "card" | "tilt" | "bleed" }) {
   return (
     <section className="ds ds-big" data-look={look}>
       <SeqHead />
@@ -1230,7 +1069,7 @@ function BigNumerals({
               <h3>{m.name}</h3>
               <p>{m.doneWhen}</p>
             </div>
-            {SHOTS[i] && <MiniShot shot={SHOTS[i]} talk={talk} />}
+            {SHOTS[i] && <MiniShot shot={SHOTS[i]} />}
           </li>
         ))}
       </ol>
@@ -1293,18 +1132,8 @@ function MarkerBody({
   );
 }
 
-export const GreenThread = () => (
+export const Landing = () => (
   <MarkerPage hero="light">
-    <BigNumerals look="tilt" talk="green" />
-  </MarkerPage>
-);
-export const BlueThread = () => (
-  <MarkerPage hero="light">
-    <BigNumerals look="tilt" talk="blue" />
-  </MarkerPage>
-);
-export const LinocutV = () => (
-  <MarkerPage hero="light">
-    <BigNumerals look="tilt" talk="linocut" />
+    <BigNumerals look="tilt" />
   </MarkerPage>
 );
