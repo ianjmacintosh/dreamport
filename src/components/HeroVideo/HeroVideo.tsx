@@ -45,7 +45,7 @@ export function HeroVideo({ bar, title, intro, action }: HeroVideoProps) {
         <h1 className="hero-video-title">{title}</h1>
         <div className="hero-video-intro">
           <div>{intro}</div>
-          {action}
+          <div className="hero-video-action">{action}</div>
         </div>
       </section>
     </div>

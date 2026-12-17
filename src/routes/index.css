@@ -65,12 +65,35 @@ main.landing > * {
 
 .landing-closing {
   display: grid;
+  grid-template-columns: minmax(6rem, 14rem) minmax(0, 1fr) minmax(0, 22rem);
   gap: var(--space-6);
+  padding-block: var(--space-10);
+  border-bottom: 2px solid var(--color-ink);
+  color: var(--color-ink);
+  /* Sky, as on the hero, so both forms' rings match. */
+  --color-focus-ring: var(--color-sky);
 }
 
-.landing-closing h2 {
+.landing-closing > * {
+  grid-column: 2 / -1;
+}
+
+.landing-closing h3 {
   margin: 0;
   font-size: clamp(2rem, 5vw, 3.75rem);
   line-height: 1.05;
   letter-spacing: -0.035em;
+}
+
+/* The same columns as a Dream Sequence row on phones, so the heading lines
+   up with the milestone names above it. */
+@media (max-width: 640px) {
+  .landing-closing {
+    grid-template-columns: 4.5rem minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+
+  .landing-closing h3 {
+    font-size: 1.75rem;
+  }
 }

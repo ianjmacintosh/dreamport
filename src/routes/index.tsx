@@ -179,10 +179,10 @@ function Landing() {
               <DreamSequenceRow key={m.name} number={i + 1} {...m} />
             ))}
           </ol>
-        </section>
-        <section className="landing-closing" aria-labelledby="closing">
-          <h2 id="closing">{CLOSING_HEADING}</h2>
-          <SignUpPanel />
+          <div className="landing-closing">
+            <h3>{CLOSING_HEADING}</h3>
+            <SignUpPanel />
+          </div>
         </section>
       </main>
       <StarChartFooter />

@@ -961,11 +961,12 @@ Add an entry only once a sign-off conversation resolves something repeatable
     still shows until the footage plays, and under reduced motion the
     footage never starts. The header bar sits on it: "Dreamport" (not all
     caps) and a sky Log In.
-  - **`SignUpPanel`** ("Fog"): label, field, button and help line on one
-    haze panel, the text color at 16% with a blur, no border. The field is
-    solid white and touches the sky Start Free button. No red in the form.
-    It carries the email to `/login` in history state; the same component
-    sits in the hero and again below Dream Sequence.
+  - **`SignUpPanel`**: label, a solid white field beside the sky Start
+    Free button (the style guide's `.field-row`), and a help line. No red
+    in the form. It carries the email to `/login` in history state. In the
+    hero it sits on the "Fog" panel (white at 16% with a blur, no border);
+    below Dream Sequence it closes the list as an unnumbered row on the
+    rows' own grid, with no panel. Both forms' focus rings are sky.
   - **`DreamSequenceRow`** ("Big Numerals, Tilted"): per milestone, a huge
     crimson numeral, the name, its description, and a mockup card tilted with a hard ink offset shadow, leaning the
     other way on even rows. Mockups tell one story, the example product

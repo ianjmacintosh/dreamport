@@ -55,7 +55,7 @@
 /* ── The mockup: a small window onto the stage, tilted off the page ── */
 
 .mockup {
-  margin: 0 var(--space-4) 0 0;
+  margin: var(--space-8) var(--space-4) var(--space-8) 0;
   position: relative;
   z-index: 1;
   background: #ffffff;
@@ -486,7 +486,7 @@
 
   .mockup {
     grid-column: 2;
-    margin: 0 0 var(--space-2);
+    margin: var(--space-2) 0 var(--space-8);
   }
 }
 
@@ -510,7 +510,7 @@
   }
 
   .mockup {
-    margin-block: var(--space-2) var(--space-4);
+    margin-block: var(--space-4) var(--space-8);
     box-shadow: 6px 6px 0 var(--color-ink);
   }
 

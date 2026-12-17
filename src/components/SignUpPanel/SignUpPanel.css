@@ -1,16 +1,10 @@
-/* "Fog" (#300): label, field, button and help line on one hazy panel, no
-   border. The haze is the text color at 16%, so the same panel reads on
-   the hero's footage (white text: the picked rgb(255 255 255 / 16%)) and
-   on the white page (ink text). The field is solid white beside the sky
-   button, spaced as the style guide's `.field-row`. */
+/* The landing page's sign-up form (#300): label, a solid white field beside
+   the sky button (spaced as the style guide's `.field-row`), and a help
+   line. Over footage, `HeroVideo` puts it on its "Fog" panel. */
 .sign-up-panel {
   display: grid;
   gap: var(--space-2);
   max-width: 32rem;
-  padding: var(--space-5);
-  background: color-mix(in srgb, currentColor 16%, transparent);
-  -webkit-backdrop-filter: blur(16px) saturate(1.3);
-  backdrop-filter: blur(16px) saturate(1.3);
   font-size: var(--text-base);
   line-height: 1.5;
 }
