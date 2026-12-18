@@ -989,8 +989,8 @@ Add an entry only once a sign-off conversation resolves something repeatable
     is Midnight, and a main button on white is Midnight with white text.
     Ink isn't used in the app: as a fill it reads as a deep, ugly red.
   - **The focus band**: a Midnight band with the still star chart behind
-    it, showing one Product, the one added most recently until the User
-    picks another. On the left: the Product's name as a big heading,
+    it, showing one Product, the first in the table's order until the
+    User picks another. On the left: the Product's name as a big heading,
     its summary, and **Open {Product} →**, the band's only button. Under
     them, after a divider, the idea count and adder ("6 ideas so far. Got
     another?" with Add Idea). On the right, one card per path (Fog: white
