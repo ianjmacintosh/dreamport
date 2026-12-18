@@ -52,23 +52,18 @@ export const Route = createFileRoute("/_appShell")({
   // The placeholder belongs inside the layout, not in place of it.
   pendingComponent: () => null,
   beforeLoad: async ({ location, cause }) => {
-    // `/app`'s own beforeLoad also needs its Products list. TanStack
-    // Router's beforeLoad chain runs parent-then-child in sequence, not in
-    // parallel — awaiting this layout's own `/api/me` call before `/app`'s
-    // beforeLoad even started would serialize the two requests, undoing the
-    // deliberate `Promise.all` optimization the single-route version of
-    // this code used to have. Kicking the products fetch off here instead,
-    // ahead of the `/api/me` await below, keeps them concurrent; `/app`
-    // then just awaits the pending promise handed down through context
-    // rather than starting a fresh request. Gated to `/app` specifically —
-    // `/app/settings` has no use for it and shouldn't pay for the fetch.
-    const productsPromise =
+    // `/app`'s own beforeLoad needs the home (`/api/home`, #301). TanStack
+    // Router runs beforeLoad parent-then-child, so starting that fetch here,
+    // ahead of the `/api/me` await below, keeps the two requests concurrent;
+    // `/app` awaits the promise handed down through context. Gated to `/app`:
+    // no other page pays for it.
+    const homePromise =
       location.pathname === "/app"
-        ? fetch("/api/products").catch(() => null)
+        ? fetch("/api/home").catch(() => null)
         : null;
 
     if (cause === "stay" && me) {
-      return { ...me, productsPromise };
+      return { ...me, homePromise };
     }
 
     const res = await fetch("/api/me").catch(() => null);
@@ -81,7 +76,7 @@ export const Route = createFileRoute("/_appShell")({
       });
     }
     me = (await res.json()) as Me;
-    return { ...me, productsPromise };
+    return { ...me, homePromise };
   },
   component: AppShellLayout,
 });

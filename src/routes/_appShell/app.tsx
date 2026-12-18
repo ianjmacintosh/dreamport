@@ -1,61 +1,58 @@
 import { useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useRouter } from "@tanstack/react-router";
+import {
+  ArrowRightIcon,
+  MagnifyingGlassIcon,
+  PlusIcon,
+} from "@phosphor-icons/react";
 
 import Button from "../../components/Button";
 import Link from "../../components/Link";
-import TextInput from "../../components/TextInput";
+import { StarChart } from "../../components/StarChartFooter/StarChart";
 
-/** A Product as `/api/products` returns it (see `src/worker/products.ts`). */
-interface Product {
+import "./app.css";
+
+/** `GET /api/home`'s shapes (`src/worker/home.ts`). */
+interface HomeJourney {
   id: string;
-  name: string;
-  createdAt: string;
+  pathName: string;
+  milestones: { id: string; name: string }[];
+  /** Index into `milestones`: before it done, after it ahead. */
+  current: number;
+  nextTask: { id: string; title: string } | null;
 }
 
-/**
- * Mirrors `PRODUCT_NAME_MAX_LENGTH` in `src/worker/products.ts` — the client
- * bundle doesn't import worker code, so this is a client-side `maxLength`
- * hint only; the server enforces the real limit.
- */
-const PRODUCT_NAME_MAX_LENGTH = 200;
+interface HomeProduct {
+  id: string;
+  name: string;
+  description: string | null;
+  ideaCount: number;
+  journeys: HomeJourney[];
+}
+
+/** Mirrors `IDEA_NAME_MAX_LENGTH` in `src/worker/ideas.ts` (a hint only). */
+const IDEA_NAME_MAX_LENGTH = 200;
 
 export const Route = createFileRoute("/_appShell/app")({
   beforeLoad: async ({ context }) => {
-    // The `/api/me` session guard and the signed-in email now live on the
-    // parent `_appShell` layout (#90) — both `/app` and `/app/settings`
-    // needed that same check, and `AppNav` needs the email either way. The
-    // products fetch itself is *started* by the parent too (see its own
-    // comment) so it still runs concurrently with `/api/me` instead of
-    // waiting behind it — this just awaits the pending promise handed down
-    // through context rather than firing its own request. A failed fetch
-    // just starts the page with an empty list rather than bouncing back to
-    // `/login` — the session itself is already proven valid by the parent's
-    // own check.
-    const productsRes = await context.productsPromise;
+    // The fetch was started by `_appShell`, concurrent with `/api/me`. A
+    // failure starts the page with no Products rather than bouncing to
+    // `/login`: the parent already proved the session.
+    const res = await context.homePromise;
     const products =
-      productsRes && productsRes.ok
-        ? ((await productsRes.json()) as { products: Product[] }).products
+      res && res.ok
+        ? ((await res.json()) as { products: HomeProduct[] }).products
         : [];
-
     return { products };
   },
-  component: App,
+  component: Home,
 });
 
-const ADD_PRODUCT_FAILED = "We couldn't add that. Try again in a moment.";
-const DELETE_PRODUCT_FAILED = "We couldn't delete that. Try again in a moment.";
+const ADD_IDEA_FAILED = "We couldn't add that. Try again in a moment.";
 const CONNECTION_FAILED =
   "Something went wrong. Check your connection and try again.";
 
-/**
- * Plain `fetch` never times out on its own — if the server accepts the TCP
- * connection but then goes away without closing it (observed with a Ctrl-C
- * dev-server shutdown, unlike a hard kill which refuses the connection
- * outright), the request hangs forever: no error, no way for the caller's
- * `catch` to ever run. This aborts the request after `timeoutMs` so
- * `addProduct`/`deleteProduct` always land in their `catch` block instead of
- * leaving the UI stuck with no feedback.
- */
+/** Aborts after `timeoutMs`, so a server that goes quiet can't hang the form. */
 function fetchWithTimeout(
   input: string,
   init: RequestInit,
@@ -68,19 +65,7 @@ function fetchWithTimeout(
   );
 }
 
-/**
- * A request that resolves in a handful of milliseconds (typical for local
- * D1) flips a button's pending state on and back off too fast to read as
- * anything but a flicker. This runs `fn`, then waits out the rest of
- * `minMs` before resolving (or rejecting), so a caller that clears its
- * pending state once this settles gets a real, perceivable window — same UX
- * reasoning as e.g. a spinner's minimum-display-time convention.
- *
- * `Date.now()` stays inside this module-level helper rather than in `App`
- * itself: the React Compiler's purity check (`react-hooks/purity`) flags an
- * impure call like `Date.now()` made directly in a component, since it
- * can't prove the call never happens during render.
- */
+/** Holds a pending button for at least `minMs` (docs/adr/0013). */
 async function withMinimumDuration<T>(
   fn: () => Promise<T>,
   minMs = 400,
@@ -96,194 +81,390 @@ async function withMinimumDuration<T>(
   }
 }
 
-/**
- * The first authenticated page: holds the signed-in User's flat list of
- * Products — add one (#88), see them all, delete one (#89). Who's signed in
- * and account-lifecycle actions (sign out, delete account) live in `AppNav`
- * and on its own page, `/app/settings` — this page is about the Products,
- * not account management.
- *
- * Composed from `TextInput` / `Button` plus heading/paragraph primitives in
- * plain document order: no card treatment or empty-state design for the
- * list. The add-Product field and its button sit in `.field-row` — the same
- * side-by-side single-field-plus-button primitive `/login`'s email step
- * uses — rather than stacked; the list itself is a real `<ul>`/`<li>`
- * (`.list`/`.list-row`, #90 follow-up) rather than a stack of
- * `<div>`s, so a screen reader announces it as an actual list and its
- * Product count, not an undifferentiated block of text. The list also
- * carries `aria-labelledby` pointing at the `<h1>`'s own id, giving it an
- * accessible name ("Products") — otherwise a screen reader entering it (or
- * jumping to it directly, e.g. VoiceOver's rotor list of lists) hears only
- * "list, 2 items" with nothing tying it back to the heading above it.
- *
- * A failed add-Product or delete surfaces a bare line of error text —
- * enough that a backend-down request doesn't look like it worked. While a
- * request is in flight, its own button disables and its label changes to a
- * present-participle string ("Adding…"/"Deleting…") — native `disabled`,
- * the same in-flight-pending mechanism `/login`'s submit buttons already
- * use (see docs/adr/0012), not a new convention — held for a minimum
- * duration (`ensureMinimumDuration`) so a fast local response doesn't just
- * flicker the button through its pending state. Add-Product's label swap
- * goes through `Button`'s `state`/`Button.State` composition (#90), same as
- * `/login`'s submit buttons, so the button's own width doesn't jump between
- * "Add Product" and "Adding…"; the field disables alongside it so its
- * submitted value can't change out from under the in-flight request. Delete
- * itself is a two-step inline reveal (#90, Q7) — the same resting/confirming
- * shape `/app/settings`'s delete-account flow already uses, just per-row
- * instead of page-level, since a Product list can hold more than one row at
- * a time. The confirming button keeps the action's own verb, "Delete," rather
- * than a generic "Confirm" (#101). The confirming Delete/Cancel pair stays
- * mounted into the deleting state too (#90 follow-up) rather than being
- * swapped out for a lone "Deleting…" button: the confirming Delete's own
- * label swaps to "Deleting…" via `Button.State`, and
- * Cancel disables in place rather than disappearing, so deleting no longer
- * looks like the whole confirm step vanished and a different button took
- * its place.
- */
-function App() {
-  const { products: initialProducts } = Route.useRouteContext();
-  const [error, setError] = useState("");
-  const [products, setProducts] = useState<Product[]>(initialProducts);
-  const [productName, setProductName] = useState("");
-  const [isAdding, setIsAdding] = useState(false);
-  // Only ever one row's delete in flight, and one row confirming, at a time
-  // — no bulk delete (#89) — so a single id each (rather than a set) is
-  // enough to track them.
-  const [deletingId, setDeletingId] = useState<string | null>(null);
-  const [confirmingId, setConfirmingId] = useState<string | null>(null);
+/** The Paths column: where the Product stands, in one plain line. */
+function pathStatus(p: HomeProduct): string {
+  const [first, ...rest] = p.journeys;
+  if (first) {
+    const more = rest.length ? ` +${rest.length} more` : "";
+    return `${first.milestones[first.current].name} on ${first.pathName}${more}`;
+  }
+  return p.ideaCount ? "Collecting ideas" : "Just named";
+}
 
-  async function addProduct() {
-    setError("");
-    setIsAdding(true);
-    try {
-      await withMinimumDuration(async () => {
-        const res = await fetchWithTimeout("/api/products", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ name: productName }),
-        });
-        if (!res.ok) {
-          setError(ADD_PRODUCT_FAILED);
-          return;
-        }
-        const { product } = (await res.json()) as { product: Product };
-        // Reflect the new Product immediately — no full page reload or
-        // refetch needed for a list this size.
-        setProducts((prev) => [...prev, product]);
-        setProductName("");
-      });
-    } catch {
-      setError(CONNECTION_FAILED);
-    } finally {
-      setIsAdding(false);
+type SortKey = "name" | "summary" | "path";
+type SortDir = "asc" | "desc";
+type Sort = { key: SortKey; dir: SortDir };
+
+const SORT_LABELS: Record<SortKey, string> = {
+  name: "Product",
+  summary: "Summary",
+  path: "Paths",
+};
+
+/** Ascending order per column. A Product with no summary sorts last. */
+const COMPARE: Record<SortKey, (a: HomeProduct, b: HomeProduct) => number> = {
+  name: (a, b) => a.name.localeCompare(b.name),
+  summary: (a, b) => (a.description ?? "").localeCompare(b.description ?? ""),
+  path: (a, b) => pathStatus(a).localeCompare(pathStatus(b)),
+};
+
+function sortProducts(products: HomeProduct[], { key, dir }: Sort) {
+  const sign = dir === "asc" ? 1 : -1;
+  return [...products].sort((a, b) => {
+    if (key === "summary" && !a.description !== !b.description) {
+      return a.description ? -1 : 1;
     }
+    return sign * COMPARE[key](a, b);
+  });
+}
+
+function matches(p: HomeProduct, query: string) {
+  const q = query.trim().toLowerCase();
+  return (
+    !q ||
+    p.name.toLowerCase().includes(q) ||
+    (p.description ?? "").toLowerCase().includes(q)
+  );
+}
+
+function scrollToBand() {
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+}
+
+const ideaCount = (n: number) =>
+  n === 0 ? "No ideas yet" : n === 1 ? "1 idea" : `${n} ideas`;
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+/**
+ * The signed-in home (#301, docs/design-decisions.md): a Midnight focus
+ * band showing one Product over the "All products" table. The band starts
+ * on the table's first row and follows whichever row the User picks. The
+ * home only reads, apart from adding an idea; a Product is added on its own
+ * page and deleted from its own page.
+ */
+function Home() {
+  const { products } = Route.useRouteContext();
+  const router = useRouter();
+  const [focusId, setFocusId] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState<Sort>({ key: "name", dir: "asc" });
+  const [idea, setIdea] = useState("");
+  const [isAddingIdea, setIsAddingIdea] = useState(false);
+  const [ideaError, setIdeaError] = useState("");
+
+  const sorted = sortProducts(products, sort);
+  const rows = sorted.filter((p) => matches(p, query));
+  const focus = products.find((p) => p.id === focusId) ?? sorted[0];
+
+  function pick(id: string) {
+    if (id !== focus?.id) {
+      setIdea("");
+      setIdeaError("");
+    }
+    setFocusId(id);
+    scrollToBand();
   }
 
-  async function deleteProduct(id: string) {
-    setError("");
-    setConfirmingId(null);
-    setDeletingId(id);
+  async function addIdea(productId: string) {
+    setIdeaError("");
+    setIsAddingIdea(true);
     try {
-      // The row itself carries the pending button, so removing it has to
-      // wait for the same floor `withMinimumDuration` enforces — done
-      // inside the callback, the removal would unmount the row (and its
-      // "Deleting…" button) the instant the request resolves, cutting the
-      // pending state short exactly the way the timeout was meant to fix.
       const ok = await withMinimumDuration(async () => {
-        const res = await fetchWithTimeout(`/api/products/${id}`, {
-          method: "DELETE",
+        const res = await fetchWithTimeout(`/api/products/${productId}/ideas`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ name: idea }),
         });
+        if (res.ok) await router.invalidate();
         return res.ok;
       });
       if (!ok) {
-        setError(DELETE_PRODUCT_FAILED);
+        setIdeaError(ADD_IDEA_FAILED);
         return;
       }
-      setProducts((prev) => prev.filter((product) => product.id !== id));
+      setIdea("");
     } catch {
-      setError(CONNECTION_FAILED);
+      setIdeaError(CONNECTION_FAILED);
     } finally {
-      setDeletingId(null);
+      setIsAddingIdea(false);
     }
   }
 
+  const th = (key: SortKey) => {
+    const active = sort.key === key;
+    return (
+      <th
+        scope="col"
+        aria-sort={
+          active ? (sort.dir === "asc" ? "ascending" : "descending") : undefined
+        }
+      >
+        <button
+          type="button"
+          className="home-sort"
+          data-dir={active ? sort.dir : undefined}
+          onClick={() =>
+            setSort({
+              key,
+              dir: active && sort.dir === "asc" ? "desc" : "asc",
+            })
+          }
+        >
+          {SORT_LABELS[key]}
+        </button>
+      </th>
+    );
+  };
+
+  const trimmedQuery = query.trim();
+
   return (
     <>
-      <h1 id="products-heading">Products</h1>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          void addProduct();
-        }}
-      >
-        <div className="field-row">
-          <TextInput
-            id="product-name"
-            label="Product name"
-            value={productName}
-            onChange={(e) => setProductName(e.target.value)}
-            maxLength={PRODUCT_NAME_MAX_LENGTH}
-            disabled={isAdding}
-            required
-          />
-          <Button
-            type="submit"
-            disabled={isAdding}
-            state={isAdding ? "pending" : "ready"}
-          >
-            <Button.State name="ready">Add Product</Button.State>
-            <Button.State name="pending">Adding…</Button.State>
-          </Button>
-        </div>
-      </form>
-      {products.length === 0 ? (
-        <p>No products yet.</p>
-      ) : (
-        <ul className="list" aria-labelledby="products-heading">
-          {products.map((product) => (
-            <li className="list-row" key={product.id}>
-              <Link
-                className="list-row-name"
-                href={`/app/products/${product.id}`}
-              >
-                {product.name}
-              </Link>
-              <div className="list-row-action">
-                {confirmingId === product.id || deletingId === product.id ? (
-                  <div className="button-group">
-                    <Button
-                      disabled={deletingId === product.id}
-                      state={
-                        deletingId === product.id ? "deleting" : "confirming"
-                      }
-                      onClick={() => void deleteProduct(product.id)}
-                    >
-                      <Button.State name="confirming">Delete</Button.State>
-                      <Button.State name="deleting">Deleting…</Button.State>
-                    </Button>
-                    <Button
-                      variant="secondary"
-                      disabled={deletingId === product.id}
-                      onClick={() => setConfirmingId(null)}
-                    >
-                      Cancel
-                    </Button>
-                  </div>
-                ) : (
-                  <Button
-                    variant="secondary"
-                    onClick={() => setConfirmingId(product.id)}
-                  >
-                    Delete
-                  </Button>
-                )}
+      <h1 className="home-visually-hidden">Your products</h1>
+      {focus && (
+        <section className="home-band" aria-labelledby="home-focus-name">
+          <StarChart />
+          <div className="home-focus" key={focus.id}>
+            <div className="home-focus-left">
+              <div className="home-focus-about">
+                <h2 id="home-focus-name" className="home-focus-name">
+                  {focus.name}
+                </h2>
+                <p className="home-focus-summary">
+                  {focus.description ?? "No summary yet."}
+                </p>
+                <Link
+                  href={`/app/products/${focus.id}`}
+                  className="button button--sky home-focus-cta"
+                >
+                  Open {focus.name}
+                  <ArrowRightIcon aria-hidden="true" />
+                </Link>
               </div>
-            </li>
-          ))}
-        </ul>
+              <form
+                className="home-ideas"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void addIdea(focus.id);
+                }}
+              >
+                <p className="home-ideas-lead">
+                  <strong>{ideaCount(focus.ideaCount)}</strong>
+                  {focus.ideaCount > 0 ? " so far. Got another?" : ". Got one?"}
+                </p>
+                <div className="home-add-idea">
+                  <label htmlFor="home-idea" className="home-visually-hidden">
+                    New idea for {focus.name}
+                  </label>
+                  <input
+                    id="home-idea"
+                    className="input"
+                    value={idea}
+                    onChange={(e) => setIdea(e.target.value)}
+                    placeholder={`An idea for ${focus.name}…`}
+                    maxLength={IDEA_NAME_MAX_LENGTH}
+                    disabled={isAddingIdea}
+                    required
+                  />
+                  <Button
+                    type="submit"
+                    variant="secondary"
+                    disabled={isAddingIdea}
+                    state={isAddingIdea ? "pending" : "ready"}
+                  >
+                    <Button.State name="ready">Add Idea</Button.State>
+                    <Button.State name="pending">Adding…</Button.State>
+                  </Button>
+                </div>
+                {ideaError && <p role="alert">{ideaError}</p>}
+              </form>
+            </div>
+            <div className="home-paths">
+              {focus.journeys.length ? (
+                focus.journeys.map((journey) => {
+                  const href = `/app/products/${focus.id}/journeys/${journey.id}`;
+                  const milestone = journey.milestones[journey.current];
+                  return (
+                    <section className="home-path" key={journey.id}>
+                      <h3>{journey.pathName}</h3>
+                      <div className="home-progress">
+                        <ol
+                          className="home-bar"
+                          aria-label={`${journey.pathName} milestones`}
+                        >
+                          {journey.milestones.map((m, i) => {
+                            const state =
+                              i < journey.current
+                                ? "done"
+                                : i === journey.current
+                                  ? "current"
+                                  : "ahead";
+                            return (
+                              <li key={m.id} data-state={state}>
+                                <Link
+                                  href={href}
+                                  data-label={m.name}
+                                  aria-label={`${m.name} (${state})`}
+                                />
+                              </li>
+                            );
+                          })}
+                        </ol>
+                        <p className="home-progress-caption">
+                          Milestone {journey.current + 1} of{" "}
+                          {journey.milestones.length}:{" "}
+                          <Link href={href} className="home-progress-milestone">
+                            {milestone.name}
+                          </Link>
+                        </p>
+                      </div>
+                      <div className="home-next-step">
+                        <span className="home-next-step-label">Next Task</span>
+                        {journey.nextTask ? (
+                          <Link href={href} className="home-next-step-link">
+                            {/* An `EVENT: ` Task shows without its prefix,
+                                as on the Journey page (#136). */}
+                            {journey.nextTask.title.replace(/^EVENT: /, "")}
+                            <ArrowRightIcon aria-hidden="true" />
+                          </Link>
+                        ) : (
+                          <span>Every task on this milestone is ticked.</span>
+                        )}
+                      </div>
+                    </section>
+                  );
+                })
+              ) : (
+                <p className="home-nopath">
+                  {focus.name} isn't on a path yet. That's fine while it
+                  collects ideas. <Link href="/app/paths">Find a path</Link>{" "}
+                  when you're ready to build.
+                </p>
+              )}
+            </div>
+          </div>
+        </section>
       )}
-
-      {error && <p role="alert">{error}</p>}
+      <section className="home-products" aria-labelledby="all-products">
+        <div className="heading-row">
+          <h2 id="all-products">All products</h2>
+          <Link
+            href="/app/products/new"
+            className="button button--primary home-add-new"
+          >
+            <PlusIcon aria-hidden="true" />
+            Add New Product
+          </Link>
+        </div>
+        {products.length === 0 ? (
+          <p>No products yet. Add one to start collecting ideas for it.</p>
+        ) : (
+          <>
+            <div className="home-search">
+              <label htmlFor="home-search" className="input-label">
+                Find a product
+              </label>
+              <div className="home-search-field">
+                <MagnifyingGlassIcon aria-hidden="true" />
+                <input
+                  id="home-search"
+                  type="search"
+                  className="input"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder={`Search ${plural(products.length, "product")} by name or summary`}
+                />
+              </div>
+            </div>
+            <div className="home-phone-sort">
+              <label htmlFor="home-sort" className="input-label">
+                Sort by
+              </label>
+              <select
+                id="home-sort"
+                className="input"
+                value={`${sort.key}:${sort.dir}`}
+                onChange={(e) => {
+                  const [key, dir] = e.target.value.split(":") as [
+                    SortKey,
+                    SortDir,
+                  ];
+                  setSort({ key, dir });
+                }}
+              >
+                {(Object.keys(SORT_LABELS) as SortKey[]).flatMap((key) =>
+                  (["asc", "desc"] as const).map((dir) => (
+                    <option key={`${key}:${dir}`} value={`${key}:${dir}`}>
+                      {SORT_LABELS[key]}, {dir === "asc" ? "A to Z" : "Z to A"}
+                    </option>
+                  )),
+                )}
+              </select>
+            </div>
+            <div className="home-table-scroll">
+              <table className="home-table" aria-labelledby="all-products">
+                <thead>
+                  <tr>
+                    {th("name")}
+                    {th("summary")}
+                    {th("path")}
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((p) => {
+                    const current = p.id === focus?.id;
+                    return (
+                      <tr
+                        key={p.id}
+                        data-current={current || undefined}
+                        onClick={() => pick(p.id)}
+                      >
+                        <td className="home-cell-name">
+                          <button
+                            type="button"
+                            className="home-name"
+                            aria-current={current || undefined}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              pick(p.id);
+                            }}
+                          >
+                            {p.name}
+                          </button>
+                        </td>
+                        <td className="home-cell-summary">
+                          <span className="home-cell-text">
+                            {p.description ?? <em>No summary yet</em>}
+                          </span>
+                        </td>
+                        <td className="home-cell-path">
+                          <span className="home-cell-text">
+                            {pathStatus(p)}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+              {rows.length === 0 && (
+                <div className="home-no-match">
+                  <p>No products match “{trimmedQuery}”.</p>
+                  <p>
+                    <Link
+                      href={`/app/products/new?name=${encodeURIComponent(trimmedQuery)}`}
+                    >
+                      Add “{trimmedQuery}” as a new product
+                    </Link>
+                  </p>
+                </div>
+              )}
+            </div>
+          </>
+        )}
+      </section>
     </>
   );
 }
