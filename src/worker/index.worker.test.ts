@@ -7,6 +7,7 @@ import { network } from "../../test/msw-network";
 import { createAuth } from "./auth";
 import { getMockSender, type EmailSender, type OtpEmail } from "./email/sender";
 import { createApp } from "./index";
+import { loadHome } from "./home";
 import { journeyState, worksheetState } from "./journeys";
 import { recordDailySend } from "./otp-send-throttle";
 import { PRODUCT_DESCRIPTION_MAX_LENGTH } from "./products";
@@ -4048,5 +4049,312 @@ describe("a Request's states (#213)", () => {
       pending: state === "pending",
       holds: state === "approved",
     });
+  });
+});
+
+interface HomeJson {
+  products: {
+    id: string;
+    name: string;
+    description: string | null;
+    ideaCount: number;
+    journeys: {
+      id: string;
+      pathName: string;
+      milestones: { id: string; name: string }[];
+      current: number;
+      nextTask: { id: string; title: string } | null;
+    }[];
+  }[];
+}
+
+async function getHome(cookie: string) {
+  const res = await callApi("GET", "/api/home", cookie);
+  expect(res.status).toBe(200);
+  return (await res.json()) as HomeJson;
+}
+
+/** The home's one entry for `productId`, which must be there. */
+async function homeProduct(cookie: string, productId: string) {
+  const product = (await getHome(cookie)).products.find(
+    ({ id }) => id === productId,
+  );
+  if (!product) throw new Error(`${productId} is not on the home`);
+  return product;
+}
+
+/** The home's in-progress Journey for `journeyId`, which must be there. */
+async function homeJourney(
+  cookie: string,
+  productId: string,
+  journeyId: string,
+) {
+  const journey = (await homeProduct(cookie, productId)).journeys.find(
+    ({ id }) => id === journeyId,
+  );
+  if (!journey) throw new Error(`${journeyId} is not on the home`);
+  return journey;
+}
+
+async function newProduct(cookie: string, name: string) {
+  const res = await addProduct(cookie, name);
+  expect(res.status).toBe(201);
+  return ((await res.json()) as { product: { id: string } }).product.id;
+}
+
+async function newJourney(
+  productId: string,
+  cookie: string,
+  versionId = DREAM_SEQUENCE_VERSION,
+) {
+  const res = await startJourney(productId, cookie, versionId);
+  expect(res.status).toBe(201);
+  return ((await res.json()) as { journeyId: string }).journeyId;
+}
+
+async function tick(
+  productId: string,
+  journeyId: string,
+  taskId: string,
+  cookie: string,
+) {
+  expect(
+    (await putTask(productId, journeyId, taskId, true, cookie)).status,
+  ).toBe(200);
+}
+
+async function advance(productId: string, journeyId: string, cookie: string) {
+  const res = await callApi(
+    "POST",
+    journeyUrl(productId, journeyId, "/advance"),
+    cookie,
+  );
+  expect(res.status).toBe(200);
+}
+
+/** `db`, with a count of the statements prepared on it. */
+function countingDb(db: D1Database) {
+  let statements = 0;
+  const counted = new Proxy(db, {
+    get(target, prop) {
+      if (prop === "prepare") {
+        return (sql: string) => {
+          statements++;
+          return target.prepare(sql);
+        };
+      }
+      const value: unknown = Reflect.get(target, prop, target);
+      return typeof value === "function" ? value.bind(target) : value;
+    },
+  });
+  return { db: counted, statements: () => statements };
+}
+
+const DREAM_SEQUENCE_MILESTONE_IDS = [
+  "rough-one-pager",
+  "real-talk",
+  "solution-matchmaking",
+  "make-it-real",
+  "observe-and-refine",
+  "open-enrollment",
+  "growth",
+];
+
+const COMPLETE_SUMMARY = {
+  id: "complete-product-summary",
+  title: "Complete the Product Summary",
+};
+const SCHEDULE_SUMMARY = {
+  id: "event-schedule-product-summary",
+  title: "EVENT: Schedule time to write the Product Summary (optional)",
+};
+
+describe("GET /api/home (#301)", () => {
+  it("401s without a session", async () => {
+    const res = await callApi("GET", "/api/home");
+    expect(res.status).toBe(401);
+    expect(await res.json()).toEqual({ error: "Not signed in" });
+  });
+
+  it("shows a bare Product with no ideas, no Journeys and a null description", async () => {
+    const cookie = await signIn(TEST_EMAILS.homeBare);
+    const id = await newProduct(cookie, "A phone-scale app");
+    expect(await getHome(cookie)).toEqual({
+      products: [
+        {
+          id,
+          name: "A phone-scale app",
+          description: null,
+          ideaCount: 0,
+          journeys: [],
+        },
+      ],
+    });
+  });
+
+  it("never shows another User's Products, Journeys or ideas", async () => {
+    const stranger = await signIn(TEST_EMAILS.homeStranger);
+    const theirs = await newProduct(stranger, "Their app");
+    await addIdea(theirs, stranger, "Their idea");
+    const theirJourney = await newJourney(theirs, stranger);
+    await tick(theirs, theirJourney, COMPLETE_SUMMARY.id, stranger);
+
+    const cookie = await signIn(TEST_EMAILS.homeOwner);
+    const mine = await newProduct(cookie, "My app");
+    const home = await getHome(cookie);
+    expect(home.products.map(({ id }) => id)).toEqual([mine]);
+    expect(home.products[0]).toMatchObject({ ideaCount: 0, journeys: [] });
+  });
+
+  it("counts each idea once, however many Journeys the Product is on", async () => {
+    const cookie = await signIn(TEST_EMAILS.homeIdeaCount);
+    const id = await newProduct(cookie, "A phone-scale app");
+    await addIdea(id, cookie, "Dark mode");
+    await addIdea(id, cookie, "Offline sync");
+    await newJourney(id, cookie);
+    const path = await addPath(cookie);
+    await addMilestoneOn(cookie, path.id);
+    const saved = await callApi(
+      "POST",
+      `/api/paths/${path.id}/versions`,
+      cookie,
+    );
+    const { version } = (await saved.json()) as { version: { id: string } };
+    await newJourney(id, cookie, version.id);
+
+    const product = await homeProduct(cookie, id);
+    expect(product.journeys).toHaveLength(2);
+    expect(product.ideaCount).toBe(2);
+  });
+
+  it("shows a fresh Journey on its first Milestone of the version's, in order, with its first Task next", async () => {
+    const cookie = await signIn(TEST_EMAILS.homeFreshJourney);
+    const id = await newProduct(cookie, "A phone-scale app");
+    const journeyId = await newJourney(id, cookie);
+
+    const journey = await homeJourney(cookie, id, journeyId);
+    expect(journey).toMatchObject({
+      pathName: "Dream Sequence",
+      current: 0,
+      nextTask: COMPLETE_SUMMARY,
+    });
+    expect(journey.milestones.map(({ id }) => id)).toEqual(
+      DREAM_SEQUENCE_MILESTONE_IDS,
+    );
+    expect(journey.milestones[0].name).toBe("Rough One-Pager");
+  });
+
+  it("moves the next Task past each ticked one, to null once all are ticked", async () => {
+    const cookie = await signIn(TEST_EMAILS.homeTicks);
+    const id = await newProduct(cookie, "A phone-scale app");
+    const journeyId = await newJourney(id, cookie);
+
+    await tick(id, journeyId, COMPLETE_SUMMARY.id, cookie);
+    expect((await homeJourney(cookie, id, journeyId)).nextTask).toEqual(
+      SCHEDULE_SUMMARY,
+    );
+    await tick(id, journeyId, SCHEDULE_SUMMARY.id, cookie);
+    expect((await homeJourney(cookie, id, journeyId)).nextTask).toBeNull();
+  });
+
+  it("follows the current Milestone as it advances, and never offers a Worksheet as the next Task", async () => {
+    const cookie = await signIn(TEST_EMAILS.homeAdvance);
+    const id = await newProduct(cookie, "A phone-scale app");
+    const journeyId = await newJourney(id, cookie);
+
+    await advance(id, journeyId, cookie);
+    expect(await homeJourney(cookie, id, journeyId)).toMatchObject({
+      current: 1,
+      nextTask: { id: TALK_TASK, title: "Talk to 5 potential customers" },
+    });
+    await advance(id, journeyId, cookie);
+    expect(await homeJourney(cookie, id, journeyId)).toMatchObject({
+      current: 2,
+      nextTask: null,
+    });
+  });
+
+  it("keeps a tick on the Journey it was made on: another Product's Journey on the same Task, started after, starts unticked", async () => {
+    const cookie = await signIn(TEST_EMAILS.homeTickScope);
+    const first = await newProduct(cookie, "First app");
+    const firstJourney = await newJourney(first, cookie);
+    await tick(first, firstJourney, COMPLETE_SUMMARY.id, cookie);
+    const second = await newProduct(cookie, "Second app");
+    const secondJourney = await newJourney(second, cookie);
+
+    expect((await homeJourney(cookie, first, firstJourney)).nextTask).toEqual(
+      SCHEDULE_SUMMARY,
+    );
+    expect((await homeJourney(cookie, second, secondJourney)).nextTask).toEqual(
+      COMPLETE_SUMMARY,
+    );
+  });
+
+  it("leaves out completed and abandoned Journeys", async () => {
+    const cookie = await signIn(TEST_EMAILS.homeEndedJourneys);
+    const finished = await newProduct(cookie, "Finished app");
+    await finishJourney(finished, await newJourney(finished, cookie), cookie);
+    const abandoned = await newProduct(cookie, "Abandoned app");
+    const abandonedJourney = await newJourney(abandoned, cookie);
+    expect(
+      (
+        await callApi(
+          "POST",
+          journeyUrl(abandoned, abandonedJourney, "/abandon"),
+          cookie,
+        )
+      ).status,
+    ).toBe(200);
+
+    const home = await getHome(cookie);
+    expect(home.products.map(({ journeys }) => journeys)).toEqual([[], []]);
+  });
+
+  it("gives each of a Product's Journeys its own version's Milestones, oldest Journey first", async () => {
+    const cookie = await signIn(TEST_EMAILS.homeTwoPaths);
+    const id = await newProduct(cookie, "A phone-scale app");
+    const dreamJourney = await newJourney(id, cookie);
+    const path = await addPath(cookie);
+    await addMilestoneOn(cookie, path.id);
+    const saved = await callApi(
+      "POST",
+      `/api/paths/${path.id}/versions`,
+      cookie,
+    );
+    const { version } = (await saved.json()) as { version: { id: string } };
+    const ownJourney = await newJourney(id, cookie, version.id);
+
+    const { journeys } = await homeProduct(cookie, id);
+    expect(journeys.map(({ id }) => id)).toEqual([dreamJourney, ownJourney]);
+    expect(journeys[0].milestones).toHaveLength(
+      DREAM_SEQUENCE_MILESTONE_IDS.length,
+    );
+    expect(journeys[1]).toMatchObject({
+      pathName: path.name,
+      current: 0,
+      nextTask: null,
+    });
+    expect(journeys[1].milestones).toHaveLength(1);
+    expect(journeys[1].milestones[0].name).toBe(MILESTONE.name);
+  });
+
+  it("reads the whole home in four statements, however many Products and Journeys", async () => {
+    const cookie = await signIn(TEST_EMAILS.homeStatements);
+    const user = await userIdFor(TEST_EMAILS.homeStatements);
+    if (!user) throw new Error("The owner has no user row");
+    const statementsFor = async () => {
+      const counting = countingDb(env.DB);
+      await loadHome(counting.db, user.id);
+      return counting.statements();
+    };
+
+    await newJourney(await newProduct(cookie, "App 1"), cookie);
+    expect(await statementsFor()).toBe(4);
+    for (const n of [2, 3, 4, 5]) {
+      const id = await newProduct(cookie, `App ${n}`);
+      await addIdea(id, cookie, "An idea");
+      await newJourney(id, cookie);
+    }
+    expect(await statementsFor()).toBe(4);
   });
 });
