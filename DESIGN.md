@@ -81,6 +81,20 @@ These sit beside, not instead of, AGENTS.md's Design System Discipline and
   never set it.
   <!-- 2026-12 (#300): the Kaleidoscope variant was "dizzying" -->
 
+## Interaction
+
+- **Never put information only behind hover. A click to reveal detail is
+  fine, but what someone needs right away is visible without one.**
+  Why: touch screens can't hover and keyboards reach it awkwardly, and
+  hiding information in general is bad. Hover can repeat what's on screen
+  or preview where a click goes; it can't be the only way to learn it.
+  <!-- 2026-12 (#301): "I worry from an accessibility perspective about hiding valuable information from the user"; "Hiding information in general is bad, but I'd argue 'behind a click' isn't as bad as 'behind hover'" -->
+
+- **Links go places; buttons do things.**
+  Why: a control that looks like one and acts like the other surprises
+  people, and assistive technology announces the two differently.
+  <!-- 2026-12 (#301): "I'd definitely argue that links are for going places" -->
+
 ## In the app
 
 - **On the home, Products lead and paths stay quiet. A path and milestone
