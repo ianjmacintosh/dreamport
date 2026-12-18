@@ -1020,6 +1020,10 @@ Add an entry only once a sign-off conversation resolves something repeatable
     product", which opens that page with the name filled in. Nothing that
     acts on something else sits beside the search box: whatever sits
     there reads as part of the search.
+  - **Deleting a Product** moves to the Product's own page, with the same
+    two-step delete the old list had: Delete, then a confirming Delete
+    beside Cancel (#101) (decided 2026-12-18).
+    The home stays read-only apart from adding an idea.
   - Each group of information gets a visible title and is set apart from
     its neighbours; a run of lines that all look alike (icon, text; icon,
     text) blends together.
