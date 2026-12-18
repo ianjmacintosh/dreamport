@@ -11,7 +11,7 @@ import { useEffect, useEffectEvent } from "react";
 
 import AppNav from "../components/AppNav";
 import Breadcrumbs from "../components/Breadcrumbs";
-import Footer from "../components/Footer";
+import StarChartFooter from "../components/StarChartFooter";
 import { useSignOut } from "../utils/use-sign-out";
 
 type Me = {
@@ -30,11 +30,11 @@ let me: Me | null = null;
 
 /**
  * The shell every signed-in page (`/app`, `/app/settings`, …) renders
- * inside of: `AppNav` up top, `Footer` at the bottom, same as `_withFooter`
+ * inside of: `AppNav` up top, a footer at the bottom, same as `_withFooter`
  * does for the signed-out marketing pages — but with `AppNav` instead of
  * `Header`, since a signed-in page shows who you are and a way out, not a
- * "Log In" button (#90 Q2/design-decisions.md), and the quieter `"app"`
- * `Footer` instead of the marketing one (#121).
+ * "Log In" button (#90 Q2/design-decisions.md), and the small
+ * `StarChartFooter` (#301).
  *
  * The `/api/me` guard that used to live separately in `/app` and
  * `/app/settings` moves up here — both pages needed it, and `AppNav` needs
@@ -46,7 +46,7 @@ let me: Me | null = null;
  *
  * The signed-out pages (`/`, `/about`, `/privacy`, `/terms`, `/login`)
  * render under `_withFooter` instead, which shows this same `AppNav` and
- * in-app `Footer` when it finds a session, without the redirect (#121).
+ * small `StarChartFooter` when it finds a session, without the redirect (#121).
  */
 export const Route = createFileRoute("/_appShell")({
   // The placeholder belongs inside the layout, not in place of it.
@@ -148,7 +148,7 @@ function AppShellLayout() {
       <main aria-busy={loading || undefined}>
         <Outlet />
       </main>
-      <Footer />
+      <StarChartFooter size="small" />
     </>
   );
 }
