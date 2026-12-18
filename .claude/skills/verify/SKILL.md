@@ -109,7 +109,7 @@ $S/act.sh fill textbox 'Email address' 'delivered+verify+e2e-test@resend.dev'
 $S/act.sh click button 'Send Code'
 $S/wait.sh 'Six-digit code'                   # the first digit box is focused
 chrome-devtools-axi type 000000               # the sixth digit auto-submits
-$S/wait.sh 'Add Product'                      # on /app
+$S/wait.sh 'All products'                     # on /app
 ```
 
 The per-IP send limit is 3 per 60s, and the browser sends no
