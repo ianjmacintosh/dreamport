@@ -225,8 +225,8 @@ Add an entry only once a sign-off conversation resolves something repeatable
 
 - A Worksheet's page puts the Product's name in the h1, then the
   Worksheet drawn as a sheet of paper (`.sheet`): white
-  (`--color-sheet`, an acknowledged addition to Solarized Light) on the
-  cream page, full content width, square corners, no border, no shadow.
+  (`--color-sheet`), full content width, set apart from the white page by
+  a soft edge (#301; it was square-cornered on a cream page before).
   On the sheet: the Worksheet's name as its h2, numbered questions ("1.
   Problem") as lined `TextArea`s — three lines tall and growing, not
   hand-resizable, with the prompt between question and lines at body size
@@ -954,8 +954,8 @@ Add an entry only once a sign-off conversation resolves something repeatable
   own chrome, not `_withFooter`'s, and a signed-in visitor goes straight to
   `/app` (#254). Its pieces, signed off in those rounds, are components:
   - **Palette**: crimson `#c8102e`, sky `#8fdcff`, ink `#2a0610` and
-    midnight `#070b18`, as `--color-*` tokens. The rest of the app stays
-    Solarized until a separate, app-wide step.
+    midnight `#070b18`, as `--color-*` tokens. The rest of the app followed
+    in #301 (the White palette, below).
   - **`HeroVideo`**: Ian's footage fills the hero, muted and looping, with
     the "Punchy" look (`--footage-filter`, no wash). A Midnight scrim sits
     only where text is: along the top, the bottom band, and a pool behind

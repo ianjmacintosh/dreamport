@@ -37,7 +37,7 @@ function ButtonState(props: ButtonStateProps) {
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   /** `"bar"` is for a button sitting on the header bar (`Header`/`AppNav`)
-   * — cream fill, dark text, readable against the bar's gradient. `"sky"`
+   * — sky fill, Midnight text, on the Midnight bar. `"sky"`
    * is the landing page's action color (#300): sky fill, midnight text. */
   variant?: "primary" | "secondary" | "bar" | "sky";
   /**
