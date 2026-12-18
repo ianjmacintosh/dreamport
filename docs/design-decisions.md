@@ -989,8 +989,8 @@ Add an entry only once a sign-off conversation resolves something repeatable
     is Midnight, and a main button on white is Midnight with white text.
     Ink isn't used in the app: as a fill it reads as a deep, ugly red.
   - **The focus band**: a Midnight band with the still star chart behind
-    it, showing one Product, the one worked on most recently until the
-    User picks another. On the left: the Product's name as a big heading,
+    it, showing one Product, the one added most recently until the User
+    picks another. On the left: the Product's name as a big heading,
     its summary, and **Open {Product} →**, the band's only button. Under
     them, after a divider, the idea count and adder ("6 ideas so far. Got
     another?" with Add Idea). On the right, one card per path (Fog: white
@@ -1000,18 +1000,19 @@ Add an entry only once a sign-off conversation resolves something repeatable
     segment per milestone (done in sky, current in white, ahead dim). The
     caption under it says what the segments count: "Milestone 2 of 7:
     Real Talk". The milestone's name links to the Product at that
-    milestone, as does each segment. Then **Next Task** (or Next
-    Worksheet) with its name as a link to it: when the home names a next
-    step, the name links to where you take it. No Done When and no "last
-    worked on" in the band.
+    milestone, as does each segment. Then **Next Task**, the milestone's
+    first unticked Task, with its name as a link to it: when the home
+    names a next step, the name links to where you take it. Worksheets
+    aren't named as a next step; once every Task is ticked, the card says
+    so. No Done When in the band.
   - **The table**: "All products" with **Add New Product** at the far
     right of the same row, then a full-width search ("Search 22 products
-    by name or summary"). Columns: Product, Summary, Paths, Last worked
-    on, one line each; every column but the name reads alike. Any header
-    sorts, and a second click flips it; phones, which hide the headers,
-    get a Sort by menu. Clicking anywhere on a row puts that Product in
-    the band. Dates are numbers in the order the browser's language uses
-    (MM-DD-YYYY unless it puts the day or year first).
+    by name or summary"). Columns: Product, Summary, Paths, one line
+    each, sorted by name; every column but the name reads alike. Any
+    header sorts, and a second click flips it; phones, which hide the
+    headers, get a Sort by menu. Clicking anywhere on a row puts that
+    Product in the band. No "last worked on" until Dreamport records it
+    (decided 2026-12-18).
   - **Adding a Product**: Add New Product opens a page of its own with
     the name field. A search with no match offers "Add 'X' as a new
     product", which opens that page with the name filled in. Nothing that
