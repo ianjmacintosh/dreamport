@@ -93,6 +93,12 @@ These sit beside, not instead of, AGENTS.md's Design System Discipline and
   gets hairy.
   <!-- 2026-12 (#301): "too much emphasis on milestone number"; "Some products may just be collecting ideas without being on a path, and that's OK!"; "The products are the stars of the show, not the paths" -->
 
+- **The home is a summary of each Product, not a place to change it.
+  Ticking a Task or finishing a milestone happens on the Product's own
+  pages. Adding an idea is the one exception.**
+  Why: the home is for seeing where things stand before diving in.
+  <!-- 2026-12 (#301): "I don't like the idea that I'd check the box for completing a milestone directly from the home. It feels like this screen should be the summary of what I'm seeing, not where I'd actually update the product beyond adding an idea" -->
+
 - **In-product screens earn their space with information. Landing-page
   scale (poster-size names, full-bleed bands of sky or white) is for the
   landing page. Big areas of sky or white are too bright: in the app, sky
