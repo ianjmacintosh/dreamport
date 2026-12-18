@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
+import {
+  createFileRoute,
+  redirect,
+  useLocation,
+  useNavigate,
+} from "@tanstack/react-router";
 import { Turnstile, type TurnstileInstance } from "@marsidev/react-turnstile";
 import { OTPField } from "@base-ui/react/otp-field";
 
@@ -150,7 +155,10 @@ function Login() {
   const agent =
     agentSignIn && agentSignIn !== "expired" ? agentSignIn.agent : null;
   const [step, setStep] = useState<Step>("email");
-  const [email, setEmail] = useState("");
+  // Carried over from the landing page's sign-up form (#300) in history
+  // state, not the URL, so the address stays out of history and logs.
+  const emailFromLanding = useLocation({ select: (l) => l.state.email });
+  const [email, setEmail] = useState(emailFromLanding ?? "");
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const [turnstileToken, setTurnstileToken] = useState("");

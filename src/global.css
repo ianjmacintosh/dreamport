@@ -217,6 +217,9 @@ p {
   font-size: var(--text-base);
   font-weight: 600;
   cursor: pointer;
+  /* At rest too, so the hover ring fades in already in its own color
+     instead of animating over from the text color. */
+  outline-color: var(--color-focus-ring);
   transition:
     background-color 0.15s,
     border-color 0.15s,
@@ -259,6 +262,15 @@ a.button {
   background-color: var(--color-bar-button-bg);
   border-color: var(--color-bar-button-bg);
   color: var(--color-bar-button-text);
+}
+
+/* The landing page's action color (#300): sky with midnight text, on
+   footage, on midnight and on white. */
+.button--sky {
+  background-color: var(--color-sky);
+  color: var(--color-midnight);
+  font-family: var(--font-heading);
+  font-weight: 700;
 }
 
 /* For a nav link or menu trigger on the header bar (`AppNav`'s sections,

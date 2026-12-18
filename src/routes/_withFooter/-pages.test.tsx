@@ -7,7 +7,6 @@ import {
 import { describe, expect, test } from "vitest";
 
 import Link from "../../components/Link";
-import { Route as HomeRoute } from "./index";
 import { Route as AboutRoute } from "./about";
 import { Route as PrivacyRoute } from "./privacy";
 import { Route as TermsRoute } from "./terms";
@@ -50,10 +49,6 @@ function linksOf(route: { options: { component?: unknown } }) {
 }
 
 describe("signed-out info pages", () => {
-  test("/ links Start now to /login", () => {
-    expect(linksOf(HomeRoute)).toEqual([["Start now", "/login"]]);
-  });
-
   test("/about renders its heading", () => {
     expect(h1Of(AboutRoute)).toBe("About Dreamport");
   });

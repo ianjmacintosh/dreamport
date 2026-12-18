@@ -297,6 +297,10 @@ export const TEST_EMAILS = {
   e2eHappyPath: "delivered+e2e-happy+e2e-test@resend.dev",
   /** Persistent session: sign in, navigate away and back, still signed in. */
   e2ePersistentSession: "delivered+e2e-persistent+e2e-test@resend.dev",
+  /** Landing page (#300): a signed-in visit to `/` goes straight to `/app` (#254). */
+  e2eLandingSignedIn: "delivered+e2e-landing-signed-in+e2e-test@resend.dev",
+  /** Landing page (#300): typed into a sign-up form, prefilled on `/login`. Never sent. */
+  e2eLandingSignUp: "delivered+e2e-landing-sign-up+e2e-test@resend.dev",
   /** Sign out from `/app`: lands on `/`, a later `/app` visit bounces to `/login`. */
   e2eSignOut: "delivered+e2e-sign-out+e2e-test@resend.dev",
   /** Signed out behind the page's back, then clicks a link in the app (#255). */

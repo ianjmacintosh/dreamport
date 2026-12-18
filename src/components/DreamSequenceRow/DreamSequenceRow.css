@@ -1,0 +1,542 @@
+/* Dream Sequence on the landing page (#300): "Big Numerals, Tilted". One
+   milestone per row: numeral | name, description | mockup.
+   Crimson is the numerals' alone (DESIGN.md); the mockups use ink. */
+.dream-sequence {
+  margin: var(--space-6) 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  border-top: 2px solid var(--color-ink);
+}
+
+.dream-sequence-row {
+  --mockup-blush: #fff0f2;
+  --mockup-muted: #6b3a46;
+  display: grid;
+  grid-template-columns: minmax(6rem, 14rem) minmax(0, 1fr) minmax(0, 22rem);
+  align-items: center;
+  gap: var(--space-6);
+  padding-block: var(--space-6);
+  border-bottom: 2px solid var(--color-ink);
+  color: var(--color-ink);
+}
+
+.dream-sequence-numeral {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: clamp(6rem, 16vw, 12rem);
+  line-height: 0.8;
+  letter-spacing: -0.06em;
+  color: var(--color-crimson);
+}
+
+.dream-sequence-text {
+  display: grid;
+  gap: var(--space-3);
+  max-width: 34rem;
+}
+
+.dream-sequence-text :is(h3, p) {
+  margin: 0;
+  color: inherit;
+}
+
+.dream-sequence-text h3 {
+  font-size: clamp(2rem, 5vw, 3.75rem);
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+}
+
+.dream-sequence-text p {
+  font-size: var(--text-lg);
+  line-height: 1.5;
+}
+
+/* ── The mockup: a small window onto the stage, tilted off the page ── */
+
+.mockup {
+  margin: var(--space-8) var(--space-4) var(--space-8) 0;
+  position: relative;
+  z-index: 1;
+  background: #ffffff;
+  border: 2px solid var(--color-ink);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--color-ink);
+  transform: rotate(2.5deg);
+  box-shadow: 10px 10px 0 var(--color-ink);
+}
+
+.dream-sequence-row:nth-child(even) .mockup {
+  transform: rotate(-2deg);
+  box-shadow: -10px 10px 0 var(--color-ink);
+}
+
+/* Mockups are pictures, not text to copy: no selection, no I-beam. */
+.mockup,
+.mockup * {
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: default;
+}
+
+.mockup :is(p, ul, ol, table) {
+  margin: 0;
+}
+
+.mockup-chrome {
+  display: grid;
+  grid-auto-flow: column;
+  justify-content: start;
+  gap: 5px;
+  padding: 7px 9px;
+  background: var(--color-ink);
+}
+
+.mockup-chrome span {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 35%);
+}
+
+.mockup-body {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.75rem 0.9rem 0.9rem;
+}
+
+.mockup-crumb {
+  font-weight: 700;
+  font-size: 0.75rem;
+  color: var(--mockup-muted);
+}
+
+.mockup-tasks {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+  font-weight: 700;
+}
+
+.mockup-tasks li {
+  display: grid;
+  grid-template-columns: 1rem 1fr;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.mockup-check {
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid var(--color-ink);
+}
+
+.mockup-field {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.mockup-key {
+  font-family: var(--font-heading);
+  font-weight: 700;
+}
+
+.mockup-value {
+  padding: 0.4rem 0.55rem;
+  background: var(--mockup-blush);
+  border-bottom: 2px solid var(--color-ink);
+}
+
+.mockup-big {
+  display: block;
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 1.6rem;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.mockup-chart-title {
+  font-weight: 700;
+}
+
+.mockup-note {
+  color: var(--mockup-muted);
+  font-size: 0.75rem;
+}
+
+.mockup-stack {
+  display: grid;
+  gap: 0.6rem;
+}
+
+/* The founder's first version: plain, Bootstrap-ish on purpose. */
+.mockup[data-kind="dashboard"] .mockup-body {
+  padding: 0;
+  gap: 0;
+}
+
+.mockup[data-kind="dashboard"] .mockup-crumb {
+  padding: 0.45rem 0.9rem;
+  background: #f1f3f5;
+  border-bottom: 1px solid #dee2e6;
+  font-family: var(--font-mono);
+  font-weight: 400;
+  color: #495057;
+}
+
+.mockup-app {
+  font-family:
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+  color: #212529;
+  background: #f8f9fa;
+  padding-bottom: 0.9rem;
+}
+
+.mockup-app-nav {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.6rem;
+  align-items: baseline;
+  padding: 0.55rem 0.9rem;
+  background: #0d6efd;
+  color: #ffffff;
+}
+
+.mockup-app-nav span {
+  opacity: 0.85;
+}
+
+.mockup-app-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin: 0.8rem 0.9rem 0;
+}
+
+.mockup-app-stats div {
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.5rem 0.6rem;
+  background: #ffffff;
+  border: 1px solid #dee2e6;
+  border-radius: 0.375rem;
+}
+
+.mockup-app-stats span {
+  font-size: 0.7rem;
+  color: #6c757d;
+}
+
+.mockup-app-stats strong {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.mockup-app-stats div:nth-child(2) strong {
+  color: #198754;
+}
+
+.mockup-app-card {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0.8rem 0.9rem 0;
+  padding: 0.75rem;
+  background: #ffffff;
+  border: 1px solid #dee2e6;
+  border-radius: 0.375rem;
+}
+
+.mockup-app-heading {
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.mockup-app-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid #e9ecef;
+}
+
+.mockup-app-qty {
+  color: #6c757d;
+}
+
+.mockup-app-sum {
+  font-weight: 600;
+  border-bottom: 0;
+}
+
+.mockup-app-button {
+  margin-top: 0.2rem;
+  padding: 0.4rem 0.6rem;
+  border-radius: 0.375rem;
+  background: #0d6efd;
+  color: #ffffff;
+  text-align: center;
+  font-weight: 600;
+}
+
+/* Analytics: two tiles and one stacked bar chart. */
+.mockup-tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+.mockup-tiles > div {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.55rem 0.6rem;
+  background: var(--mockup-blush);
+}
+
+.mockup-legend {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  justify-content: start;
+  gap: 0.2rem 0.9rem;
+  padding: 0;
+  list-style: none;
+  font-size: 0.7rem;
+}
+
+.mockup-legend li {
+  display: grid;
+  grid-template-columns: 0.65rem auto;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.mockup-legend span {
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 2px;
+}
+
+.mockup-bars {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  align-items: end;
+  gap: 2px;
+  height: 5.5rem;
+  border-bottom: 1px solid #c9b3b8;
+}
+
+/* One stacked bar per week, bakeries bottom to top with a 2px white gap,
+   the top end rounded. Component-internal, so flex. */
+.mockup-bar {
+  position: relative;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
+}
+
+.mockup-bar > span {
+  min-height: 2px;
+}
+
+.mockup-bar > span:last-of-type {
+  border-radius: 4px 4px 0 0;
+}
+
+.mockup-bar em {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding-bottom: 2px;
+  font-style: normal;
+  font-weight: 700;
+  font-size: 0.7rem;
+}
+
+.mockup-axis {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  font-size: 0.7rem;
+  color: var(--mockup-muted);
+}
+
+/* Survey results: one question, three answers as horizontal bars. */
+.mockup-survey-row {
+  display: grid;
+  grid-template-columns: 8.5rem 1fr 2.4rem;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.mockup-survey-track {
+  height: 0.7rem;
+  background: var(--mockup-blush);
+}
+
+.mockup-survey-track span {
+  display: block;
+  height: 100%;
+  background: var(--color-ink);
+  border-radius: 0 4px 4px 0;
+}
+
+.mockup-survey-row strong {
+  text-align: right;
+}
+
+/* Revenue: the month's profit, then how it adds up. */
+.mockup-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.mockup-table td {
+  padding: 0.3rem 0.25rem;
+  border-bottom: 1px solid #ecdfe2;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.mockup-table td:first-child {
+  text-align: left;
+}
+
+/* Real Talk: a generic message thread, no app's logo or name. */
+.mockup-chat {
+  font-family:
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+  line-height: 1.35;
+  background: #ffffff;
+  color: #000000;
+}
+
+.mockup-chat-head {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 0.25rem;
+  padding: 0.6rem 0.8rem;
+  background: #f6f6f6;
+  border-bottom: 1px solid #e0e0e0;
+}
+
+.mockup-chat-head span:last-child {
+  display: grid;
+}
+
+.mockup-chat-head small {
+  font-size: 0.7rem;
+  opacity: 0.75;
+}
+
+.mockup-chat-avatar {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 999px;
+  background: #b8b8bd;
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.mockup-chat-list {
+  display: grid;
+  gap: 0.4rem;
+  padding: 0.8rem;
+  list-style: none;
+}
+
+.mockup-chat-list li {
+  display: grid;
+  max-width: 82%;
+  padding: 0.4rem 0.6rem 0.3rem;
+  border-radius: 0.8rem 0.8rem 0.8rem 0.2rem;
+  background: #e9e9eb;
+}
+
+.mockup-chat-list li[data-from="founder"] {
+  justify-self: end;
+  border-radius: 0.8rem 0.8rem 0.2rem 0.8rem;
+  background: #0a7cff;
+  color: #ffffff;
+}
+
+.mockup-chat-list small {
+  justify-self: end;
+  font-size: 0.625rem;
+  opacity: 0.6;
+}
+
+/* ── Narrower screens: the mockup drops under the text ── */
+
+@media (max-width: 900px) {
+  .dream-sequence-row {
+    grid-template-columns: minmax(6rem, 14rem) minmax(0, 1fr);
+  }
+
+  .mockup {
+    grid-column: 2;
+    margin: var(--space-2) 0 var(--space-8);
+  }
+}
+
+@media (max-width: 640px) {
+  .dream-sequence-row {
+    grid-template-columns: 4.5rem minmax(0, 1fr);
+    gap: var(--space-3);
+    align-items: start;
+  }
+
+  .dream-sequence-numeral {
+    font-size: 5.5rem;
+  }
+
+  .dream-sequence-text h3 {
+    font-size: 1.75rem;
+  }
+
+  .dream-sequence-text p {
+    font-size: var(--text-base);
+  }
+
+  .mockup {
+    margin-block: var(--space-4) var(--space-8);
+    box-shadow: 6px 6px 0 var(--color-ink);
+  }
+
+  .dream-sequence-row:nth-child(even) .mockup {
+    box-shadow: -6px 6px 0 var(--color-ink);
+  }
+
+  .mockup-app-stats {
+    grid-template-columns: 1fr;
+    gap: 0.3rem;
+  }
+
+  .mockup-app-stats div {
+    grid-template-columns: 1fr auto;
+    align-items: baseline;
+    padding: 0.35rem 0.6rem;
+  }
+
+  /* Survey: label and % on one line, the bar full width under them. */
+  .mockup-survey-row {
+    grid-template-columns: 1fr auto;
+    row-gap: 0.25rem;
+  }
+
+  .mockup-survey-track {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
