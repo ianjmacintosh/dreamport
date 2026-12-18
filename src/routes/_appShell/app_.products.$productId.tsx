@@ -1,5 +1,5 @@
 import { Fragment, useState } from "react";
-import { createFileRoute, redirect } from "@tanstack/react-router";
+import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { CompassIcon } from "@phosphor-icons/react";
 
 import ActionCard from "../../components/ActionCard";
@@ -171,12 +171,13 @@ const ADD_IDEA_TAGS_FAILED =
   "We added that, but couldn't save its tags. Edit it to try again.";
 const SAVE_DESCRIPTION_FAILED =
   "We couldn't save the description. Try again in a moment.";
+const DELETE_PRODUCT_FAILED = "We couldn't delete that. Try again in a moment.";
 const CONNECTION_FAILED =
   "Something went wrong. Check your connection and try again.";
 
 /**
- * A single Product's home page, reached from `/app` via a link on the
- * Product's own name: its description, its Journey, and its Ideas
+ * A single Product's home page, reached from `/app` through the focus band's
+ * Open link: its description, its Journey, and its Ideas
  * (`ProductIdeas`, below). Composed from existing components plus
  * heading/paragraph primitives in plain document order.
  *
@@ -196,6 +197,11 @@ const CONNECTION_FAILED =
  * styled as a button: "View Paths" to the Product's Paths page, or
  * "Choose a Path" to Pathfinder (`/app/paths`) before it has any Journeys
  * at all.
+ *
+ * Deleting the Product (#301, moved here from the home) is the same
+ * two-step reveal the old Products list had: Delete Product, then a
+ * confirming Delete Product beside Cancel (#101), which keeps its place and
+ * relabels to "Deleting…" while the request runs. Then it's back to `/app`.
  */
 function ProductHome() {
   const {
@@ -210,6 +216,9 @@ function ProductHome() {
   const [isEditingDescription, setIsEditingDescription] = useState(false);
   const [descriptionDraft, setDescriptionDraft] = useState("");
   const [isSavingDescription, setIsSavingDescription] = useState(false);
+  const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const navigate = useNavigate();
 
   function startEditingDescription() {
     setError("");
@@ -244,6 +253,28 @@ function ProductHome() {
       setError(CONNECTION_FAILED);
     } finally {
       setIsSavingDescription(false);
+    }
+  }
+
+  async function deleteProduct() {
+    setError("");
+    setIsDeleting(true);
+    try {
+      const ok = await withMinimumDuration(async () => {
+        const res = await fetchWithTimeout(`/api/products/${product.id}`, {
+          method: "DELETE",
+        });
+        return res.ok;
+      });
+      if (!ok) {
+        setError(DELETE_PRODUCT_FAILED);
+        setIsDeleting(false);
+        return;
+      }
+      await navigate({ to: "/app" });
+    } catch {
+      setError(CONNECTION_FAILED);
+      setIsDeleting(false);
     }
   }
 
@@ -334,6 +365,37 @@ function ProductHome() {
         initialIdeas={initialIdeas}
         tagCatalog={tagCatalog}
       />
+      {isConfirmingDelete || isDeleting ? (
+        <div className="button-group">
+          <Button
+            disabled={isDeleting}
+            state={isDeleting ? "deleting" : "confirming"}
+            onClick={() => void deleteProduct()}
+          >
+            <Button.State name="confirming">Delete Product</Button.State>
+            <Button.State name="deleting">Deleting…</Button.State>
+          </Button>
+          <Button
+            variant="secondary"
+            disabled={isDeleting}
+            onClick={() => setIsConfirmingDelete(false)}
+          >
+            Cancel
+          </Button>
+        </div>
+      ) : (
+        <div className="button-group">
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setError("");
+              setIsConfirmingDelete(true);
+            }}
+          >
+            Delete Product
+          </Button>
+        </div>
+      )}
       {error && <p role="alert">{error}</p>}
     </>
   );
