@@ -81,14 +81,13 @@ async function withMinimumDuration<T>(
   }
 }
 
-/** The Paths column: where the Product stands, in one plain line. */
+/** The Paths column: where the Product stands, in one plain line. Blank
+ * when it's on no path. */
 function pathStatus(p: HomeProduct): string {
   const [first, ...rest] = p.journeys;
-  if (first) {
-    const more = rest.length ? ` +${rest.length} more` : "";
-    return `${first.milestones[first.current].name} on ${first.pathName}${more}`;
-  }
-  return p.ideaCount ? "Collecting ideas" : "Just named";
+  if (!first) return "";
+  const more = rest.length ? ` +${rest.length} more` : "";
+  return `${first.milestones[first.current].name} on ${first.pathName}${more}`;
 }
 
 type SortKey = "name" | "summary" | "path";
@@ -101,20 +100,20 @@ const SORT_LABELS: Record<SortKey, string> = {
   path: "Paths",
 };
 
-/** Ascending order per column. A Product with no summary sorts last. */
-const COMPARE: Record<SortKey, (a: HomeProduct, b: HomeProduct) => number> = {
-  name: (a, b) => a.name.localeCompare(b.name),
-  summary: (a, b) => (a.description ?? "").localeCompare(b.description ?? ""),
-  path: (a, b) => pathStatus(a).localeCompare(pathStatus(b)),
+/** Each column's text. A blank cell sorts last whichever way the column
+ * is sorted. */
+const CELL: Record<SortKey, (p: HomeProduct) => string> = {
+  name: (p) => p.name,
+  summary: (p) => p.description ?? "",
+  path: pathStatus,
 };
 
 function sortProducts(products: HomeProduct[], { key, dir }: Sort) {
   const sign = dir === "asc" ? 1 : -1;
   return [...products].sort((a, b) => {
-    if (key === "summary" && !a.description !== !b.description) {
-      return a.description ? -1 : 1;
-    }
-    return sign * COMPARE[key](a, b);
+    const [x, y] = [CELL[key](a), CELL[key](b)];
+    if (!x !== !y) return x ? -1 : 1;
+    return sign * x.localeCompare(y);
   });
 }
 

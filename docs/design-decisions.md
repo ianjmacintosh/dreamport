@@ -1010,7 +1010,9 @@ Add an entry only once a sign-off conversation resolves something repeatable
   - **The table**: "All products" with **Add New Product** at the far
     right of the same row, then a full-width search ("Search 22 products
     by name or summary"). Columns: Product, Summary, Paths, one line
-    each, sorted by name; every column but the name reads alike. Any
+    each, sorted by name; every column but the name reads alike. A
+    Product on no path leaves Paths blank (decided 2026-12-18), and a
+    blank cell sorts last either way. Any
     header sorts, and a second click flips it; phones, which hide the
     headers, get a Sort by menu. Clicking anywhere on a row puts that
     Product in the band. No "last worked on" until Dreamport records it
