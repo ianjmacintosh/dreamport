@@ -132,7 +132,12 @@
 }
 
 /* The signed-in footer (#301): one band, the tagline at a smaller size,
-   the legal links in a row at the right and the copyright under it. */
+   the legal links in a row at the right and the copyright under it, in
+   the app's own column. */
+.star-chart-footer--small {
+  grid-template-columns: 1fr var(--page-width) 1fr;
+}
+
 .star-chart-footer--small .star-chart {
   opacity: 0.55;
 }
@@ -144,7 +149,7 @@
     "copyright copyright";
   align-items: end;
   gap: var(--space-4) var(--space-8);
-  padding-block: var(--space-10);
+  padding: var(--space-10) var(--space-6);
 }
 
 .star-chart-footer--small .star-chart-footer-tagline {
