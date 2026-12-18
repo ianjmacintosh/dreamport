@@ -980,3 +980,43 @@ Add an entry only once a sign-off conversation resolves something repeatable
     (path, milestone, tag, idea, product summary, worksheet, journey);
     names keep their capitals (Dream Sequence, Real Talk, Dreamport).
     Button labels stay Title Case.
+
+- The signed-in home, `/app` (#301), signed off over eleven prototype
+  rounds (write-ups on #301), is a focus band over a table, on the
+  Crimson & Sky identity:
+  - **Bar and footer**: `AppNav` repainted Midnight through its own
+    `--color-bar-*` tokens, and a smaller `StarChartFooter`. Text on white
+    is Midnight, and a main button on white is Midnight with white text.
+    Ink isn't used in the app: as a fill it reads as a deep, ugly red.
+  - **The focus band**: a Midnight band with the still star chart behind
+    it, showing one Product, the one worked on most recently until the
+    User picks another. On the left: the Product's name as a big heading,
+    its summary, and **Open {Product} →**, the band's only button. Under
+    them, after a divider, the idea count and adder ("6 ideas so far. Got
+    another?" with Add Idea). On the right, one card per path (Fog: white
+    at 10% with a blur), stacked. A Product on no path shows one line
+    saying that's fine while it collects ideas, with a link to find a path.
+  - **A path card**: the path's name as its title, then a bar with one
+    segment per milestone (done in sky, current in white, ahead dim). The
+    caption under it says what the segments count: "Milestone 2 of 7:
+    Real Talk". The milestone's name links to the Product at that
+    milestone, as does each segment. Then **Next Task** (or Next
+    Worksheet) with its name as a link to it: when the home names a next
+    step, the name links to where you take it. No Done When and no "last
+    worked on" in the band.
+  - **The table**: "All products" with **Add New Product** at the far
+    right of the same row, then a full-width search ("Search 22 products
+    by name or summary"). Columns: Product, Summary, Paths, Last worked
+    on, one line each; every column but the name reads alike. Any header
+    sorts, and a second click flips it; phones, which hide the headers,
+    get a Sort by menu. Clicking anywhere on a row puts that Product in
+    the band. Dates are numbers in the order the browser's language uses
+    (MM-DD-YYYY unless it puts the day or year first).
+  - **Adding a Product**: Add New Product opens a page of its own with
+    the name field. A search with no match offers "Add 'X' as a new
+    product", which opens that page with the name filled in. Nothing that
+    acts on something else sits beside the search box: whatever sits
+    there reads as part of the search.
+  - Each group of information gets a visible title and is set apart from
+    its neighbours; a run of lines that all look alike (icon, text; icon,
+    text) blends together.
