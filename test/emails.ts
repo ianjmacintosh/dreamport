@@ -422,9 +422,9 @@ export const TEST_EMAILS = {
   /** #102: editing/confirming one Idea row leaves the other rows' layout unchanged. */
   e2eIdeaRowsIndependent:
     "delivered+e2e-idea-rows-independent+e2e-test@resend.dev",
-  /** #102: confirming one Product row leaves the other rows' layout unchanged. */
-  e2eProductRowsIndependent:
-    "delivered+e2e-product-rows-independent+e2e-test@resend.dev",
+  /** #301: the home's band follows a picked row; an unmatched search offers to add the name. */
+  e2eHomeFocusAndSearch:
+    "delivered+e2e-home-focus-and-search+e2e-test@resend.dev",
   /** #167: add a Path, add, reorder, edit and delete its Milestones, then reload. */
   e2eTrailblazer: "delivered+e2e-trailblazer+e2e-test@resend.dev",
   /** #191: a plain User (not a Guide) sees no Publish, Open or Close controls in the Path editor. */
