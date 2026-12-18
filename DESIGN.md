@@ -81,6 +81,33 @@ These sit beside, not instead of, AGENTS.md's Design System Discipline and
   never set it.
   <!-- 2026-12 (#300): the Kaleidoscope variant was "dizzying" -->
 
+## In the app
+
+- **On the home, Products lead and paths stay quiet. A path and milestone
+  is one plain line ("Real Talk on Dream Sequence"), never a big number
+  or the way Products are grouped. A Product with no path ("Collecting
+  ideas") is a normal state, not an empty one.**
+  Why: the Products are the stars of the show; paths do their heavy
+  lifting in Pathfinder, and some Products are only collecting ideas,
+  which is fine. A path can also have many milestones, and a big number
+  gets hairy.
+  <!-- 2026-12 (#301): "too much emphasis on milestone number"; "Some products may just be collecting ideas without being on a path, and that's OK!"; "The products are the stars of the show, not the paths" -->
+
+- **In-product screens earn their space with information. Landing-page
+  scale (poster-size names, full-bleed bands of sky or white) is for the
+  landing page. Big areas of sky or white are too bright: in the app, sky
+  is an accent.**
+  Why: a band per Product showed little useful information for the room
+  it took, and the large bright areas were hard on the eyes.
+  <!-- 2026-12 (#301): "very little useful info here compared to how much real estate this is taking"; "too bright (big sky blue, big white)"; "that blue on the buttons really brings the brightness" -->
+
+- **Never give a User's thing a generated mark or a made-up position they
+  didn't choose (a per-Product constellation, a spot on a map). Show their
+  things in an order they can find them in.**
+  Why: the User can't change a mark they don't like, and arbitrary
+  placement is fun but hard to find things in.
+  <!-- 2026-12 (#301): "What if I don't like the constellation?"; "the placement is arbitrary, visually fun but not easy to find from a practical standpoint" -->
+
 ## Copy
 
 - **Example data in product mockups tells one realistic story a visitor
