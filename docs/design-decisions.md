@@ -204,11 +204,12 @@ Add an entry only once a sign-off conversation resolves something repeatable
   the bar, not a nav item, so it's never marked as the current page
   (`current={false}` on its `Link`), even on the page it links to (#125).
 
-- `Header` and `AppNav` share one bar color: a violet → magenta gradient
+- ~~`Header` and `AppNav` share one bar color: a violet → magenta gradient
   interpolated in oklab, with cream text and cream-filled buttons, via the
   `--color-bar-*` tokens. Picked over flat-violet and dark-grey-with-accent-
   line alternatives in a prototype round; its sub-AA contrast is an accepted
-  trade-off recorded in `tokens.css` (decided in #118).
+  trade-off recorded in `tokens.css` (decided in #118).~~ Replaced by the
+  app-wide White palette (#301, below): the bar is Midnight.
 
 - A Product's Journey page puts the Product's name in the h1 and "Journey"
   in the h2, then two columns (`.journey-split`): the Milestones as a
@@ -285,11 +286,12 @@ Add an entry only once a sign-off conversation resolves something repeatable
   "Pathfinder". Measured again with that label, "Account" starts to clip
   below about 792px, so the ☰ breakpoint stays at 820px.)_
 
-- White (`--color-sheet`) is not a surface color. It's kept for a
+- ~~White (`--color-sheet`) is not a surface color. It's kept for a
   Worksheet's paper (`.sheet`) and for the few places that need emphasis
   and have no other way to get it, such as the `Breadcrumbs` band. Panels,
   dialogs and forms sit on the page's cream (`--color-page-bg`) (decided in
-  #167).
+  #167).~~ Replaced by the app-wide White palette (#301, below): the page
+  is white.
 
 - A multi-line field is a `TextArea`: the same box as a `TextInput`, three
   lines tall and growing as you type. The ruled-lines look (`lined`) is
@@ -1021,3 +1023,18 @@ Add an entry only once a sign-off conversation resolves something repeatable
   - Each group of information gets a visible title and is set apart from
     its neighbours; a run of lines that all look alike (icon, text; icon,
     text) blends together.
+
+- The app's colors are the White palette (#301, picked 2026-12-18 over
+  Cream and Night in a prototype that repainted the whole running app):
+  Crimson & Sky everywhere, not just the landing page. Solarized is gone.
+  - **Page**: white. Cards, list rows and the `Breadcrumbs` band sit on a
+    pale cool grey, since white can't sit on white. A Worksheet's
+    `.sheet` stays white paper, set apart by a soft edge.
+  - **Ink**: text, headings, links and buttons are Midnight; a main
+    button is Midnight with white text. Links are underlined, so they
+    don't need their own color.
+  - **Bar**: Midnight, for `AppNav` and `Header` alike, with white text,
+    sky-filled bar buttons and a sky focus ring.
+  - Sky is the accent on Midnight (the bar, the footer, the home's focus
+    band), never a large light area. Crimson stays a display accent for
+    the landing page; Ink isn't used in the app.
