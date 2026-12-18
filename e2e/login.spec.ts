@@ -169,9 +169,9 @@ test("persistent session: a return visit to /app stays signed in", async ({
   await signIn(page, email);
 
   // Navigate away, then back to /app in the same browser context.
-  await page.goto("/");
+  await page.goto("/about");
   await expect(
-    page.getByRole("heading", { name: "Keep dreaming, keep building" }),
+    page.getByRole("heading", { name: "About Dreamport" }),
   ).toBeVisible();
 
   await page.goto("/app");

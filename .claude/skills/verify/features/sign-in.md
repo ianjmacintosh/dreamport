@@ -17,8 +17,10 @@ open `/login` go straight to `/app`.
 
 ## How to get to it (user POV)
 
-- The `Log In` link in the homepage header (`banner`).
-- The `Log in` / `Log In` links in the marketing footer (`contentinfo`).
+- The `Log In` link in the landing page header (`banner`).
+- Either `Start Free` form on the landing page (`textbox "Email"`, then
+  `button "Start Free"`): `/login` opens with the address already filled.
+- The `Log In` links in the landing and marketing footers (`contentinfo`).
 - Going to `/login` directly, or to any `/app/...` URL while signed out,
   which bounces to `/login`.
 

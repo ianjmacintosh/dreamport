@@ -49,8 +49,7 @@ Add an entry only once a sign-off conversation resolves something repeatable
   out) plus `<Footer variant="app" />` (the default; copyright on one end,
   Privacy Policy/Terms of Service/Copyright on the other, on the page color) —
   not the marketing `Header`/`_withFooter`. `Header` itself stays
-  signed-out-only; it has no concept of a session. The public pages (`/`,
-  `/login`, `/about`, `/privacy`, `/terms`, `/copyright`) render inside `_withFooter`,
+  signed-out-only; it has no concept of a session. The public pages (`/login`, `/about`, `/privacy`, `/terms`, `/copyright`) render inside `_withFooter`,
   whose chrome follows the session: signed out, `Header` plus
   `<Footer variant="marketing" />` — a Dreamport description beside a
   stacked "Learn More" list (Log In/About Dreamport/Contact/Privacy
@@ -61,11 +60,12 @@ Add an entry only once a sign-off conversation resolves something repeatable
   `src/routes/_withFooter.tsx` and `src/components/AppNav` (decided in
   #90; the flat email/Settings/Log out layout superseded by the `Dropdown`
   below in #119; the two `Footer` variants and the session-following
-  `_withFooter` chrome added in #121).
+  `_withFooter` chrome added in #121). Exception: `/` is the landing
+  page and has its own chrome; see the landing page entry below (#300).
 
-- A public page's body copy (the homepage, About, Privacy Policy, Terms
-  of Service, Copyright) reads at `.text-2xl` — set on each body `<p>`, the way the
-  homepage does — rather than the default body size. Supporting text like
+- A public page's body copy (About, Privacy Policy, Terms of Service,
+  Copyright) reads at `.text-2xl` — set on each body `<p>` — rather than
+  the default body size. The landing page sets its own sizes (#300). Supporting text like
   a legal page's "Last updated" line stays small (`.text-sm`), and
   `/login` stays at the default: it's a form, not a page to read. Signed-in
   pages keep the default body size (decided in #121).
@@ -946,3 +946,37 @@ Add an entry only once a sign-off conversation resolves something repeatable
     from a prototype on branch `279-prototype-agents`, over all of it on
     the page, white cards with icons, steps in the empty list, one list of
     browsers and agents together, and the button under the list.
+
+- The landing page, `/` (#300), is the Crimson & Sky identity from the
+  prototype rounds on branch `300-prototype-visual-identity`. It has its
+  own chrome, not `_withFooter`'s, and a signed-in visitor goes straight to
+  `/app` (#254). Its pieces, signed off in those rounds, are components:
+  - **Palette**: crimson `#c8102e`, sky `#8fdcff`, ink `#2a0610` and
+    midnight `#070b18`, as `--color-*` tokens. The rest of the app stays
+    Solarized until a separate, app-wide step.
+  - **`HeroVideo`**: Ian's footage fills the hero, muted and looping, with
+    the "Punchy" look (`--footage-filter`, no wash). A Midnight scrim sits
+    only where text is: along the top, the bottom band, and a pool behind
+    the intro; on phones it covers everything under the headline. The
+    still shows until the footage plays, and under reduced motion the
+    footage never starts. The header bar sits on it: "Dreamport" (not all
+    caps) and a sky Log In.
+  - **`SignUpPanel`**: label, a solid white field beside the sky Start
+    Free button (the style guide's `.field-row`), and a help line. No red
+    in the form. It carries the email to `/login` in history state. In the
+    hero it sits on the "Fog" panel (white at 16% with a blur, no border);
+    below Dream Sequence it closes the list as an unnumbered row on the
+    rows' own grid, with no panel. Both forms' focus rings are sky.
+  - **`DreamSequenceRow`** ("Big Numerals, Tilted"): per milestone, a huge
+    crimson numeral, the name, its description, and a mockup card tilted with a hard ink offset shadow, leaning the
+    other way on even rows. Mockups tell one story, the example product
+    Loaf, and are typed by `kind`. They can't be selected and keep the
+    arrow cursor. Crimson appears on the numerals only.
+  - **`StarChartFooter`**: Midnight, with a faint, still polar star chart
+    centred on Polaris, the tagline "Keep dreaming, keep building.", sky
+    links, and DREAMPORT along the bottom with the footage inside its
+    letters under a 40% white wash ("Lifted").
+  - The page's copy reads domain terms in lowercase in running text
+    (path, milestone, tag, idea, product summary, worksheet, journey);
+    names keep their capitals (Dream Sequence, Real Talk, Dreamport).
+    Button labels stay Title Case.
