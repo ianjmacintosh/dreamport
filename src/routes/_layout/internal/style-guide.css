@@ -165,7 +165,7 @@
 }
 
 /* The bar-only button variants on the real bar surface: `.app-nav` brings
-   the gradient and the bar's cream hover outline; this only swaps its
+   the bar's color and its white hover outline; this only swaps its
    page-width grid for the button row above and pads it. */
 .sg-bar-swatch {
   display: flex;

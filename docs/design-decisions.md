@@ -204,11 +204,12 @@ Add an entry only once a sign-off conversation resolves something repeatable
   the bar, not a nav item, so it's never marked as the current page
   (`current={false}` on its `Link`), even on the page it links to (#125).
 
-- `Header` and `AppNav` share one bar color: a violet → magenta gradient
+- ~~`Header` and `AppNav` share one bar color: a violet → magenta gradient
   interpolated in oklab, with cream text and cream-filled buttons, via the
   `--color-bar-*` tokens. Picked over flat-violet and dark-grey-with-accent-
   line alternatives in a prototype round; its sub-AA contrast is an accepted
-  trade-off recorded in `tokens.css` (decided in #118).
+  trade-off recorded in `tokens.css` (decided in #118).~~ Replaced by the
+  app-wide White palette (#301, below): the bar is Midnight.
 
 - A Product's Journey page puts the Product's name in the h1 and "Journey"
   in the h2, then two columns (`.journey-split`): the Milestones as a
@@ -224,8 +225,8 @@ Add an entry only once a sign-off conversation resolves something repeatable
 
 - A Worksheet's page puts the Product's name in the h1, then the
   Worksheet drawn as a sheet of paper (`.sheet`): white
-  (`--color-sheet`, an acknowledged addition to Solarized Light) on the
-  cream page, full content width, square corners, no border, no shadow.
+  (`--color-sheet`), full content width, set apart from the white page by
+  a soft edge (#301; it was square-cornered on a cream page before).
   On the sheet: the Worksheet's name as its h2, numbered questions ("1.
   Problem") as lined `TextArea`s — three lines tall and growing, not
   hand-resizable, with the prompt between question and lines at body size
@@ -285,11 +286,12 @@ Add an entry only once a sign-off conversation resolves something repeatable
   "Pathfinder". Measured again with that label, "Account" starts to clip
   below about 792px, so the ☰ breakpoint stays at 820px.)_
 
-- White (`--color-sheet`) is not a surface color. It's kept for a
+- ~~White (`--color-sheet`) is not a surface color. It's kept for a
   Worksheet's paper (`.sheet`) and for the few places that need emphasis
   and have no other way to get it, such as the `Breadcrumbs` band. Panels,
   dialogs and forms sit on the page's cream (`--color-page-bg`) (decided in
-  #167).
+  #167).~~ Replaced by the app-wide White palette (#301, below): the page
+  is white.
 
 - A multi-line field is a `TextArea`: the same box as a `TextInput`, three
   lines tall and growing as you type. The ruled-lines look (`lined`) is
@@ -952,8 +954,8 @@ Add an entry only once a sign-off conversation resolves something repeatable
   own chrome, not `_withFooter`'s, and a signed-in visitor goes straight to
   `/app` (#254). Its pieces, signed off in those rounds, are components:
   - **Palette**: crimson `#c8102e`, sky `#8fdcff`, ink `#2a0610` and
-    midnight `#070b18`, as `--color-*` tokens. The rest of the app stays
-    Solarized until a separate, app-wide step.
+    midnight `#070b18`, as `--color-*` tokens. The rest of the app followed
+    in #301 (the White palette, below).
   - **`HeroVideo`**: Ian's footage fills the hero, muted and looping, with
     the "Punchy" look (`--footage-filter`, no wash). A Midnight scrim sits
     only where text is: along the top, the bottom band, and a pool behind
@@ -980,3 +982,59 @@ Add an entry only once a sign-off conversation resolves something repeatable
     (path, milestone, tag, idea, product summary, worksheet, journey);
     names keep their capitals (Dream Sequence, Real Talk, Dreamport).
     Button labels stay Title Case.
+
+- The signed-in home, `/app` (#301), signed off over eleven prototype
+  rounds (write-ups on #301), is a focus band over a table, on the
+  Crimson & Sky identity:
+  - **Bar and footer**: `AppNav` repainted Midnight through its own
+    `--color-bar-*` tokens, and a smaller `StarChartFooter`. Text on white
+    is Midnight, and a main button on white is Midnight with white text.
+    Ink isn't used in the app: as a fill it reads as a deep, ugly red.
+  - **The focus band**: a Midnight band with the still star chart behind
+    it, showing one Product, the first in the table's order until the
+    User picks another. On the left: the Product's name as a big heading,
+    its summary, and **Open {Product} →**, the band's only button. Under
+    them, after a divider, the idea count and adder ("6 ideas so far. Got
+    another?" with Add Idea). On the right, one card per path (Fog: white
+    at 10% with a blur), stacked. A Product on no path shows one line
+    saying that's fine while it collects ideas, with a link to find a path.
+  - **A path card**: the path's name as its title, then a bar with one
+    segment per milestone (done in sky, current in white, ahead dim). The
+    caption under it says what the segments count: "Milestone 2 of 7:
+    Real Talk". The milestone's name links to the Product at that
+    milestone, as does each segment. Then **Next Task**, the milestone's
+    first unticked Task, with its name as a link to it: when the home
+    names a next step, the name links to where you take it. Worksheets
+    aren't named as a next step; once every Task is ticked, the card says
+    so. No Done When in the band.
+  - **The table**: "All products" with **Add New Product** at the far
+    right of the same row, then a full-width search ("Search 22 products
+    by name or summary"). Columns: Product, Summary, Paths, one line
+    each, sorted by name; every column but the name reads alike. Any
+    header sorts, and a second click flips it; phones, which hide the
+    headers, get a Sort by menu. Clicking anywhere on a row puts that
+    Product in the band. No "last worked on" until Dreamport records it
+    (decided 2026-12-18).
+  - **Adding a Product**: Add New Product opens a page of its own with
+    the name field. A search with no match offers "Add 'X' as a new
+    product", which opens that page with the name filled in. Nothing that
+    acts on something else sits beside the search box: whatever sits
+    there reads as part of the search.
+  - Each group of information gets a visible title and is set apart from
+    its neighbours; a run of lines that all look alike (icon, text; icon,
+    text) blends together.
+
+- The app's colors are the White palette (#301, picked 2026-12-18 over
+  Cream and Night in a prototype that repainted the whole running app):
+  Crimson & Sky everywhere, not just the landing page. Solarized is gone.
+  - **Page**: white. Cards, list rows and the `Breadcrumbs` band sit on a
+    pale cool grey, since white can't sit on white. A Worksheet's
+    `.sheet` stays white paper, set apart by a soft edge.
+  - **Ink**: text, headings, links and buttons are Midnight; a main
+    button is Midnight with white text. Links are underlined, so they
+    don't need their own color.
+  - **Bar**: Midnight, for `AppNav` and `Header` alike, with white text,
+    sky-filled bar buttons and a sky focus ring.
+  - Sky is the accent on Midnight (the bar, the footer, the home's focus
+    band), never a large light area. Crimson stays a display accent for
+    the landing page; Ink isn't used in the app.
