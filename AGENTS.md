@@ -71,6 +71,8 @@ e.g. `npm run test:e2e -- e2e/login.spec.ts --repeat-each 5`.
 
 ## Design System Discipline
 
+Before building or changing UI, read DESIGN.md.
+
 The design system has four tiers:
 
 - **Primitive** — a design token (color, space, type) or the base styled
