@@ -1,142 +1,80 @@
 :root {
   --page-width: min(92vw, 60rem);
 
-  /* ── Palette: Solarized Light ─────────────────────────────── */
-  /* Ethan Schoonover's Solarized — https://ethanschoonover.com/solarized/ */
-  /* Raw swatches only. Nothing below should be used directly in a
-     component — go through the semantic layer underneath instead. */
-
-  --sol-base03: #002b36;
-  --sol-base02: #073642;
-  --sol-base01: #586e75;
-  --sol-base00: #657b83;
-  --sol-base0: #839496;
-  --sol-base1: #93a1a1;
-  --sol-base2: #eee8d5;
-  --sol-base3: #fdf6e3;
-
-  --sol-yellow: #b58900;
-  --sol-orange: #cb4b16;
-  --sol-red: #dc322f;
-  --sol-magenta: #d33682;
-  --sol-violet: #6c71c4;
-  --sol-blue: #268bd2;
-  --sol-cyan: #2aa198;
-  --sol-green: #859900;
-
-  /* ── Semantic color tokens ────────────────────────────────── */
-  /* Deviations from Solarized's textbook light-scheme role table:
-
-     Body text uses base01, not base00. base00-on-base3 measures
-     ~4.13:1 (under WCAG AA's 4.5:1 floor for normal text); base01
-     clears it at ~4.99:1 and is still a stock Solarized tone.
-
-     (base01 was briefly bumped to base02 over a "Nunito reads too
-     light" complaint, but the text actually being judged at the time
-     was miswired to --color-text-muted/base1 — ~2.48:1, quite washed
-     out — not --color-text-primary/base01 at all. Reverted once that
-     wiring bug was fixed and base01 could be judged fairly.)
-
-     Known, accepted trade-off: --sol-blue (link/accent) measures
-     ~3.41:1 against base3 — under AA for normal text. Checked
-     cyan/violet too; none of Solarized's accents clear 4.5:1 on this
-     background. Kept as authentic Solarized blue by deliberate
-     choice, not an oversight — don't "fix" this without revisiting
-     that decision first. */
-
-  --color-page-bg: var(--sol-base3);
-  --color-surface: var(--sol-base2);
-  --color-border: var(--sol-base1);
-  --color-text-primary: var(--sol-base01);
-  --color-text-muted: var(--sol-base1);
-  /* A done marker (a done Milestone's circle on the Journey
-     page, #137), with --color-accent-text drawn on it. base00 is the one
-     Solarized grey that clears 3:1 for a graphic against cream from either
-     side (~4.13:1); base1/--color-border only reaches ~2.48:1. */
-  --color-done: var(--sol-base00);
-  /* --color-text-primary/muted both fail AA on --color-surface (4.39:1 and
-     2.18:1) — base2 is darker than base3, so text tuned for the page
-     background isn't automatically safe on the surface background too.
-     base02 clears it at ~10.6:1. */
-  --color-text-on-surface: var(--sol-base02);
-  --color-heading: var(--sol-violet);
-  --color-link: var(--sol-blue);
-  --color-link-hover: var(--sol-cyan);
-  --color-focus-ring: var(--sol-blue);
-  --color-accent: var(--sol-blue);
-  --color-accent-hover: var(--sol-cyan);
-  --color-accent-text: var(--sol-base3);
-
-  /* The paper a Worksheet is drawn on (`.sheet`, #139). True white, not a
-     Solarized swatch — an acknowledged addition on top of Solarized Light,
-     so the sheet reads as paper laid on the cream page. Text on it:
-     base01 ~5.4:1. */
-  --color-sheet: #ffffff;
-
-  /* What a Dialog dims the page with (#167). True black at 60%, not a
-     Solarized swatch: an acknowledged addition to our palette, like
-     --color-sheet's white. Solarized's own darks are all blue-teal, which
-     tints the warm cream page cool; neutral black only darkens it. */
-  --color-overlay: rgb(0 0 0 / 60%);
-
-  --color-selection-bg: var(--sol-magenta);
-  /* True white, not a Solarized swatch — no in-palette color clears
-     AA (4.5:1) against magenta from either direction: base3 (the
-     lightest swatch) only reaches 4.22:1, and base03 (the darkest)
-     only reaches 3.30:1. Pure white hits 4.55:1. */
-  --color-selection-text: #ffffff;
-
-  /* The bar across the top of every page — `Header` signed-out, `AppNav`
-     signed-in (#118): a violet → magenta gradient, blended in oklab (sRGB
-     muddies the midpoint), with cream text and cream-filled `.button--bar`
-     buttons (base01 text on cream, ~4.99:1).
-
-     Cream text measures only ~4.06:1 on violet and ~4.21:1 on magenta —
-     under AA's 4.5:1 for normal-size text, and no in-palette light color
-     clears it on either end. The bold wordmark is large text, so it only
-     needs 3:1 and is fine as-is (accepted in #120). Normal-size text on
-     the bar (the account Dropdown's trigger and AppNav's section links)
-     instead sits on --color-bar-trigger-tint, a 20% base03 wash that lifts
-     it to at least ~5.20:1 anywhere along the gradient (#120). The section
-     link for the page you're on gets the stronger
-     --color-bar-link-current-tint, 35% (~6.30:1 at worst, #125). */
-  --color-bar-bg-start: var(--sol-violet);
-  --color-bar-bg-end: var(--sol-magenta);
-  --color-bar-text: var(--sol-base3);
-  --color-bar-button-bg: var(--sol-base3);
-  --color-bar-button-text: var(--sol-base01);
-  --color-bar-trigger-tint: color-mix(
-    in srgb,
-    var(--sol-base03) 20%,
-    transparent
-  );
-  --color-bar-link-current-tint: color-mix(
-    in srgb,
-    var(--sol-base03) 35%,
-    transparent
-  );
-
-  /* The dark signed-out footer (`Footer variant="marketing"`, #121), on
-     base03. Ratios against it: headings base3 ~13.92:1, body/copyright
-     base1 ~5.61:1, links cyan ~4.75:1, link hover base2 ~12.25:1. Links
-     are cyan, not --color-link: Solarized blue only reaches ~4.08:1
-     here. */
-  --color-footer-dark-bg: var(--sol-base03);
-  --color-footer-dark-heading: var(--sol-base3);
-  --color-footer-dark-text: var(--sol-base1);
-  --color-footer-dark-link: var(--sol-cyan);
-  --color-footer-dark-link-hover: var(--sol-base2);
-
-  /* ── Palette: Crimson & Sky (#300) ────────────────────────── */
-  /* The landing page's palette, picked in #300's prototype rounds. The
-     rest of the app still uses Solarized; rolling this out app-wide is a
-     later, separate step. Crimson is a display accent for the Dream
-     Sequence numerals only (DESIGN.md). Ratios: crimson on white ~5.9:1,
-     midnight on sky (and sky on midnight) ~12.9:1, ink on white ~18.6:1. */
+  /* ── Palette: Crimson & Sky (#300, app-wide since #301) ───── */
+  /* Picked in #300's prototype rounds for the landing page, then for the
+     whole app in #301's "White" round. Raw swatches: components go through
+     the semantic roles below, never these. Crimson is a display accent for
+     the landing page's Dream Sequence numerals only, and ink is the
+     landing page's mockup outline; neither is used in the app
+     (DESIGN.md). */
   --color-crimson: #c8102e;
   --color-sky: #8fdcff;
   --color-ink: #2a0610;
   --color-midnight: #070b18;
+
+  /* ── Semantic color tokens ────────────────────────────────── */
+  /* The "White" palette (#301): a white page, Midnight for text, headings,
+     links and buttons, and a pale cool grey for anything that has to sit
+     apart from the page. Ratios are on white, then on --color-surface
+     where text sits there too. */
+
+  --color-page-bg: #ffffff;
+  /* Cards, list rows, the Breadcrumbs band, an Idea being edited, a
+     Dropdown's highlighted item, placeholders: white can't sit on white. */
+  --color-surface: #f1f3f7;
+  /* Field and control edges: ~3.46:1 on white, ~3.11:1 on the surface,
+     clearing the 3:1 a component boundary needs. */
+  --color-border: #868a94;
+  --color-text-primary: var(--color-midnight); /* ~19.6:1, ~17.7:1 */
+  --color-text-muted: #595d68; /* ~6.6:1, ~5.9:1 */
+  /* A done marker (a done Milestone's circle on the Journey page, #137),
+     with --color-accent-text drawn on it: ~8.3:1 on white. */
+  --color-done: #4a4e5a;
+  --color-text-on-surface: var(--color-midnight);
+  --color-heading: var(--color-midnight);
+  /* Links are underlined, so they don't need a color of their own. */
+  --color-link: var(--color-midnight);
+  --color-link-hover: #33406b; /* ~10.1:1 */
+  --color-focus-ring: var(--color-midnight);
+  --color-accent: var(--color-midnight);
+  --color-accent-hover: #1f2742;
+  --color-accent-text: #ffffff;
+  /* A Tag pill: a step deeper than the surface, so it still shows on a
+     card. Midnight on it ~14.4:1. */
+  --color-tag: #d8dde7;
+
+  /* The paper a Worksheet is drawn on (`.sheet`, #139): white, set apart
+     from the white page by a soft edge. */
+  --color-sheet: #ffffff;
+
+  /* What a Dialog dims the page with (#167). */
+  --color-overlay: rgb(7 11 24 / 60%);
+
+  --color-selection-bg: var(--color-sky);
+  --color-selection-text: var(--color-midnight); /* ~12.9:1 */
+
+  /* The bar across the top of every page — `Header` signed-out, `AppNav`
+     signed-in: Midnight (#301, replacing #118's violet → magenta
+     gradient), with white text and sky-filled `.button--bar` buttons
+     (Midnight on sky ~12.9:1). AppNav's section links sit on a faint white
+     wash; the one for the page you're on, on a sky one. A focus ring on
+     the bar is sky (set where the bar is styled). */
+  --color-bar-bg-start: var(--color-midnight);
+  --color-bar-bg-end: var(--color-midnight);
+  --color-bar-text: #ffffff;
+  --color-bar-button-bg: var(--color-sky);
+  --color-bar-button-text: var(--color-midnight);
+  --color-bar-trigger-tint: rgb(255 255 255 / 9%);
+  --color-bar-link-current-tint: rgb(143 220 255 / 24%);
+
+  /* The dark signed-out footer (`Footer variant="marketing"`, #121), on
+     Midnight: headings white, body white at 78%, links sky. */
+  --color-footer-dark-bg: var(--color-midnight);
+  --color-footer-dark-heading: #ffffff;
+  --color-footer-dark-text: rgb(255 255 255 / 78%);
+  --color-footer-dark-link: var(--color-sky);
+  --color-footer-dark-link-hover: #ffffff;
 
   /* The "Punchy" look for Ian's footage (#300): more contrast and
      saturation, never a wash over the whole frame. */

@@ -281,6 +281,30 @@ export const TEST_EMAILS = {
   /** A plain User, refused at every Publish, Unpublish, Open and Close route (#191). */
   pathsRoutesPlainUser: "delivered+paths-routes-plain-user@resend.dev",
 
+  // --- Seam 1: GET /api/home, the signed-in home (#301) ---
+  /** Has one bare Product: no ideas, no Journeys, no description. */
+  homeBare: "delivered+home-bare@resend.dev",
+  /** Reads their own home while `homeStranger` has a busy one. */
+  homeOwner: "delivered+home-owner@resend.dev",
+  /** Another User whose Products and Journeys must never reach the owner's home. */
+  homeStranger: "delivered+home-stranger@resend.dev",
+  /** One Product with two ideas on two Paths; each idea counted once. */
+  homeIdeaCount: "delivered+home-idea-count@resend.dev",
+  /** Starts a Journey and reads its Milestones and first Task. */
+  homeFreshJourney: "delivered+home-fresh-journey@resend.dev",
+  /** Ticks the current Milestone's Tasks one by one. */
+  homeTicks: "delivered+home-ticks@resend.dev",
+  /** Advances onto a Milestone that has Worksheets but no Tasks. */
+  homeAdvance: "delivered+home-advance@resend.dev",
+  /** Two Products on the same Task; a tick on one leaves the other alone. */
+  homeTickScope: "delivered+home-tick-scope@resend.dev",
+  /** Has a completed and an abandoned Journey, neither on the home. */
+  homeEndedJourneys: "delivered+home-ended-journeys@resend.dev",
+  /** One Product on Dream Sequence and on their own Path. */
+  homeTwoPaths: "delivered+home-two-paths@resend.dev",
+  /** Grows to five Products with Journeys while the statement count holds. */
+  homeStatements: "delivered+home-statements@resend.dev",
+
   // --- Seam 1f: the gates every product route crosses (#154) ---
   /** Owns the Product every product-scoped route is driven against. */
   gatesOwner: "delivered+gates-owner@resend.dev",
@@ -398,9 +422,9 @@ export const TEST_EMAILS = {
   /** #102: editing/confirming one Idea row leaves the other rows' layout unchanged. */
   e2eIdeaRowsIndependent:
     "delivered+e2e-idea-rows-independent+e2e-test@resend.dev",
-  /** #102: confirming one Product row leaves the other rows' layout unchanged. */
-  e2eProductRowsIndependent:
-    "delivered+e2e-product-rows-independent+e2e-test@resend.dev",
+  /** #301: the home's band follows a picked row; an unmatched search offers to add the name. */
+  e2eHomeFocusAndSearch:
+    "delivered+e2e-home-focus-and-search+e2e-test@resend.dev",
   /** #167: add a Path, add, reorder, edit and delete its Milestones, then reload. */
   e2eTrailblazer: "delivered+e2e-trailblazer+e2e-test@resend.dev",
   /** #191: a plain User (not a Guide) sees no Publish, Open or Close controls in the Path editor. */

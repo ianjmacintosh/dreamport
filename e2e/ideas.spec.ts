@@ -2,10 +2,11 @@ import { test, expect, type Locator, type Page } from "@playwright/test";
 
 import { TEST_EMAILS } from "../test/emails";
 import { expectOtherRowsUnaffected, LAYOUT_WIDTHS } from "./list-rows";
+import { addProduct } from "./add-product";
 import { signIn } from "./sign-in";
 
-// Ideas v1 slice 1 (issue #99): sign in, add a Product, open it via the link
-// on `/app`, add an Idea, see it in that Product's own list without a full
+// Ideas v1 slice 1 (issue #99): sign in, add a Product on its own page
+// (#301), add an Idea, see it in that Product's own list without a full
 // page reload. Signs in through the API with `signIn` (see `./sign-in.ts`).
 
 test("sign in, add a Product, open it, add an Idea, and see it in the list", async ({
@@ -20,12 +21,7 @@ test("sign in, add a Product, open it, add an Idea, and see it in the list", asy
 
   await signIn(page, email);
 
-  await page.getByLabel("Product name").fill(productName);
-  await page.getByRole("button", { name: "Add Product" }).click();
-  await expect(page.getByText(productName)).toBeVisible();
-
-  await page.getByRole("link", { name: productName }).click();
-  await expect(page).toHaveURL(/\/app\/products\/.+/);
+  await addProduct(page, productName);
   await expect(page.getByRole("heading", { name: productName })).toBeVisible();
 
   await expect(page.getByText(ideaName)).not.toBeVisible();
@@ -48,7 +44,7 @@ test("sign in, add a Product, open it, add an Idea, and see it in the list", asy
     .click();
   await expect(page).toHaveURL(/\/app$/);
   await expect(
-    page.getByRole("list", { name: "Products" }).getByText(productName),
+    page.getByRole("table", { name: "All products" }).getByText(productName),
   ).toBeVisible();
 });
 
@@ -64,12 +60,7 @@ test("sign in, add a Product, add an Idea, delete it, and confirm it's gone", as
 
   await signIn(page, email);
 
-  await page.getByLabel("Product name").fill(productName);
-  await page.getByRole("button", { name: "Add Product" }).click();
-  await expect(page.getByText(productName)).toBeVisible();
-
-  await page.getByRole("link", { name: productName }).click();
-  await expect(page).toHaveURL(/\/app\/products\/.+/);
+  await addProduct(page, productName);
 
   await page.getByLabel("Idea name").fill(ideaName);
   await page.getByRole("button", { name: "Add Idea" }).click();
@@ -105,12 +96,7 @@ test("sign in, add a Product, add an Idea, click Delete to reveal a confirming D
 
   await signIn(page, email);
 
-  await page.getByLabel("Product name").fill(productName);
-  await page.getByRole("button", { name: "Add Product" }).click();
-  await expect(page.getByText(productName)).toBeVisible();
-
-  await page.getByRole("link", { name: productName }).click();
-  await expect(page).toHaveURL(/\/app\/products\/.+/);
+  await addProduct(page, productName);
 
   await page.getByLabel("Idea name").fill(ideaName);
   await page.getByRole("button", { name: "Add Idea" }).click();
@@ -154,10 +140,7 @@ test("sign in, add a Product, add an Idea, rename it, and see the new name", asy
 
   await signIn(page, email);
 
-  await page.getByLabel("Product name").fill(productName);
-  await page.getByRole("button", { name: "Add Product" }).click();
-  await page.getByRole("link", { name: productName }).click();
-  await expect(page).toHaveURL(/\/app\/products\/.+/);
+  await addProduct(page, productName);
 
   await page.getByLabel("Idea name").fill(ideaName);
   await page.getByRole("button", { name: "Add Idea" }).click();
@@ -190,10 +173,7 @@ test("sign in, add a Product, add an Idea, click Edit, then Cancel backs out wit
 
   await signIn(page, email);
 
-  await page.getByLabel("Product name").fill(productName);
-  await page.getByRole("button", { name: "Add Product" }).click();
-  await page.getByRole("link", { name: productName }).click();
-  await expect(page).toHaveURL(/\/app\/products\/.+/);
+  await addProduct(page, productName);
 
   await page.getByLabel("Idea name").fill(ideaName);
   await page.getByRole("button", { name: "Add Idea" }).click();
@@ -203,7 +183,9 @@ test("sign in, add a Product, add an Idea, click Edit, then Cancel backs out wit
   await ideaListItem.getByRole("button", { name: "Edit" }).click();
   // Editing offers Save / Cancel / Delete (#102)
   await expect(page.getByRole("button", { name: "Save" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Delete" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Delete", exact: true }),
+  ).toBeVisible();
   await page.getByLabel("Rename", { exact: true }).fill("Should not be saved");
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
 
@@ -228,10 +210,7 @@ test("editing or confirming one Idea row leaves every other row's layout unchang
 
   await signIn(page, email);
 
-  await page.getByLabel("Product name").fill(productName);
-  await page.getByRole("button", { name: "Add Product" }).click();
-  await page.getByRole("link", { name: productName }).click();
-  await expect(page).toHaveURL(/\/app\/products\/.+/);
+  await addProduct(page, productName);
   for (const name of ideaNames) {
     await page.getByLabel("Idea name").fill(name);
     await page.getByRole("button", { name: "Add Idea" }).click();
@@ -301,10 +280,7 @@ test("sign in, add a Product, add an Idea with a Tag, and see the Tag listed", a
 
   await signIn(page, email);
 
-  await page.getByLabel("Product name").fill(productName);
-  await page.getByRole("button", { name: "Add Product" }).click();
-  await page.getByRole("link", { name: productName }).click();
-  await expect(page).toHaveURL(/\/app\/products\/.+/);
+  await addProduct(page, productName);
 
   const addForm = page.locator("form", { has: page.getByLabel("Idea name") });
   await page.getByLabel("Idea name").fill(ideaName);
@@ -334,10 +310,7 @@ test("sign in, add a Product, add an Idea, change its Tags in edit mode, and see
 
   await signIn(page, email);
 
-  await page.getByLabel("Product name").fill(productName);
-  await page.getByRole("button", { name: "Add Product" }).click();
-  await page.getByRole("link", { name: productName }).click();
-  await expect(page).toHaveURL(/\/app\/products\/.+/);
+  await addProduct(page, productName);
 
   const addForm = page.locator("form", { has: page.getByLabel("Idea name") });
   await page.getByLabel("Idea name").fill(ideaName);
@@ -381,10 +354,7 @@ test("an Idea with every Tag shows +N on desktop and every pill on a phone", asy
   await page.setViewportSize({ width: 1280, height: 900 });
   await signIn(page, email);
 
-  await page.getByLabel("Product name").fill(productName);
-  await page.getByRole("button", { name: "Add Product" }).click();
-  await page.getByRole("link", { name: productName }).click();
-  await expect(page).toHaveURL(/\/app\/products\/.+/);
+  await addProduct(page, productName);
 
   const addForm = page.locator("form", { has: page.getByLabel("Idea name") });
   await page.getByLabel("Idea name").fill(ideaName);

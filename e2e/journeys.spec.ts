@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 
 import { TEST_EMAILS } from "../test/emails";
+import { addProduct } from "./add-product";
 import { signIn } from "./sign-in";
 
 // Journeys (#137, #170): sign in, open a Product, choose Dream Sequence in
@@ -13,16 +14,6 @@ import { signIn } from "./sign-in";
 // starting a Journey on a Path of the User's own (#170), and restarting a
 // finished Journey and deleting the old one (#172). Signs in through
 // the API with `signIn` (see `./sign-in.ts`).
-
-/** Add a Product from `/app` and open it. */
-async function openNewProduct(page: Page, productName: string) {
-  await page.getByLabel("Product name").fill(productName);
-  await page.getByRole("button", { name: "Add Product" }).click();
-  await page.getByRole("link", { name: productName }).click();
-  await expect(
-    page.getByRole("heading", { level: 1, name: productName }),
-  ).toBeVisible();
-}
 
 /** On a Trailhead, pick `productName` and press Start on Path. */
 async function startOnPath(page: Page, productName: string) {
@@ -47,7 +38,7 @@ test("sign in, open a Product, choose Dream Sequence in Pathfinder, start it fro
   const productName = `A phone-scale app ${Date.now()}`;
 
   await signIn(page, TEST_EMAILS.e2eStartJourney);
-  await openNewProduct(page, productName);
+  await addProduct(page, productName);
 
   // No Journeys yet: the Product home points at Pathfinder (#192).
   await page.getByRole("link", { name: "Choose a Path" }).click();
@@ -234,8 +225,7 @@ test("make a Path in Trailblazer with a Milestone and a Task, save a version, an
   await save.click();
   await expect(bar.getByRole("status")).toHaveText("Version 2 is saved.");
 
-  await page.getByRole("link", { name: "Products", exact: true }).click();
-  await openNewProduct(page, productName);
+  await addProduct(page, productName);
   await page.getByRole("link", { name: "Choose a Path" }).click();
   await page.getByRole("link", { name: pathName }).click();
   await expect(
@@ -293,7 +283,7 @@ test("finish a Journey, then Return: un-finished with Growth still current, and 
   const productName = `A finished app ${Date.now()}`;
 
   await signIn(page, TEST_EMAILS.e2eReturnFromFinished);
-  await openNewProduct(page, productName);
+  await addProduct(page, productName);
   await startDreamSequence(page, productName);
 
   const milestones = page.getByRole("list", { name: "Milestones" });
@@ -359,7 +349,7 @@ test("tick a Task and fill out the Product Summary from Milestone 1, land back o
   const productName = `A summarized app ${Date.now()}`;
 
   await signIn(page, TEST_EMAILS.e2eFillOnePager);
-  await openNewProduct(page, productName);
+  await addProduct(page, productName);
   await startDreamSequence(page, productName);
 
   // Milestone 1's Tasks (#140): the Event one shows an Event Tag instead of
@@ -431,7 +421,7 @@ test("finish a Journey with a Task ticked, Restart it into a blank Journey, see 
 }) => {
   await signIn(page, TEST_EMAILS.e2eRestartJourney);
   const productName = `A restarted app ${Date.now()}`;
-  await openNewProduct(page, productName);
+  await addProduct(page, productName);
   await startDreamSequence(page, productName);
   const finishedUrl = page.url();
 

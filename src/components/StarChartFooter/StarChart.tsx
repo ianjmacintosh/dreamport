@@ -226,80 +226,56 @@ const STARFIELD = Array.from({ length: 700 }, (_, i) => ({
   o: 0.18 + hash(i + 1301) * 0.5,
 }));
 
-function Constellation({ figure }: { figure: Figure }) {
+const SKY = "#8fdcff";
+const n = (v: number) => +v.toFixed(2);
+
+function chartSvg(): string {
+  const [cx, cy] = POLARIS;
+  const rings = [60, 130, 210, 300, 400, 510, 630, 760, 900, 1050, 1220]
+    .map((r) => `<circle cx="${cx}" cy="${cy}" r="${r}" stroke-opacity="0.1"/>`)
+    .join("");
+  const spokes = Array.from({ length: 24 }, (_, i) => (i * Math.PI) / 12)
+    .map(
+      (a) =>
+        `<line x1="${n(cx + Math.cos(a) * 25)}" y1="${n(cy + Math.sin(a) * 25)}" x2="${n(cx + Math.cos(a) * 1500)}" y2="${n(cy + Math.sin(a) * 1500)}" stroke-opacity="0.06"/>`,
+    )
+    .join("");
+  const field = STARFIELD.map(
+    (s) =>
+      `<circle cx="${n(s.x)}" cy="${n(s.y)}" r="${n(s.r)}" opacity="${n(s.o)}"/>`,
+  ).join("");
+  const lines = FIGURES.flatMap((f) =>
+    f.lines.map(
+      ([a, b]) =>
+        `<line x1="${f.stars[a][0]}" y1="${f.stars[a][1]}" x2="${f.stars[b][0]}" y2="${f.stars[b][1]}"/>`,
+    ),
+  ).join("");
+  const stars = FIGURES.flatMap((f) => f.stars);
+  const glows = stars
+    .map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3"/>`)
+    .join("");
+  const points = stars
+    .map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.2"/>`)
+    .join("");
   return (
-    <g>
-      {figure.lines.map(([a, b]) => (
-        <line
-          key={`${a}-${b}`}
-          className="star-chart-line"
-          x1={figure.stars[a][0]}
-          y1={figure.stars[a][1]}
-          x2={figure.stars[b][0]}
-          y2={figure.stars[b][1]}
-          strokeOpacity="0.32"
-          strokeWidth="0.8"
-        />
-      ))}
-      {figure.stars.map(([x, y], i) => (
-        <g key={i}>
-          <circle
-            className="star-chart-glow"
-            cx={x}
-            cy={y}
-            r="3"
-            opacity="0.14"
-          />
-          <circle className="star-chart-star" cx={x} cy={y} r="1.2" />
-        </g>
-      ))}
-    </g>
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 700">` +
+    `<g fill="none" stroke="${SKY}">${rings}${spokes}` +
+    `<path d="M0 520 Q800 330 1600 480" stroke-opacity="0.22" stroke-dasharray="4 6"/></g>` +
+    `<g fill="#fff">${field}</g>` +
+    `<g stroke="${SKY}" stroke-opacity="0.32" stroke-width="0.8">${lines}</g>` +
+    `<g fill="${SKY}" fill-opacity="0.14">${glows}</g>` +
+    `<g fill="#fff">${points}<circle cx="${cx}" cy="${cy}" r="2"/></g>` +
+    `</svg>`
   );
 }
 
+/**
+ * Built once, shown as an image: about 900 shapes as live SVG elements made
+ * every signed-in page slow to render and repaint (#301), while an image is
+ * drawn once and reused.
+ */
+const CHART_URL = `data:image/svg+xml,${encodeURIComponent(chartSvg())}`;
+
 export function StarChart() {
-  const [cx, cy] = POLARIS;
-  return (
-    <svg
-      className="star-chart"
-      viewBox="0 0 1600 700"
-      preserveAspectRatio="xMidYMin slice"
-      aria-hidden="true"
-    >
-      <g className="star-chart-grid" fill="none">
-        {[60, 130, 210, 300, 400, 510, 630, 760, 900, 1050, 1220].map((r) => (
-          <circle key={r} cx={cx} cy={cy} r={r} strokeOpacity="0.1" />
-        ))}
-        {Array.from({ length: 24 }, (_, i) => (i * Math.PI) / 12).map((a) => (
-          <line
-            key={a}
-            x1={cx + Math.cos(a) * 25}
-            y1={cy + Math.sin(a) * 25}
-            x2={cx + Math.cos(a) * 1500}
-            y2={cy + Math.sin(a) * 1500}
-            strokeOpacity="0.06"
-          />
-        ))}
-        <path
-          d="M0 520 Q800 330 1600 480"
-          strokeOpacity="0.22"
-          strokeDasharray="4 6"
-        />
-      </g>
-      {STARFIELD.map((star, i) => (
-        <circle
-          key={i}
-          className="star-chart-star"
-          cx={star.x}
-          cy={star.y}
-          r={star.r}
-          opacity={star.o}
-        />
-      ))}
-      {FIGURES.map((figure, i) => (
-        <Constellation key={i} figure={figure} />
-      ))}
-      <circle className="star-chart-star" cx={cx} cy={cy} r="2" />
-    </svg>
-  );
+  return <img className="star-chart" src={CHART_URL} alt="" />;
 }

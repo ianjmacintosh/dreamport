@@ -295,23 +295,11 @@ function Section({
   );
 }
 
-const SOLARIZED_PALETTE = [
-  { label: "Base03", role: "--sol-base03" },
-  { label: "Base02", role: "--sol-base02" },
-  { label: "Base01", role: "--sol-base01" },
-  { label: "Base00", role: "--sol-base00" },
-  { label: "Base0", role: "--sol-base0" },
-  { label: "Base1", role: "--sol-base1" },
-  { label: "Base2", role: "--sol-base2" },
-  { label: "Base3", role: "--sol-base3" },
-  { label: "Yellow", role: "--sol-yellow" },
-  { label: "Orange", role: "--sol-orange" },
-  { label: "Red", role: "--sol-red" },
-  { label: "Magenta", role: "--sol-magenta" },
-  { label: "Violet", role: "--sol-violet" },
-  { label: "Blue", role: "--sol-blue" },
-  { label: "Cyan", role: "--sol-cyan" },
-  { label: "Green", role: "--sol-green" },
+const PALETTE = [
+  { label: "Midnight", role: "--color-midnight" },
+  { label: "Sky", role: "--color-sky" },
+  { label: "Crimson", role: "--color-crimson" },
+  { label: "Ink", role: "--color-ink" },
 ];
 
 const SEMANTIC_COLORS = [
@@ -323,6 +311,8 @@ const SEMANTIC_COLORS = [
   { label: "Text on surface", role: "--color-text-on-surface" },
   { label: "Heading text", role: "--color-heading" },
   { label: "Accent / link", role: "--color-accent" },
+  { label: "Tag", role: "--color-tag" },
+  { label: "Worksheet paper", role: "--color-sheet" },
   { label: "Selection background", role: "--color-selection-bg" },
   { label: "Selection text", role: "--color-selection-text" },
 ];
@@ -380,9 +370,9 @@ function StyleGuide() {
       <header className="sg-header">
         <h1>Style Guide</h1>
         <p className="sg-header-sub">
-          Headings: Funnel Display (h4: Nunito). Body: Nunito. Colors: Solarized
-          Light. See the README&apos;s Quick Start steps for what&apos;s still
-          open. See the{" "}
+          Headings: Funnel Display (h4: Nunito). Body: Nunito. Colors: Crimson
+          &amp; Sky, in the White palette. See the README&apos;s Quick Start
+          steps for what&apos;s still open. See the{" "}
           <Link href="/internal/pattern-library">pattern library</Link> for
           full-page mockups built from these primitives.
         </p>
@@ -421,22 +411,18 @@ function StyleGuide() {
         <a href="#spacing">Spacing</a>
       </nav>
 
-      <Section id="palette" label="Palette — Solarized Light">
+      <Section id="palette" label="Palette — Crimson & Sky">
         <p className="sg-note">
-          The raw swatches, from{" "}
-          <a
-            href="https://ethanschoonover.com/solarized/"
-            target="_blank"
-            rel="noreferrer"
-          >
-            Ethan Schoonover&apos;s Solarized
-          </a>{" "}
-          — the official spec these values and names come from. Nothing here
-          should be used directly in a component — it&apos;s the source material
-          for the semantic colors below.
+          The raw swatches, picked for the landing page in #300 and for the
+          whole app in #301. Nothing here should be used directly in a component
+          — it&apos;s the source material for the semantic colors below.
+          Midnight is the app&apos;s ink and its bar; sky is the accent on
+          Midnight. Crimson is a display accent for the landing page&apos;s
+          Dream Sequence numerals only, and ink outlines the landing page&apos;s
+          mockups; neither is used in the app.
         </p>
         <div className="sg-palette">
-          {SOLARIZED_PALETTE.map(({ label, role }) => (
+          {PALETTE.map(({ label, role }) => (
             <div key={label} className="sg-swatch">
               <div
                 className="sg-swatch-block"
@@ -455,8 +441,8 @@ function StyleGuide() {
 
       <Section id="colors" label="Colors — by purpose">
         <p className="sg-note">
-          What each palette swatch is actually used for. Components should only
-          ever reference these, never a raw <code>--sol-*</code> value.
+          What each color is actually used for. Components should only ever
+          reference these, never a raw palette swatch.
         </p>
         <div className="sg-palette">
           {SEMANTIC_COLORS.map(({ label, role }) => (
@@ -475,10 +461,9 @@ function StyleGuide() {
           ))}
         </div>
         <p className="sg-note">
-          <code>--color-selection-text</code> is true white (
-          <code>#ffffff</code>), not a Solarized swatch — no in-palette color
-          clears WCAG AA (4.5:1) against magenta from either direction; pure
-          white hits 4.55:1. Try selecting this text to see it.
+          The page is white, so anything that has to sit apart from it (cards,
+          list rows, the breadcrumb band) sits on the surface&apos;s pale grey.
+          Selected text is Midnight on sky. Try selecting this text to see it.
         </p>
       </Section>
 
@@ -578,7 +563,10 @@ function StyleGuide() {
       <Section id="links" label="Links">
         <p className="sg-note">
           An internal <Link href="#top">link</Link>, and an{" "}
-          <Link href="https://ethanschoonover.com/solarized/" external>
+          <Link
+            href="https://www.w3.org/WAI/standards-guidelines/wcag/"
+            external
+          >
             external link
           </Link>{" "}
           that opens in a new tab.
@@ -623,7 +611,7 @@ function StyleGuide() {
           underline, no hover color change; steps down a size below 640px. Shown
           at the left of every page with <code>Header</code> (links to{" "}
           <code>/</code>) or <code>AppNav</code> (links to <code>/app</code>),
-          where the bar&apos;s gradient turns it cream (see the{" "}
+          where the Midnight bar turns it white (see the{" "}
           <code>--color-bar-*</code> tokens). Its box is trimmed to x-height →
           baseline, so a bar centring it lines up its lowercase letters with the
           bar&apos;s other items. No image asset for now.
@@ -658,16 +646,15 @@ function StyleGuide() {
           <code>variant</code> of <code>primary</code>, <code>secondary</code>{" "}
           or <code>bar</code> — never style a raw <code>&lt;button&gt;</code>{" "}
           directly. Hover shows the same outline as keyboard focus, not a color
-          swap. A <code>disabled</code> button uses the body-text color as its
-          own background regardless of variant — muted and clearly inert,
-          distinct from every variant's normal look. <code>bar</code> is only
-          for a button sitting on the header bar (e.g. <code>Header</code>
-          &apos;s Log In) — cream fill, dark text. <code>nav</code> is also
-          bar-only: a nav link or menu trigger (e.g. <code>AppNav</code>&apos;s
-          sections and account menu) — cream text on a dark wash, regular
-          weight, and bold on a stronger wash when it&apos;s the current page.
-          Both are shown above on the bar itself, and in place under Header bars
-          below.
+          swap. A <code>disabled</code> button is grey on grey regardless of
+          variant (the surface, with muted text) — clearly inert, distinct from
+          every variant's normal look. <code>bar</code> is only for a button
+          sitting on the header bar (e.g. <code>Header</code>&apos;s Log In) —
+          sky fill, Midnight text. <code>nav</code> is also bar-only: a nav link
+          or menu trigger (e.g. <code>AppNav</code>&apos;s sections and account
+          menu) — white text on a faint wash, regular weight, and bold on a sky
+          wash when it&apos;s the current page. Both are shown above on the bar
+          itself, and in place under Header bars below.
         </p>
       </Section>
 
@@ -999,7 +986,7 @@ function StyleGuide() {
         />
         <p className="sg-note">
           The real <code>Header</code> (signed out) and <code>AppNav</code>{" "}
-          (signed in, on <code>/app</code>) on the bar gradient. Everything
+          (signed in, on <code>/app</code>) on the Midnight bar. Everything
           clickable on a bar is a <code>.button</code>, so it&apos;s the same
           size and has the same hover outline as any other button:{" "}
           <code>button--bar</code> for Log In, <code>button--nav</code> for a
@@ -1039,10 +1026,9 @@ function StyleGuide() {
           <strong>Marketing</strong> (bottom): dark, from the{" "}
           <code>--color-footer-dark-*</code> tokens. Headings are{" "}
           <code>&lt;h2&gt;</code> sized as <code>.text-h3</code>; body and
-          copyright gray; links cyan, going near-white on hover (4.75:1 and
-          12.25:1 on the dark background). The description takes the left half,
-          a sixth is left empty, and the stacked &ldquo;Learn More&rdquo; links
-          take the right third.
+          copyright white at 78%; links sky, going white on hover. The
+          description takes the left half, a sixth is left empty, and the
+          stacked &ldquo;Learn More&rdquo; links take the right third.
         </p>
         <p className="sg-note">
           Narrow the window below 640px to see both stack into one column; the
@@ -1098,12 +1084,11 @@ function StyleGuide() {
         />
         <p className="sg-note">
           A Worksheet drawn as a sheet of paper: <code>.sheet</code> is white (
-          <code>--color-sheet</code>) on the cream page, square, with no border
-          or shadow. Its answers are <code>&lt;TextArea lined&gt;</code>s —
-          ruled lines with the prompt between the question and the lines, three
-          lines tall and growing as you type. A credit for adapted work goes
-          last, in <code>.sheet-credit</code> (see{" "}
-          <code>docs/design-decisions.md</code>
+          <code>--color-sheet</code>), set apart from the white page by a soft
+          edge. Its answers are <code>&lt;TextArea lined&gt;</code>s — ruled
+          lines with the prompt between the question and the lines, three lines
+          tall and growing as you type. A credit for adapted work goes last, in{" "}
+          <code>.sheet-credit</code> (see <code>docs/design-decisions.md</code>
           ).
         </p>
       </Section>

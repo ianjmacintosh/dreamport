@@ -5,6 +5,7 @@ import { MCP_PATH } from "./agents";
 import { getMockSender } from "./email/sender";
 import type { WorkerEnv } from "./env";
 import { isGuide } from "./guides";
+import { loadHome } from "./home";
 import {
   peekDailySendCap,
   peekOtpSendBudget,
@@ -388,6 +389,15 @@ export function createApp(deps: AppDeps = {}) {
 
     const products = await listProducts(c.env.DB, session.user.id);
     return c.json({ products });
+  });
+
+  app.get("/api/home", async (c) => {
+    const session = await currentSession(c);
+    if (!session) {
+      return c.json({ error: "Not signed in" }, 401);
+    }
+
+    return c.json(await loadHome(c.env.DB, session.user.id));
   });
 
   app.post("/api/products", async (c) => {

@@ -9,7 +9,7 @@
   background: var(--color-midnight) url("/landing/reel_still.jpg") center /
     cover;
   color: #ffffff;
-  /* The Solarized blue ring disappears against the footage. */
+  /* A Midnight ring disappears against the footage. */
   --color-focus-ring: var(--color-sky);
 }
 

@@ -125,9 +125,7 @@ a:not(.button):hover {
 /* Quiet link: the text's own near-black instead of --color-link, with the
    underline alone marking it as a link; hover drops the underline rather
    than swapping color. For links that shouldn't draw the eye (e.g. the
-   in-app footer's Privacy Policy/Terms of Service) — and it clears AA
-   where Solarized blue can't: 12.05:1 on --color-page-bg, 10.61:1 on
-   --color-surface (blue: 3.41:1 / 3.00:1). Decided in #121. */
+   in-app footer's Privacy Policy/Terms of Service). Decided in #121. */
 a.link-quiet {
   color: var(--color-text-on-surface);
 }
@@ -274,9 +272,9 @@ a.button {
 }
 
 /* For a nav link or menu trigger on the header bar (`AppNav`'s sections,
-   account and ☰ triggers, #125): cream text on --color-bar-trigger-tint,
-   the dark wash that lifts normal-size cream text to AA against the
-   gradient (see the --color-bar-* tokens). Regular weight rather than
+   account and ☰ triggers, #125): white text on --color-bar-trigger-tint,
+   a faint wash that marks each one as a control on the Midnight bar (see
+   the --color-bar-* tokens). Regular weight rather than
    `.button`'s 600, so the current section (`aria-current="page"`, on a
    stronger wash) can stand out by going bold. */
 .button--nav {
@@ -291,15 +289,13 @@ a.button {
 }
 
 /* A disabled button (e.g. the send-code button before Turnstile resolves,
-   #28) uses the body-text color as its own background — muted and clearly
-   inert next to any variant's normal treatment, and distinct from all of
-   them without inventing a new color. `--color-accent-text`
-   (cream) keeps the label readable against that darker background, the
-   same pairing `.button--primary` already uses the other way round. */
+   #28) is grey on grey: the surface with muted text, clearly inert next to
+   a Midnight main button and distinct from every variant (#301; it used
+   the body-text color as its fill, which is now the main button's). */
 .button:disabled {
-  background-color: var(--color-text-primary);
+  background-color: var(--color-surface);
   border-color: transparent;
-  color: var(--color-accent-text);
+  color: var(--color-text-muted);
   cursor: not-allowed;
 }
 
@@ -603,7 +599,7 @@ a.button {
 
 .list--cards > .list-row {
   padding: var(--space-2) var(--space-4);
-  background-color: var(--color-sheet);
+  background-color: var(--color-surface);
 }
 
 /* A row with a drag handle in a column of its own at its start:
@@ -723,9 +719,7 @@ a.button {
 
 .input-helper {
   font-size: var(--text-sm);
-  /* The label's own color, not --color-text-muted: base1 fails AA on cream
-     (~2.48:1) and on white (~2.7:1), and no lighter Solarized grey clears
-     4.5:1 on white (base00 ~4.45:1) (#139). */
+  /* The label's own color, not --color-text-muted (#139). */
   color: var(--color-text-primary);
   margin-top: var(--space-1);
 }
@@ -816,7 +810,7 @@ a.button {
    marks the active box, so the selection highlight only reads as a glitch —
    most visibly on the last box once the code is complete. Both properties
    override the global `::selection` rule: clearing only the background
-   left its cream selection text invisible on the cream box. */
+   left its selection text unreadable on the box. */
 .otp-field-input::selection {
   background-color: transparent;
   color: var(--color-text-primary);
@@ -903,6 +897,8 @@ a.button {
    both below. Colors: see --color-footer-dark-* in
    tokens.css. */
 .footer--marketing {
+  /* A Midnight ring would disappear on the Midnight footer. */
+  --color-focus-ring: var(--color-sky);
   background-color: var(--color-footer-dark-bg);
   color: var(--color-footer-dark-text);
 }
@@ -1067,11 +1063,11 @@ a.button {
 }
 
 /* ── Components: header bar color (Header + AppNav) ──────── */
-/* One color treatment for both bars (#118) — see the --color-bar-*
-   tokens for the gradient and its accepted contrast trade-off. Everything
-   inside that would otherwise paint in a page-background color (heading
-   violet, link blue and focus ring) switches to the bar's own cream;
-   plain text (the account Dropdown's trigger) just inherits it. Buttons
+/* One color treatment for both bars (#118; Midnight since #301) — see the
+   --color-bar-* tokens. Everything inside that would otherwise paint in a
+   page color (headings and links) switches to the bar's white, and a focus
+   ring to sky; plain text (the account Dropdown's trigger) just inherits
+   it. Buttons
    opt in to the bar's look with `.button--bar`. The Dropdown's panel is
    portaled out of the bar, so it keeps its own page-background styling. */
 
@@ -1091,9 +1087,12 @@ a.button {
   color: var(--color-bar-text);
 }
 
-:is(.header, .app-nav) :focus-visible,
 :is(.header, .app-nav) .button:not(:disabled):hover {
   outline-color: var(--color-bar-text);
+}
+
+:is(.header, .app-nav) :focus-visible {
+  outline-color: var(--color-sky);
 }
 
 /* ── Components: dropdown ──────────────────────────────────── */
@@ -1218,9 +1217,8 @@ a.button {
 
 /* ── Components: dialog ────────────────────────────────────── */
 /* `Dialog` (#167): a form over the page. Base UI's Dialog renders these
-   elements unstyled (ADR-0014). The panel is the page's own cream
-   (`--color-page-bg`; white is kept for a Worksheet's paper) with square
-   corners, over the page dimmed with `--color-overlay`. The viewport is
+   elements unstyled (ADR-0014). The panel is the page's own color
+   (`--color-page-bg`) with square corners, over the page dimmed with `--color-overlay`. The viewport is
    what scrolls when the panel is taller than the screen (a Milestone's
    form on a phone held landscape); the panel's auto margins centre it
    when it fits and give way to the viewport's padding when it doesn't, so
@@ -1278,15 +1276,16 @@ a.button {
 
 /* ── Components: tags ──────────────────────────────────────── */
 /* A Tag pill (#113): condensed and filled, one neutral look for every Tag —
-   per-Tag colors would be their own design decision. --color-text-on-surface
-   on --color-surface, the pairing that passes AA there. A pill too wide for
+   per-Tag colors would be their own design decision. Midnight on
+   --color-tag, a step deeper than the surface so a pill still shows on a
+   card. A pill too wide for
    its box on its own gets cut off with "…" (the full name is its `title`,
    and in `TagList`'s popover / `TagPicker`'s panel). */
 .tag {
   min-width: 0;
   padding: 0 var(--space-2);
   border-radius: 4px;
-  background-color: var(--color-surface);
+  background-color: var(--color-tag);
   color: var(--color-text-on-surface);
   font-size: var(--text-sm);
   font-weight: 600;
@@ -1476,7 +1475,7 @@ button.tag-more[data-popup-open] {
   --breadcrumbs-min-label: 44px;
   display: grid;
   grid-template-columns: 1fr var(--page-width) 1fr;
-  background-color: var(--color-sheet);
+  background-color: var(--color-surface);
 }
 
 .breadcrumbs-content {
@@ -1616,7 +1615,7 @@ button.tag-more[data-popup-open] {
 /* ── Components: radio ────────────────────────────────────── */
 /* `Radio` (#214): a real radio, restyled to `.checkbox`'s size and border,
    round. Picked, its border turns the accent and an inset ring of the
-   page's cream leaves an accent dot in the middle. Inline, like
+   page's color leaves an accent dot in the middle. Inline, like
    `.checkbox`, so it sits in the line of its label's text. */
 .radio {
   display: inline-grid;
@@ -1705,7 +1704,7 @@ label > :is(.checkbox, .radio) {
   column-gap: var(--space-3);
   align-items: center;
   padding: var(--space-4);
-  background-color: var(--color-sheet);
+  background-color: var(--color-surface);
   color: var(--color-text-primary);
   cursor: pointer;
 }
@@ -1836,14 +1835,18 @@ a.action-card:is(:hover, :focus-visible) .action-card-title {
 
 /* ── Components: sheet ─────────────────────────────────────── */
 /* A Worksheet drawn as a sheet of paper (#139, picked from a prototype on
-   branch `prototype/worksheet-design`): white (`--color-sheet`) on the
-   cream page, square corners, no border and no shadow. Full content
+   branch `prototype/worksheet-design`): white paper (`--color-sheet`)
+   set apart from the white page by a soft edge (#301). Full content
    width. Its title is an h2, then the numbered questions, the Save button,
    and any credit right-aligned in italics in the bottom corner. */
 .sheet {
   display: grid;
   gap: var(--space-6);
   background-color: var(--color-sheet);
+  border-radius: 4px;
+  box-shadow:
+    0 0 0 1px #e1e4ea,
+    0 6px 24px rgb(7 11 24 / 8%);
   padding: var(--space-8) var(--space-8) var(--space-6);
 }
 

@@ -11,7 +11,7 @@ import { useEffect, useEffectEvent } from "react";
 
 import AppNav from "../components/AppNav";
 import Breadcrumbs from "../components/Breadcrumbs";
-import Footer from "../components/Footer";
+import StarChartFooter from "../components/StarChartFooter";
 import { useSignOut } from "../utils/use-sign-out";
 
 type Me = {
@@ -30,11 +30,11 @@ let me: Me | null = null;
 
 /**
  * The shell every signed-in page (`/app`, `/app/settings`, …) renders
- * inside of: `AppNav` up top, `Footer` at the bottom, same as `_withFooter`
+ * inside of: `AppNav` up top, a footer at the bottom, same as `_withFooter`
  * does for the signed-out marketing pages — but with `AppNav` instead of
  * `Header`, since a signed-in page shows who you are and a way out, not a
- * "Log In" button (#90 Q2/design-decisions.md), and the quieter `"app"`
- * `Footer` instead of the marketing one (#121).
+ * "Log In" button (#90 Q2/design-decisions.md), and the small
+ * `StarChartFooter` (#301).
  *
  * The `/api/me` guard that used to live separately in `/app` and
  * `/app/settings` moves up here — both pages needed it, and `AppNav` needs
@@ -46,29 +46,24 @@ let me: Me | null = null;
  *
  * The signed-out pages (`/`, `/about`, `/privacy`, `/terms`, `/login`)
  * render under `_withFooter` instead, which shows this same `AppNav` and
- * in-app `Footer` when it finds a session, without the redirect (#121).
+ * small `StarChartFooter` when it finds a session, without the redirect (#121).
  */
 export const Route = createFileRoute("/_appShell")({
   // The placeholder belongs inside the layout, not in place of it.
   pendingComponent: () => null,
   beforeLoad: async ({ location, cause }) => {
-    // `/app`'s own beforeLoad also needs its Products list. TanStack
-    // Router's beforeLoad chain runs parent-then-child in sequence, not in
-    // parallel — awaiting this layout's own `/api/me` call before `/app`'s
-    // beforeLoad even started would serialize the two requests, undoing the
-    // deliberate `Promise.all` optimization the single-route version of
-    // this code used to have. Kicking the products fetch off here instead,
-    // ahead of the `/api/me` await below, keeps them concurrent; `/app`
-    // then just awaits the pending promise handed down through context
-    // rather than starting a fresh request. Gated to `/app` specifically —
-    // `/app/settings` has no use for it and shouldn't pay for the fetch.
-    const productsPromise =
+    // `/app`'s own beforeLoad needs the home (`/api/home`, #301). TanStack
+    // Router runs beforeLoad parent-then-child, so starting that fetch here,
+    // ahead of the `/api/me` await below, keeps the two requests concurrent;
+    // `/app` awaits the promise handed down through context. Gated to `/app`:
+    // no other page pays for it.
+    const homePromise =
       location.pathname === "/app"
-        ? fetch("/api/products").catch(() => null)
+        ? fetch("/api/home").catch(() => null)
         : null;
 
     if (cause === "stay" && me) {
-      return { ...me, productsPromise };
+      return { ...me, homePromise };
     }
 
     const res = await fetch("/api/me").catch(() => null);
@@ -81,7 +76,7 @@ export const Route = createFileRoute("/_appShell")({
       });
     }
     me = (await res.json()) as Me;
-    return { ...me, productsPromise };
+    return { ...me, homePromise };
   },
   component: AppShellLayout,
 });
@@ -148,7 +143,7 @@ function AppShellLayout() {
       <main aria-busy={loading || undefined}>
         <Outlet />
       </main>
-      <Footer />
+      <StarChartFooter size="small" />
     </>
   );
 }

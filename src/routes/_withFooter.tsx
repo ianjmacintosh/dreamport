@@ -3,6 +3,7 @@ import { createFileRoute, Outlet, useLocation } from "@tanstack/react-router";
 import AppNav from "../components/AppNav";
 import Header from "../components/Header";
 import Footer from "../components/Footer";
+import StarChartFooter from "../components/StarChartFooter";
 import { useSignOut } from "../utils/use-sign-out";
 
 /**
@@ -10,7 +11,7 @@ import { useSignOut } from "../utils/use-sign-out";
  * `/copyright`, `/login`). The landing page, `/`, has its own (#300).
  * Anyone can visit them, signed in or not, so the chrome follows
  * the session (#121): signed out gets `Header` and the marketing `Footer`;
- * signed in gets the same `AppNav` and in-app `Footer` as `_appShell`, so
+ * signed in gets the same `AppNav` and small `StarChartFooter` as `_appShell`, so
  * following Privacy Policy from inside the app doesn't look like you were
  * signed out.
  *
@@ -53,7 +54,7 @@ function WithFooterLayout() {
         <main>
           <Outlet />
         </main>
-        <Footer />
+        <StarChartFooter size="small" />
       </>
     );
   }

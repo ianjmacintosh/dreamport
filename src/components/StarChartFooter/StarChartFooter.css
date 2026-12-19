@@ -10,7 +10,7 @@
   grid-template-columns: 1fr min(92vw, 64rem) 1fr;
   background: var(--color-midnight);
   color: #ffffff;
-  /* The Solarized blue ring disappears against midnight. */
+  /* A Midnight ring disappears against midnight. */
   --color-focus-ring: var(--color-sky);
 }
 
@@ -26,19 +26,9 @@
   width: 100%;
   height: 100%;
   max-width: none;
+  object-fit: cover;
+  object-position: top;
   pointer-events: none;
-}
-
-.star-chart :is(.star-chart-line, .star-chart-grid) {
-  stroke: var(--color-sky);
-}
-
-.star-chart-glow {
-  fill: var(--color-sky);
-}
-
-.star-chart-star {
-  fill: #ffffff;
 }
 
 .star-chart-footer-content {
@@ -128,5 +118,55 @@
       "tagline"
       "links"
       "copyright";
+  }
+}
+
+/* The signed-in footer (#301): one band, the tagline at a smaller size,
+   the legal links in a row at the right and the copyright under it, in
+   the app's own column. */
+.star-chart-footer--small {
+  grid-template-columns: 1fr var(--page-width) 1fr;
+}
+
+.star-chart-footer--small .star-chart {
+  opacity: 0.55;
+}
+
+.star-chart-footer--small .star-chart-footer-content {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "tagline links"
+    "copyright copyright";
+  align-items: end;
+  gap: var(--space-4) var(--space-8);
+  padding: var(--space-10) var(--space-6);
+}
+
+.star-chart-footer--small .star-chart-footer-tagline {
+  font-size: clamp(1.5rem, 3vw, 2.25rem);
+}
+
+.star-chart-footer--small .star-chart-footer-links {
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  font-weight: 700;
+  font-size: var(--text-base);
+}
+
+.star-chart-footer--small .star-chart-footer-copyright {
+  color: rgb(255 255 255 / 75%);
+}
+
+@media (max-width: 640px) {
+  .star-chart-footer--small .star-chart-footer-content {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "tagline"
+      "links"
+      "copyright";
+  }
+
+  .star-chart-footer--small .star-chart-footer-links {
+    grid-auto-flow: row;
   }
 }

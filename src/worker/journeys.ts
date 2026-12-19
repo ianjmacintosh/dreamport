@@ -46,7 +46,7 @@ export interface Journey {
 }
 
 /** A Journey neither completed nor abandoned, as a condition on `journeys`. */
-const IN_PROGRESS = `"journeys"."finishedAt" IS NULL AND "journeys"."abandonedAt" IS NULL`;
+export const IN_PROGRESS = `"journeys"."finishedAt" IS NULL AND "journeys"."abandonedAt" IS NULL`;
 
 declare const started: unique symbol;
 
