@@ -304,6 +304,7 @@ function Home() {
                               <li key={m.id} data-state={state}>
                                 <Link
                                   href={href}
+                                  hash={`milestone-${m.id}`}
                                   data-label={m.name}
                                   aria-label={`${m.name} (${state})`}
                                 />
@@ -314,7 +315,11 @@ function Home() {
                         <p className="home-progress-caption">
                           Milestone {journey.current + 1} of{" "}
                           {journey.milestones.length}:{" "}
-                          <Link href={href} className="home-progress-milestone">
+                          <Link
+                            href={href}
+                            hash={`milestone-${milestone.id}`}
+                            className="home-progress-milestone"
+                          >
                             {milestone.name}
                           </Link>
                         </p>
@@ -322,7 +327,11 @@ function Home() {
                       <div className="home-next-step">
                         <span className="home-next-step-label">Next Task</span>
                         {journey.nextTask ? (
-                          <Link href={href} className="home-next-step-link">
+                          <Link
+                            href={href}
+                            hash={`task-${journey.nextTask.id}`}
+                            className="home-next-step-link"
+                          >
                             {/* An `EVENT: ` Task shows without its prefix,
                                 as on the Journey page (#136). */}
                             {journey.nextTask.title.replace(/^EVENT: /, "")}

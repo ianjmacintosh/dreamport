@@ -4,6 +4,8 @@ import { createLink } from "@tanstack/react-router";
 interface LinkProps extends AnchorHTMLAttributes<HTMLAnchorElement> {
   href: string;
   external?: boolean;
+  /** A fragment on the target page, without the `#`. Internal links only. */
+  hash?: string;
   /** Whether this link is the page the User is on (`aria-current="page"`).
    * Left out, the router decides: it marks the link current on `href` and
    * on every page under it. `true`/`false` override that — e.g. a nav

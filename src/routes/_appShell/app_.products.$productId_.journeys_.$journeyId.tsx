@@ -363,7 +363,7 @@ function ProductJourney() {
           const { title, isEvent } = taskDisplay(task.title);
           const checked = savingTaskId === task.id ? !task.done : task.done;
           return (
-            <li key={task.id}>
+            <li key={task.id} id={`task-${task.id}`}>
               <ActionCard
                 leading={
                   <Checkbox
@@ -459,6 +459,7 @@ function ProductJourney() {
               return (
                 <li
                   key={milestone.id}
+                  id={`milestone-${milestone.id}`}
                   className="journey-route-stop"
                   data-status={stop}
                   aria-current={stop === "current" ? "step" : undefined}
