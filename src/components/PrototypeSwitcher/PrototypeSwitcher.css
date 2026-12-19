@@ -1,0 +1,79 @@
+/* PROTOTYPE — THROWAWAY floating bottom-centre bar.
+   Visually distinct from the page being evaluated: high-contrast dark pill
+   with a subtle elevation shadow and keyboard hints. */
+.prototype-switcher {
+  position: fixed;
+  left: 50%;
+  bottom: 1.25rem;
+  transform: translateX(-50%);
+  z-index: 9999;
+  display: inline-grid;
+  grid-auto-flow: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.5rem;
+  border-radius: 999px;
+  background: #070b18;
+  color: #ffffff;
+  border: 1px solid rgb(143 220 255 / 35%);
+  box-shadow:
+    0 12px 32px rgb(7 11 24 / 38%),
+    0 2px 6px rgb(7 11 24 / 24%);
+  font-family: var(--font-body);
+  font-size: 0.875rem;
+  line-height: 1;
+}
+
+.prototype-switcher-arrow {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 10%);
+  color: #8fdcff;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.prototype-switcher-arrow:hover {
+  background: #8fdcff;
+  color: #070b18;
+}
+
+.prototype-switcher-arrow:focus-visible {
+  outline: 2px solid #8fdcff;
+  outline-offset: 2px;
+}
+
+.prototype-switcher-label {
+  display: inline-grid;
+  grid-auto-flow: column;
+  align-items: baseline;
+  gap: 0.4rem;
+  padding: 0 0.5rem;
+  white-space: nowrap;
+}
+
+.prototype-switcher-key {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  color: #8fdcff;
+}
+
+.prototype-switcher-sep {
+  color: rgb(255 255 255 / 45%);
+}
+
+.prototype-switcher-name {
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.prototype-switcher-count {
+  margin-left: 0.25rem;
+  font-size: 0.75rem;
+  color: rgb(255 255 255 / 60%);
+}
