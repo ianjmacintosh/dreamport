@@ -183,7 +183,9 @@ test("sign in, add a Product, add an Idea, click Edit, then Cancel backs out wit
   await ideaListItem.getByRole("button", { name: "Edit" }).click();
   // Editing offers Save / Cancel / Delete (#102)
   await expect(page.getByRole("button", { name: "Save" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Delete" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Delete", exact: true }),
+  ).toBeVisible();
   await page.getByLabel("Rename", { exact: true }).fill("Should not be saved");
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
 
