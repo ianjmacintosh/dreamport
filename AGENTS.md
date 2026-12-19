@@ -100,10 +100,10 @@ Rules for building or editing a page:
    each one grows the app's surface area and maintenance cost.
 3. When you believe a page genuinely needs visual elaboration beyond what
    existing components provide, state the problem and what a good answer
-   looks like in words, then go straight to a throwaway prototype with the
-   `prototype` skill: three to five structurally different variants on one
-   route, switchable from a floating bar, on an
-   `<issue-number>-prototype-<slug>` branch. The human picks (or mixes) from
+   looks like in words, then go straight to a throwaway prototype with Emil's
+   `prototype` skill (`emil:prototype` in Claude Code): three to five
+   structurally different variants on one route, switchable from a floating
+   bar, on an `<issue-number>-prototype-<slug>` branch. The human picks (or mixes) from
    the running variants; write the pick into `docs/design-decisions.md` and
    build it on the issue's own branch. The prototype branch never merges.
    Always several variants, never one: a single built proposal is harder to
