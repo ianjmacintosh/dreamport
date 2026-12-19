@@ -238,7 +238,7 @@ function Home() {
                   href={`/app/products/${focus.id}`}
                   className="button button--sky home-focus-cta"
                 >
-                  Open {focus.name}
+                  Go to {focus.name}
                   <ArrowRightIcon aria-hidden="true" />
                 </Link>
               </div>

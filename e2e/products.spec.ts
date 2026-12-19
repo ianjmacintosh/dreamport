@@ -179,7 +179,7 @@ test("the home's band follows a picked row, and an unmatched search offers to ad
   await table.getByRole("button", { name: second }).click();
   await expect(band.getByRole("heading", { level: 2 })).toHaveText(second);
   await expect(
-    band.getByRole("link", { name: `Open ${second}` }),
+    band.getByRole("link", { name: `Go to ${second}` }),
   ).toBeVisible();
 
   await page.getByLabel("Find a product").fill(missing);

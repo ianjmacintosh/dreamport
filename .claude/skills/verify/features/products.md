@@ -11,7 +11,7 @@ A User never sees another User's Products.
   `/app/products/new` with a `Product name` field; adding opens the new
   Product's page.
 - `products-open` opens `/app/products/<id>`, with the Product name as the
-  heading; from the home it's the band's `link "Open <name>"`.
+  heading; from the home it's the band's `link "Go to <name>"`.
 - `products-describe` uses "Edit Description" to set a description and
   Save it. Saving an empty field clears it ("No description yet.").
 - `products-delete` is `button "Delete Product"` on the Product's page,

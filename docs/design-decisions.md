@@ -993,7 +993,7 @@ Add an entry only once a sign-off conversation resolves something repeatable
   - **The focus band**: a Midnight band with the still star chart behind
     it, showing one Product, the first in the table's order until the
     User picks another. On the left: the Product's name as a big heading,
-    its summary, and **Open {Product} →**, the band's only button. Under
+    its summary, and **Go to {Product} →** (a link styled as the band's only button; renamed from "Open" 2026-12-19). Under
     them, after a divider, the idea count and adder ("6 ideas so far. Got
     another?" with Add Idea). On the right, one card per path (Fog: white
     at 10% with a blur), stacked. A Product on no path shows one line
