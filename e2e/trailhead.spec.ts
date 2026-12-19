@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { TEST_EMAILS } from "../test/emails";
 import { exemptFromRateLimits } from "./rate-limit-exemption";
+import { addProduct } from "./add-product";
 import { signIn } from "./sign-in";
 
 // A Path's Trailhead at `/app/paths/:pathId` (#205): signing in from a
@@ -200,9 +201,7 @@ test("another User Adds a Guide's Path from its link, follows their copy, and fi
   const adderContext = await browser.newContext();
   const adder = await adderContext.newPage();
   await signIn(adder, TEST_EMAILS.e2eAdder);
-  await adder.getByLabel("Product name").fill(productName);
-  await adder.getByRole("button", { name: "Add Product" }).click();
-  await expect(adder.getByRole("link", { name: productName })).toBeVisible();
+  await addProduct(adder, productName);
 
   await adder.goto(`/app/paths/${path.id}`);
   await adder.getByRole("button", { name: "Add This Path" }).click();
@@ -401,10 +400,7 @@ test("a Guide Denies one Request and Approves another from the Requests list, an
   await denied.context.close();
 
   const user = approved.user;
-  await user.goto("/app");
-  await user.getByLabel("Product name").fill(productName);
-  await user.getByRole("button", { name: "Add Product" }).click();
-  await expect(user.getByRole("link", { name: productName })).toBeVisible();
+  await addProduct(user, productName);
   await user.getByRole("link", { name: "Pathfinder", exact: true }).click();
   await expect(addedPath).toHaveAttribute("href", `/app/paths/${path.id}`);
   await addedPath.click();

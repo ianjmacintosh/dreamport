@@ -993,7 +993,7 @@ Add an entry only once a sign-off conversation resolves something repeatable
   - **The focus band**: a Midnight band with the still star chart behind
     it, showing one Product, the first in the table's order until the
     User picks another. On the left: the Product's name as a big heading,
-    its summary, and **Open {Product} →**, the band's only button. Under
+    its summary, and **Go to {Product} →** (a link styled as the band's only button; renamed from "Open" 2026-12-19). Under
     them, after a divider, the idea count and adder ("6 ideas so far. Got
     another?" with Add Idea). On the right, one card per path (Fog: white
     at 10% with a blur), stacked. A Product on no path shows one line
@@ -1002,7 +1002,9 @@ Add an entry only once a sign-off conversation resolves something repeatable
     segment per milestone (done in sky, current in white, ahead dim). The
     caption under it says what the segments count: "Milestone 2 of 7:
     Real Talk". The milestone's name links to the Product at that
-    milestone, as does each segment. Then **Next Task**, the milestone's
+    milestone, as does each segment. A segment shows its milestone's name
+    on hover or keyboard focus; that's a convenience, since the caption
+    always names the current one (kept 2026-12-18). Then **Next Task**, the milestone's
     first unticked Task, with its name as a link to it: when the home
     names a next step, the name links to where you take it. Worksheets
     aren't named as a next step; once every Task is ticked, the card says
@@ -1010,16 +1012,23 @@ Add an entry only once a sign-off conversation resolves something repeatable
   - **The table**: "All products" with **Add New Product** at the far
     right of the same row, then a full-width search ("Search 22 products
     by name or summary"). Columns: Product, Summary, Paths, one line
-    each, sorted by name; every column but the name reads alike. Any
+    each, sorted by name; every column but the name reads alike. A
+    Product on no path leaves Paths blank (decided 2026-12-18), and a
+    blank cell sorts last either way. Any
     header sorts, and a second click flips it; phones, which hide the
     headers, get a Sort by menu. Clicking anywhere on a row puts that
-    Product in the band. No "last worked on" until Dreamport records it
+    Product in the band, and that row keeps a pale sky tint (kept
+    2026-12-18). No "last worked on" until Dreamport records it
     (decided 2026-12-18).
   - **Adding a Product**: Add New Product opens a page of its own with
     the name field. A search with no match offers "Add 'X' as a new
     product", which opens that page with the name filled in. Nothing that
     acts on something else sits beside the search box: whatever sits
     there reads as part of the search.
+  - **Deleting a Product** moves to the Product's own page, with the same
+    two-step delete the old list had: Delete, then a confirming Delete
+    beside Cancel (#101) (decided 2026-12-18).
+    The home stays read-only apart from adding an idea.
   - Each group of information gets a visible title and is set apart from
     its neighbours; a run of lines that all look alike (icon, text; icon,
     text) blends together.
