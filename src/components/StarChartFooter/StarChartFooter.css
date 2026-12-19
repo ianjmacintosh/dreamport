@@ -26,19 +26,9 @@
   width: 100%;
   height: 100%;
   max-width: none;
+  object-fit: cover;
+  object-position: top;
   pointer-events: none;
-}
-
-.star-chart :is(.star-chart-line, .star-chart-grid) {
-  stroke: var(--color-sky);
-}
-
-.star-chart-glow {
-  fill: var(--color-sky);
-}
-
-.star-chart-star {
-  fill: #ffffff;
 }
 
 .star-chart-footer-content {
