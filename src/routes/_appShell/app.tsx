@@ -239,7 +239,7 @@ function Home() {
                   className="button button--sky home-focus-cta"
                 >
                   Go to {focus.name}
-                  <ArrowRightIcon aria-hidden="true" />
+                  <ArrowRightIcon weight="bold" aria-hidden="true" />
                 </Link>
               </div>
               <form
@@ -335,7 +335,7 @@ function Home() {
                             {/* An `EVENT: ` Task shows without its prefix,
                                 as on the Journey page (#136). */}
                             {journey.nextTask.title.replace(/^EVENT: /, "")}
-                            <ArrowRightIcon aria-hidden="true" />
+                            <ArrowRightIcon weight="bold" aria-hidden="true" />
                           </Link>
                         ) : (
                           <span>Every task on this milestone is ticked.</span>
