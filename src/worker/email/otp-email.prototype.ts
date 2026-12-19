@@ -423,100 +423,72 @@ function renderVariantC({ otp, to, type }: OtpEmailSample): string {
             </td>
           </tr>
 
-          <!-- Goofy nested-table hard offset shadow wrapper (works in Gmail + Outlook!) -->
+          <!-- Window Card with hard offset Ink shadow (degrades cleanly to a crisp 2px Ink frame in Outlook) -->
           <tr>
-            <td>
-              <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
-                <tr style="height:8px;">
-                  <!-- Main Window Card spans the 8px top spacer row and the stretching right shadow row -->
-                  <td rowspan="2" bgcolor="${COLOR_WHITE}" style="background-color:${COLOR_WHITE};border:2px solid ${COLOR_INK};">
+            <td style="padding-right:8px;padding-bottom:8px;">
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" bgcolor="${COLOR_WHITE}" style="background-color:${COLOR_WHITE};border:2px solid ${COLOR_INK};box-shadow:8px 8px 0 ${COLOR_INK};">
+                <!-- Window Chrome Bar -->
+                <tr>
+                  <td bgcolor="${COLOR_INK}" style="background-color:${COLOR_INK};padding:10px 16px;">
                     <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
-
-                      <!-- Window Chrome Bar -->
                       <tr>
-                        <td bgcolor="${COLOR_INK}" style="background-color:${COLOR_INK};padding:10px 16px;">
-                          <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
-                            <tr>
-                              <td align="left" valign="middle" style="font-family:${FONT_MONO};font-size:14px;line-height:1;letter-spacing:3px;color:#82626c;">
-                                &#9679;&#9679;&#9679;
-                              </td>
-                              <td align="right" valign="middle" style="font-family:${FONT_MONO};font-size:11px;line-height:1;color:#c9aeb7;">
-                                dreamport / sign-in
-                              </td>
-                            </tr>
-                          </table>
+                        <td align="left" valign="middle" style="font-family:${FONT_MONO};font-size:14px;line-height:1;letter-spacing:3px;color:#82626c;">
+                          &#9679;&#9679;&#9679;
                         </td>
-                      </tr>
-
-                      <!-- Window Body -->
-                      <tr>
-                        <td class="dp-pad" style="padding:28px 30px 30px 30px;">
-                          <div style="font-family:${FONT_BODY};font-size:12px;font-weight:800;line-height:1.2;color:${COLOR_BLUSH_MUTED};margin-bottom:8px;">
-                            ${escapeHtml(actionLabelFor(type))} &rsaquo; ${safeTo}
-                          </div>
-                          <h1 style="margin:0 0 12px 0;font-family:${FONT_HEADING};font-size:28px;font-weight:700;line-height:1.1;letter-spacing:-0.03em;color:${COLOR_INK};">
-                            ${escapeHtml(headingFor(type))}
-                          </h1>
-                          <p style="margin:0 0 22px 0;font-family:${FONT_BODY};font-size:16px;line-height:1.5;color:${COLOR_INK};">
-                            ${escapeHtml(introFor(type))}
-                          </p>
-
-                          <!-- Loaf-mockup Worksheet Field Well -->
-                          <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
-                            <tr>
-                              <td style="padding-bottom:6px;font-family:${FONT_HEADING};font-size:14px;font-weight:700;line-height:1.2;color:${COLOR_INK};">
-                                One-time code
-                              </td>
-                            </tr>
-                            <tr>
-                              <td bgcolor="${COLOR_BLUSH}" style="background-color:${COLOR_BLUSH};border-bottom:2px solid ${COLOR_INK};padding:18px 18px 16px 18px;">
-                                <div class="dp-code-big" style="font-family:${FONT_MONO};font-size:40px;font-weight:700;line-height:1;letter-spacing:9px;color:${COLOR_INK};">
-                                  ${safeOtp}
-                                </div>
-                              </td>
-                            </tr>
-                          </table>
-
-                          <!-- Checklist-style notes echoing Loaf's task rows -->
-                          <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin-top:22px;">
-                            <tr>
-                              <td width="22" valign="top" style="padding-top:2px;font-family:${FONT_HEADING};font-size:14px;font-weight:700;color:${COLOR_CRIMSON};">
-                                1.
-                              </td>
-                              <td style="padding-bottom:8px;font-family:${FONT_BODY};font-size:14px;line-height:1.45;color:${COLOR_INK};">
-                                This code expires in <strong>60 minutes</strong> and works once.
-                              </td>
-                            </tr>
-                            <tr>
-                              <td width="22" valign="top" style="padding-top:2px;font-family:${FONT_HEADING};font-size:14px;font-weight:700;color:${COLOR_CRIMSON};">
-                                2.
-                              </td>
-                              <td style="font-family:${FONT_BODY};font-size:14px;line-height:1.45;color:${COLOR_BLUSH_MUTED};">
-                                Didn&rsquo;t request this code? Ignore this email and nothing will happen.
-                              </td>
-                            </tr>
-                          </table>
+                        <td align="right" valign="middle" style="font-family:${FONT_MONO};font-size:11px;line-height:1;color:#c9aeb7;">
+                          dreamport / sign-in
                         </td>
                       </tr>
                     </table>
                   </td>
-
-                  <!-- Top-right 8px offset notch -->
-                  <td width="8" height="8" style="width:8px;height:8px;font-size:0;line-height:0;">&nbsp;</td>
                 </tr>
 
-                <!-- Right hard shadow column stretches flush to the bottom of the card -->
+                <!-- Window Body -->
                 <tr>
-                  <td width="8" bgcolor="${COLOR_INK}" style="width:8px;height:100%;background-color:${COLOR_INK};font-size:0;line-height:0;">&nbsp;</td>
-                </tr>
+                  <td class="dp-pad" style="padding:28px 30px 30px 30px;">
+                    <div style="font-family:${FONT_BODY};font-size:12px;font-weight:800;line-height:1.2;color:${COLOR_BLUSH_MUTED};margin-bottom:8px;">
+                      ${escapeHtml(actionLabelFor(type))} &rsaquo; ${safeTo}
+                    </div>
+                    <h1 style="margin:0 0 12px 0;font-family:${FONT_HEADING};font-size:28px;font-weight:700;line-height:1.1;letter-spacing:-0.03em;color:${COLOR_INK};">
+                      ${escapeHtml(headingFor(type))}
+                    </h1>
+                    <p style="margin:0 0 22px 0;font-family:${FONT_BODY};font-size:16px;line-height:1.5;color:${COLOR_INK};">
+                      ${escapeHtml(introFor(type))}
+                    </p>
 
-                <!-- Bottom hard shadow row (8px tall, offset right 8px) -->
-                <tr>
-                  <td colspan="2" style="font-size:0;line-height:0;">
+                    <!-- Loaf-mockup Worksheet Field Well -->
                     <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
                       <tr>
-                        <td width="8" height="8" style="width:8px;height:8px;font-size:0;line-height:0;">&nbsp;</td>
-                        <td bgcolor="${COLOR_INK}" height="8" style="background-color:${COLOR_INK};height:8px;font-size:0;line-height:0;">&nbsp;</td>
+                        <td style="padding-bottom:6px;font-family:${FONT_HEADING};font-size:14px;font-weight:700;line-height:1.2;color:${COLOR_INK};">
+                          One-time code
+                        </td>
+                      </tr>
+                      <tr>
+                        <td bgcolor="${COLOR_BLUSH}" style="background-color:${COLOR_BLUSH};border-bottom:2px solid ${COLOR_INK};padding:18px 18px 16px 18px;">
+                          <div class="dp-code-big" style="font-family:${FONT_MONO};font-size:40px;font-weight:700;line-height:1;letter-spacing:9px;color:${COLOR_INK};">
+                            ${safeOtp}
+                          </div>
+                        </td>
+                      </tr>
+                    </table>
+
+                    <!-- Checklist-style notes echoing Loaf's task rows -->
+                    <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin-top:22px;">
+                      <tr>
+                        <td width="22" valign="top" style="padding-top:2px;font-family:${FONT_HEADING};font-size:14px;font-weight:700;color:${COLOR_CRIMSON};">
+                          1.
+                        </td>
+                        <td style="padding-bottom:8px;font-family:${FONT_BODY};font-size:14px;line-height:1.45;color:${COLOR_INK};">
+                          This code expires in <strong>60 minutes</strong> and works once.
+                        </td>
+                      </tr>
+                      <tr>
+                        <td width="22" valign="top" style="padding-top:2px;font-family:${FONT_HEADING};font-size:14px;font-weight:700;color:${COLOR_CRIMSON};">
+                          2.
+                        </td>
+                        <td style="font-family:${FONT_BODY};font-size:14px;line-height:1.45;color:${COLOR_BLUSH_MUTED};">
+                          Didn&rsquo;t request this code? Ignore this email and nothing will happen.
+                        </td>
                       </tr>
                     </table>
                   </td>
@@ -764,7 +736,7 @@ export const OTP_EMAIL_VARIANTS: readonly OtpEmailVariant[] = [
       "Loaf-style Ink browser window with a Blush value well and a table-built hard shadow.",
     homepageCue: "DreamSequenceRow tilted Loaf mockup cards",
     emailQuirks:
-      "Goofy nested-table 8px solid Ink offset shadow renders crisply even in Outlook where box-shadow is stripped.",
+      "Hard 8px Ink offset box-shadow works in Apple Mail, Gmail, and Yahoo, and degrades cleanly to a crisp 2px Ink window frame in Outlook.",
     renderHtml: renderVariantC,
   },
   {
