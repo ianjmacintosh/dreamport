@@ -1002,7 +1002,9 @@ Add an entry only once a sign-off conversation resolves something repeatable
     segment per milestone (done in sky, current in white, ahead dim). The
     caption under it says what the segments count: "Milestone 2 of 7:
     Real Talk". The milestone's name links to the Product at that
-    milestone, as does each segment. Then **Next Task**, the milestone's
+    milestone, as does each segment. A segment shows its milestone's name
+    on hover or keyboard focus; that's a convenience, since the caption
+    always names the current one (kept 2026-12-18). Then **Next Task**, the milestone's
     first unticked Task, with its name as a link to it: when the home
     names a next step, the name links to where you take it. Worksheets
     aren't named as a next step; once every Task is ticked, the card says
@@ -1015,7 +1017,8 @@ Add an entry only once a sign-off conversation resolves something repeatable
     blank cell sorts last either way. Any
     header sorts, and a second click flips it; phones, which hide the
     headers, get a Sort by menu. Clicking anywhere on a row puts that
-    Product in the band. No "last worked on" until Dreamport records it
+    Product in the band, and that row keeps a pale sky tint (kept
+    2026-12-18). No "last worked on" until Dreamport records it
     (decided 2026-12-18).
   - **Adding a Product**: Add New Product opens a page of its own with
     the name field. A search with no match offers "Add 'X' as a new
