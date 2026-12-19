@@ -115,13 +115,16 @@
     <script>
       const FILES = ["email-1-star-chart.html", "email-2-launch.html", "email-3-letterhead.html"];
       const CODE = "482913";
+      const LINK = `https://dreamport.ianjmacintosh.com/login#email=you%40example.com&code=${CODE}`;
       const sources = {};
       let imagesOff = false;
 
       // Each variant renders the real email file in an iframe, as a mail
       // client would: its own document, its own styles.
       const variants = FILES.map((file) => () => {
-        let html = sources[file].replaceAll("{{CODE}}", CODE);
+        let html = sources[file]
+          .replaceAll("{{CODE}}", CODE)
+          .replaceAll("{{LINK}}", LINK);
         if (imagesOff) {
           html = html
             .replace(/<img([^>]*?)src="[^"]*"/g, '<img$1src="data:,"')

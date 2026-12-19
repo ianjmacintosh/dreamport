@@ -48,7 +48,7 @@
             </tr>
             <tr>
               <td class="pad" style="padding: 12px 40px 28px; font-family: Nunito, Helvetica, Arial, sans-serif; font-size: 18px; line-height: 1.55; color: #070b18">
-                Here’s your code to sign in to Dreamport. Type it on the sign-in page.
+                Here’s your code to sign in to Dreamport. Type it on the sign-in page, or tap the button to sign in right here.
               </td>
             </tr>
             <!-- Code on sky, the site's button colour -->
@@ -63,9 +63,23 @@
                 </table>
               </td>
             </tr>
+            <!-- One tap: opens the sign-in page with the code filled in; the
+                 visitor still presses Sign in (scanners don't), and the code
+                 rides in the #fragment, so it never reaches a server log. -->
+            <tr>
+              <td class="pad" style="padding: 24px 40px 0">
+                <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td bgcolor="#070b18" style="background: #070b18; border-radius: 6px">
+                      <a href="{{LINK}}" style="display: inline-block; padding: 14px 28px; font-family: Nunito, Helvetica, Arial, sans-serif; font-size: 17px; line-height: 1.2; font-weight: 700; color: #ffffff; text-decoration: none; border-radius: 6px">Sign in to Dreamport</a>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
             <tr>
               <td class="pad" style="padding: 20px 40px 44px; font-family: Nunito, Helvetica, Arial, sans-serif; font-size: 15px; line-height: 1.55; color: #595d68">
-                It works once and expires in 60&nbsp;minutes. Didn’t try to sign in? Ignore this email. Nobody gets in without the code.
+                It works once and expires in 60&nbsp;minutes. Didn’t try to sign in? Ignore this email.
               </td>
             </tr>
             <!-- Footer: Midnight band -->
