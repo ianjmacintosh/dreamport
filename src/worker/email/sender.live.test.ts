@@ -30,6 +30,7 @@ describe("ResendEmailSender (live)", () => {
           to: TEST_EMAILS.liveSink,
           otp: "424242",
           type: "sign-in",
+          origin: "https://dreamport.ianjmacintosh.com",
         }),
       ).resolves.toBeUndefined();
     },

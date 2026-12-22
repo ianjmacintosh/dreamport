@@ -1047,3 +1047,10 @@ Add an entry only once a sign-off conversation resolves something repeatable
   - Sky is the accent on Midnight (the bar, the footer, the home's focus
     band), never a large light area. Crimson stays a display accent for
     the landing page; Ink isn't used in the app.
+
+- The sign-in code email is the "Launch" look (#134, picked 2026-12-19
+  over Star Chart and Letterhead): a Midnight bar, a still of the hero's
+  rocket footage, "Cleared for liftoff.", the code on a sky block, a
+  Midnight "Sign in to Dreamport" button, and a Midnight footer. The
+  plain-text part stays. The button opens `/login` with the email and
+  code filled in, and the visitor still presses Verify and Sign In.
