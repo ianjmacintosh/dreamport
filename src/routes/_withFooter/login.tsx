@@ -60,6 +60,18 @@ async function agentSignIn(): Promise<AgentSignIn> {
 type Step = "email" | "code";
 
 /**
+ * The sign-in email's button opens `/login#email=…&code=…` (#134). Only a
+ * well-formed pair counts; anything else starts on the email step as usual.
+ */
+function parseSignInLink(hash: string): { email: string; code: string } | null {
+  const params = new URLSearchParams(hash);
+  const email = params.get("email");
+  const code = params.get("code");
+  if (!email || !code || !/^\d{6}$/.test(code)) return null;
+  return { email, code };
+}
+
+/**
  * Cloudflare Turnstile site key — public, baked into the client bundle at
  * build time, per environment (see docs/deployment.md). If it is missing the
  * widget below cannot render and sign-in is impossible, so leave a breadcrumb
@@ -154,12 +166,17 @@ function Login() {
   const { agentSignIn } = Route.useLoaderData();
   const agent =
     agentSignIn && agentSignIn !== "expired" ? agentSignIn.agent : null;
-  const [step, setStep] = useState<Step>("email");
+  // Read once: the link fills the form, and pressing the button still signs
+  // in, so a mail scanner that follows the link can't spend the code.
+  const [fromLink] = useState(() =>
+    parseSignInLink(window.location.hash.slice(1)),
+  );
+  const [step, setStep] = useState<Step>(fromLink ? "code" : "email");
   // Carried over from the landing page's sign-up form (#300) in history
   // state, not the URL, so the address stays out of history and logs.
   const emailFromLanding = useLocation({ select: (l) => l.state.email });
-  const [email, setEmail] = useState(emailFromLanding ?? "");
-  const [code, setCode] = useState("");
+  const [email, setEmail] = useState(fromLink?.email ?? emailFromLanding ?? "");
+  const [code, setCode] = useState(fromLink?.code ?? "");
   const [error, setError] = useState("");
   const [turnstileToken, setTurnstileToken] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -174,6 +191,17 @@ function Login() {
   const emailInputRef = useRef<HTMLInputElement>(null);
   const codeInputRef = useRef<HTMLInputElement>(null);
   const errorRef = useRef<HTMLParagraphElement>(null);
+
+  // Take the code out of the address bar and the history entry.
+  useEffect(() => {
+    if (fromLink) {
+      window.history.replaceState(
+        window.history.state,
+        "",
+        window.location.pathname + window.location.search,
+      );
+    }
+  }, [fromLink]);
 
   // Focus each step's field as soon as it shows: the email field when the
   // page loads (or "Request a new code" starts over), the first code box

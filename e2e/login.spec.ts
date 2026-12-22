@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 
 import { TEST_EMAILS } from "../test/emails";
 import { exemptFromRateLimits } from "./rate-limit-exemption";
-import { signIn } from "./sign-in";
+import { sendSignInCode, signIn } from "./sign-in";
 
 // Every address in TEST_EMAILS used to sign in below carries the
 // `+e2e-test@` marker (issue #39, docs/adr/0009): `generateOTP` in
@@ -84,6 +84,28 @@ test("happy path: email, then code, then /app shows the signed-in email", async 
   // the page itself.
   await openAccountMenu(page);
   await expect(page.getByRole("menu").getByText(email)).toBeVisible();
+});
+
+test("the sign-in email's link fills in the code and waits for a press", async ({
+  page,
+}) => {
+  const email = TEST_EMAILS.e2eEmailLink;
+  await sendSignInCode(page, email);
+
+  await page.goto(`/login#${new URLSearchParams({ email, code: "000000" })}`);
+
+  await expect(page.getByRole("main")).toContainText(
+    `We sent a six-digit code to ${email}`,
+  );
+  await expect(
+    page.getByRole("textbox", { name: "Six-digit code" }),
+  ).toHaveValue("0");
+  // The code leaves the address bar, and nothing signs in until the press.
+  await expect(page).toHaveURL(/\/login$/);
+  expect((await page.request.get("/api/me")).status()).toBe(401);
+
+  await page.getByRole("button", { name: "Verify and Sign In" }).click();
+  await expect(page).toHaveURL(/\/app$/);
 });
 
 test("the account menu closes on Escape and hands focus back to its trigger", async ({

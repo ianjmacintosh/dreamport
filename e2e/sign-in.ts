@@ -26,17 +26,26 @@ const DUMMY_TURNSTILE_TOKEN = "XXXX.DUMMY.TOKEN.XXXX";
  * the same as `exemptFromRateLimits` does for page traffic (#102).
  */
 export async function signIn(page: Page, email: string): Promise<void> {
-  const { baseURL } = test.info().project.use;
-  if (!baseURL) throw new Error("signIn needs the project's baseURL");
-  const headers = {
-    // Better Auth rejects an auth POST without a trusted Origin.
-    origin: new URL(baseURL).origin,
-    "cf-connecting-ip": E2E_RATE_LIMIT_EXEMPT_IP,
-  };
+  await sendSignInCode(page, email);
 
+  const verify = await page.request.post("/api/auth/sign-in/email-otp", {
+    headers: authHeaders(),
+    data: { email, otp: "000000" },
+  });
+  expect(verify.status(), "sign-in/email-otp status").toBe(200);
+
+  await page.goto("/app");
+  await expect(page).toHaveURL(/\/app$/);
+}
+
+/**
+ * Have the Worker email `email` a sign-in code, as `/login`'s Send Code does,
+ * without signing in. For a `+e2e-test@` address the code is "000000".
+ */
+export async function sendSignInCode(page: Page, email: string): Promise<void> {
   const sendCode = () =>
     page.request.post("/api/auth/email-otp/send-verification-otp", {
-      headers: { ...headers, "x-turnstile-token": DUMMY_TURNSTILE_TOKEN },
+      headers: { ...authHeaders(), "x-turnstile-token": DUMMY_TURNSTILE_TOKEN },
       data: { email, type: "sign-in" },
     });
   let send = await sendCode();
@@ -46,13 +55,14 @@ export async function signIn(page: Page, email: string): Promise<void> {
   // regression fails the retry too.
   if (send.status() === 403) send = await sendCode();
   expect(send.status(), "send-verification-otp status").toBe(200);
+}
 
-  const verify = await page.request.post("/api/auth/sign-in/email-otp", {
-    headers,
-    data: { email, otp: "000000" },
-  });
-  expect(verify.status(), "sign-in/email-otp status").toBe(200);
-
-  await page.goto("/app");
-  await expect(page).toHaveURL(/\/app$/);
+function authHeaders(): Record<string, string> {
+  const { baseURL } = test.info().project.use;
+  if (!baseURL) throw new Error("sign-in helpers need the project's baseURL");
+  return {
+    // Better Auth rejects an auth POST without a trusted Origin.
+    origin: new URL(baseURL).origin,
+    "cf-connecting-ip": E2E_RATE_LIMIT_EXEMPT_IP,
+  };
 }
