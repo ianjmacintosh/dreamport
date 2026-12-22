@@ -11,6 +11,8 @@
  * addition.
  */
 
+import { signInHtml } from "./sign-in-html";
+
 /** The OTP-email kinds Better Auth's `emailOTP` plugin can ask us to send. */
 export type OtpEmailType =
   | "sign-in"
@@ -26,6 +28,11 @@ export interface OtpEmail {
   otp: string;
   /** Which flow triggered it. Only `sign-in` is reachable in this release. */
   type: OtpEmailType;
+  /**
+   * The app's origin for this request, e.g. `https://dreamport.ianjmacintosh.com`.
+   * The HTML body's sign-in link and image point here.
+   */
+  origin: string;
 }
 
 /**
@@ -135,11 +142,12 @@ export class ResendEmailSender implements EmailSender {
     this.#from = config.from;
   }
 
-  async sendOtp({ to, otp, type }: OtpEmail): Promise<void> {
+  async sendOtp({ to, otp, type, origin }: OtpEmail): Promise<void> {
     await this.#send({
       to,
       subject: subjectFor(type),
       text: bodyFor(otp),
+      html: signInHtml(origin, to, otp),
       kind: `${type} email`,
     });
   }
@@ -164,6 +172,7 @@ export class ResendEmailSender implements EmailSender {
     to: string;
     subject: string;
     text: string;
+    html?: string;
     kind: string;
   }): Promise<void> {
     const res = await fetch(RESEND_ENDPOINT, {
@@ -177,6 +186,7 @@ export class ResendEmailSender implements EmailSender {
         to: msg.to,
         subject: msg.subject,
         text: msg.text,
+        html: msg.html,
       }),
     });
 

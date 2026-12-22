@@ -31,3 +31,7 @@ route.
 - A convenience "auto-submit" link that carries the code in a query string was
   deliberately left out of v1 (mail-scanner pre-fetch consumes the code;
   referrer/history/log leakage) and can be added later with those mitigations.
+  #134 added it that way: the code rides in the URL fragment, which never
+  reaches a server or a Referer header, and `/login` only fills the form in
+  and drops the fragment from history. A person presses Verify and Sign In,
+  so a scanner that follows the link spends nothing.

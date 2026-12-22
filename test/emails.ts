@@ -319,6 +319,8 @@ export const TEST_EMAILS = {
   // straight in — no `/api/test/last-otp` hook to read it back from.
   /** Happy path: email step -> code step -> lands on /app. */
   e2eHappyPath: "delivered+e2e-happy+e2e-test@resend.dev",
+  /** The sign-in email's one-tap link fills the code step (#134). */
+  e2eEmailLink: "delivered+e2e-email-link+e2e-test@resend.dev",
   /** Persistent session: sign in, navigate away and back, still signed in. */
   e2ePersistentSession: "delivered+e2e-persistent+e2e-test@resend.dev",
   /** Landing page (#300): a signed-in visit to `/` goes straight to `/app` (#254). */

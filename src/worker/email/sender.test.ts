@@ -16,6 +16,7 @@ const signIn: OtpEmail = {
   to: TEST_EMAILS.recruit,
   otp: "418302",
   type: "sign-in",
+  origin: "https://dreamport.test",
 };
 
 const deleteLink: DeleteAccountEmail = {
@@ -37,8 +38,8 @@ describe("MockEmailSender", () => {
     await sender.sendOtp({ ...signIn, to: TEST_EMAILS.second, otp: "000123" });
 
     expect(sender.sent).toEqual([
-      { to: TEST_EMAILS.recruit, otp: "418302", type: "sign-in" },
-      { to: TEST_EMAILS.second, otp: "000123", type: "sign-in" },
+      { ...signIn, to: TEST_EMAILS.recruit, otp: "418302" },
+      { ...signIn, to: TEST_EMAILS.second, otp: "000123" },
     ]);
     expect(fetchSpy).not.toHaveBeenCalled();
   });
@@ -123,6 +124,35 @@ describe("ResendEmailSender", () => {
     expect(body.to).toBe(TEST_EMAILS.recruit);
     expect(body.subject).toMatch(/sign-in code/i);
     expect(body.text).toContain("418302");
+  });
+
+  it("sends an HTML body with the code, a one-tap link and the launch image", async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(okResponse());
+
+    await new ResendEmailSender({
+      apiKey: "re_test_key",
+      from: TEST_FROM,
+    }).sendOtp(signIn);
+
+    const body = JSON.parse(
+      (fetchSpy.mock.calls[0]![1] as RequestInit).body as string,
+    ) as Record<string, string>;
+    const html = body.html!;
+    const [, rawHref] = /href="([^"]*)"[^>]*>Sign in to Dreamport</.exec(html)!;
+    const href = new URL(rawHref!.replaceAll("&amp;", "&"));
+
+    expect(html).toMatch(/>418302<\/span>/);
+    expect(href.origin + href.pathname).toBe("https://dreamport.test/login");
+    expect(href.search).toBe("");
+    expect(Object.fromEntries(new URLSearchParams(href.hash.slice(1)))).toEqual(
+      {
+        email: TEST_EMAILS.recruit,
+        code: "418302",
+      },
+    );
+    expect(html).toContain('src="https://dreamport.test/email/launch.jpg"');
   });
 
   it("rejects when Resend returns a non-2xx response", async () => {

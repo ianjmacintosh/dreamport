@@ -270,7 +270,10 @@ export function createAuth(
         // why it's built as its own function rather than inlined here.
         generateOTP: buildTestLoginOTP(env),
         async sendVerificationOTP({ email, otp, type }) {
-          await emailSender.sendOtp({ to: email, otp, type });
+          // A host off ALLOWED_HOSTS fails the request before any send.
+          if (!origin)
+            throw new Error("No allowed origin for the sign-in link");
+          await emailSender.sendOtp({ to: email, otp, type, origin });
         },
       }),
     ],
