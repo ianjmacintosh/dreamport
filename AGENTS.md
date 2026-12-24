@@ -101,7 +101,7 @@ Rules for building or editing a page:
 3. When you believe a page genuinely needs visual elaboration beyond what
    existing components provide, state the problem and what a good answer
    looks like in words, then go straight to a throwaway prototype with the
-   `prototype` skill: three to five structurally different variants on one
+   `emil:prototype` skill: three to five structurally different variants on one
    route, switchable from a floating bar, on an
    `<issue-number>-prototype-<slug>` branch. The human picks (or mixes) from
    the running variants; write the pick into `docs/design-decisions.md` and
